@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PPT HR Solutions — Frontend
 
-## Getting Started
+App en Next.js (App Router) + TypeScript + Tailwind para el sitio público, el módulo de empresas (Marco Estratégico) y el panel administrador.
 
-First, run the development server:
+> ⚠️ Este proyecto usa **Next.js 16** (muy reciente). Si algo no se comporta como esperas comparado con versiones anteriores de Next, revisa `node_modules/next/dist/docs/` antes de asumir que es un bug — hay cambios de API respecto a versiones previas (por ejemplo, `params` y `searchParams` ahora son `Promise` en las páginas).
+
+## Requisitos
+
+- Node.js 22+
+- npm
+- El backend (`ppthr-backend`) corriendo en `http://localhost:3001` para que las llamadas a la API funcionen
+
+## 1. Clonar e instalar dependencias
+
+```bash
+git clone https://github.com/Nicolas-Nav/ppthr-frontend.git
+cd ppthr-frontend
+npm install
+```
+
+## 2. Configurar variables de entorno
+
+```bash
+cp .env.local.example .env.local
+```
+
+Por defecto apunta al backend local (`http://localhost:3001`). Solo cámbialo si el backend corre en otro puerto/URL.
+
+## 3. Levantar el proyecto
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abre [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Estructura del proyecto
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+src/
+  app/
+    (public)/       rutas sin cuenta: landing, /encuesta/[id], /resultados/[id]
+    (empresa)/      rutas con login de empresa: /marco-estrategico
+    (admin)/        rutas con login de admin: /empresas, /informes, /reportes
+    layout.tsx      layout raíz
+  components/
+    ui/             botones, inputs, modales
+    encuesta/       módulos y preguntas del diagnóstico
+    resultados/     dashboard de resultados
+    admin/          tablas y paneles del panel interno
+    layout/         navbar, sidebar
+  lib/
+    api.ts          wrapper de fetch al backend (usa NEXT_PUBLIC_API_URL)
+    utils.ts
+  hooks/            custom hooks
+  types/            tipos TypeScript compartidos (calzan con los enums/modelos de Prisma)
+```
 
-## Learn More
+Los grupos de rutas `(public)`, `(empresa)` y `(admin)` son solo organizativos — no aparecen en la URL final (ej. `(admin)/empresas/page.tsx` sirve `/empresas`).
 
-To learn more about Next.js, take a look at the following resources:
+## Estilos
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Tailwind **v4** (config vía CSS en `src/app/globals.css`, no existe `tailwind.config.ts`). El diseño de ppthr.cl actual es CSS custom (BEM), no Tailwind — se está traduciendo a utilidades Tailwind acá, no se porta el CSS original tal cual.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Scripts útiles
 
-## Deploy on Vercel
+```bash
+npm run dev     # desarrollo
+npm run build   # build de producción
+npm run lint    # lint
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Pendiente conocido
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Las páginas de encuesta, resultados y panel admin están con contenido placeholder (`TODO` en el código) — falta conectar con los endpoints reales del backend.
+- `(admin)/layout.tsx` y `(empresa)/layout.tsx` no validan sesión todavía (falta el guard de login).
