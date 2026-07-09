@@ -4,7 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
-import { regiones, sectores, tamanos } from "@/lib/catalogos";
+import {
+  areasServicio,
+  industriasServicio,
+  regiones,
+  SECTOR_SERVICIOS,
+  sectores,
+  tamanos,
+} from "@/lib/catalogos";
 import { VERSION_POLITICA } from "@/lib/privacidad";
 import type { CreateEmpresaInput, Diagnostico, Empresa } from "@/types";
 
@@ -15,6 +22,8 @@ interface FormState {
   tamano: string;
   nTrabajadores: string;
   sector: string;
+  areaServicio: string; // solo si sector === "Servicios"
+  industriaCliente: string; // solo si sector === "Servicios", opcional
   rubro: string;
   contacto: string;
   correo: string;
@@ -28,6 +37,8 @@ const vacio: FormState = {
   tamano: "",
   nTrabajadores: "",
   sector: "",
+  areaServicio: "",
+  industriaCliente: "",
   rubro: "",
   contacto: "",
   correo: "",
@@ -41,11 +52,12 @@ function validar(f: FormState): Errores {
   if (!f.razonSocial.trim()) e.razonSocial = "Ingresa el nombre o razón social.";
   if (!f.rut.trim()) e.rut = "Ingresa el RUT de la empresa.";
   if (!f.region) e.region = "Selecciona una región.";
-  if (!f.tamano) e.tamano = "Selecciona el tamaño.";
   const n = Number(f.nTrabajadores);
   if (!f.nTrabajadores.trim() || !Number.isInteger(n) || n < 1)
     e.nTrabajadores = "Indica cuántas personas trabajan.";
   if (!f.sector) e.sector = "Selecciona un sector.";
+  if (f.sector === SECTOR_SERVICIOS && !f.areaServicio)
+    e.areaServicio = "Selecciona el área del servicio.";
   if (!f.rubro.trim()) e.rubro = "Describe el rubro.";
   if (!f.contacto.trim()) e.contacto = "Ingresa el nombre de contacto.";
   if (!f.correo.trim()) e.correo = "Ingresa un correo.";
@@ -54,6 +66,20 @@ function validar(f: FormState): Errores {
   if (f.telefono.trim() && !/^[+0-9\s()-]{7,}$/.test(f.telefono))
     e.telefono = "Revisa el formato del teléfono.";
   return e;
+}
+
+/** Deriva el tramo/tamaño de la empresa a partir del número de trabajadores. */
+function tamanoFromN(nStr: string): string {
+  const n = Number(nStr);
+  if (!nStr || !Number.isFinite(n) || n < 1) return "";
+  if (n <= 9) return "Microempresa";
+  if (n <= 49) return "Pequeña";
+  if (n <= 199) return "Mediana";
+  return "Grande";
+}
+
+function rangoTamano(valor: string): string {
+  return tamanos.find((t) => t.valor === valor)?.rango ?? "";
 }
 
 export function FormularioEmpresa() {
@@ -77,7 +103,8 @@ export function FormularioEmpresa() {
     if (Object.keys(e).length > 0) return;
     if (!acepto) return; // el botón ya está bloqueado, pero validamos por si acaso
 
-    // telefono queda fuera del payload hasta que exista Empresa.telefono en el backend.
+    // telefono, areaServicio e industriaCliente quedan fuera del payload hasta
+    // que existan como columnas en Empresa (backend).
     const payload: CreateEmpresaInput = {
       razonSocial: form.razonSocial.trim(),
       rut: form.rut.trim(),
@@ -153,37 +180,56 @@ export function FormularioEmpresa() {
           </Select>
         </Campo>
 
-        <Campo label="Tamaño de la empresa" error={errores.tamano}>
-          <Select
-            value={form.tamano}
-            onChange={(e) => set("tamano", e.target.value)}
-            error={errores.tamano}
-            placeholder="Elige el tamaño"
-          >
-            {tamanos.map((t) => (
-              <option key={t.valor} value={t.valor}>
-                {t.valor} · {t.rango}
-              </option>
-            ))}
-          </Select>
-        </Campo>
-
         <Campo label="Número de trabajadores" error={errores.nTrabajadores}>
           <input
             className={inputCls(errores.nTrabajadores)}
             value={form.nTrabajadores}
-            onChange={(e) =>
-              set("nTrabajadores", e.target.value.replace(/[^0-9]/g, ""))
-            }
+            onChange={(e) => {
+              const v = e.target.value.replace(/[^0-9]/g, "");
+              setForm((f) => ({
+                ...f,
+                nTrabajadores: v,
+                tamano: tamanoFromN(v),
+              }));
+              if (errores.nTrabajadores)
+                setErrores((er) => ({ ...er, nTrabajadores: undefined }));
+            }}
             inputMode="numeric"
             placeholder="24"
           />
         </Campo>
 
-        <Campo label="Sector" error={errores.sector}>
+        <Campo
+          label="Tamaño de la empresa"
+          hint="según el número de trabajadores"
+        >
+          <div
+            aria-readonly="true"
+            className={`${inputCls()} flex items-center ${
+              form.tamano ? "text-ink" : "text-muted/70"
+            }`}
+          >
+            {form.tamano
+              ? `${form.tamano} · ${rangoTamano(form.tamano)}`
+              : "Se completa solo"}
+          </div>
+        </Campo>
+
+        <Campo className="sm:col-span-2" label="Sector" error={errores.sector}>
           <Select
             value={form.sector}
-            onChange={(e) => set("sector", e.target.value)}
+            onChange={(e) => {
+              const v = e.target.value;
+              setForm((f) => ({
+                ...f,
+                sector: v,
+                areaServicio: v === SECTOR_SERVICIOS ? f.areaServicio : "",
+                industriaCliente:
+                  v === SECTOR_SERVICIOS ? f.industriaCliente : "",
+              }));
+              if (errores.sector)
+                setErrores((er) => ({ ...er, sector: undefined }));
+            }}
             error={errores.sector}
             placeholder="Elige un sector"
           >
@@ -195,7 +241,59 @@ export function FormularioEmpresa() {
           </Select>
         </Campo>
 
-        <Campo label="Rubro" error={errores.rubro}>
+        {form.sector === SECTOR_SERVICIOS && (
+          <div className="rounded-2xl border border-line bg-paper-2 p-6 sm:col-span-2">
+            <h3 className="font-display text-base font-semibold text-ink">
+              Detalle del servicio
+            </h3>
+            <p className="mt-1 text-[13px] leading-relaxed text-muted">
+              Como prestas servicios, cuéntanos en qué área trabajas y a qué
+              industria atiendes.
+            </p>
+
+            <div className="mt-5 grid gap-x-8 gap-y-9 sm:grid-cols-2">
+              <Campo label="Área del servicio" error={errores.areaServicio}>
+                <Select
+                  value={form.areaServicio}
+                  onChange={(e) => set("areaServicio", e.target.value)}
+                  error={errores.areaServicio}
+                  placeholder="Elige el área"
+                >
+                  {areasServicio.map((a) => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  ))}
+                </Select>
+              </Campo>
+
+              <Campo
+                label="¿A qué industria presta servicios?"
+                hint="opcional"
+              >
+                <Select
+                  value={form.industriaCliente}
+                  onChange={(e) => set("industriaCliente", e.target.value)}
+                  placeholder="Elige una industria"
+                >
+                  {industriasServicio.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </Select>
+              </Campo>
+            </div>
+
+            <p className="mt-4 text-[13px] leading-relaxed text-muted">
+              Por ejemplo, una empresa de guardias que cuida bancos presta un
+              servicio de seguridad y vigilancia a la industria de servicios
+              financieros.
+            </p>
+          </div>
+        )}
+
+        <Campo className="sm:col-span-2" label="Rubro" error={errores.rubro}>
           <input
             className={inputCls(errores.rubro)}
             value={form.rubro}

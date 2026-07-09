@@ -29,14 +29,26 @@ export function RadarDiagnostico({
 }) {
   const dark = tone === "dark";
   const grid = dark ? "var(--color-ondark)" : "var(--color-navy-900)";
-  const ringOpacity = dark ? "0.2" : "0.12";
-  const axisOpacity = dark ? "0.14" : "0.08";
+  const ringOpacity = dark ? "0.2" : "0.16";
+  const axisOpacity = dark ? "0.14" : "0.11";
   const baseDot = dark ? "var(--color-ondark)" : "var(--color-navy-700)";
+  // El rastro del barrido: emerald sobre navy, azul vivo sobre fondo claro.
+  const sweepTrail = dark ? "var(--color-emerald-500)" : "#2563eb";
 
   return (
     <div className={className}>
       <div className="relative mx-auto aspect-square w-full max-w-[400px]">
-        <svg viewBox="0 0 360 360" className="h-full w-full" aria-hidden>
+        {!dark && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(circle at 50% 45%, rgba(37,99,235,0.14), rgba(34,185,138,0.07) 46%, transparent 70%)",
+            }}
+          />
+        )}
+        <svg viewBox="0 0 360 360" className="relative h-full w-full" aria-hidden>
           <defs>
             <linearGradient
               id="dg-sweep"
@@ -46,8 +58,8 @@ export function RadarDiagnostico({
               x2="66"
               y2="98"
             >
-              <stop offset="0%" stopColor="var(--color-emerald-500)" stopOpacity="0.4" />
-              <stop offset="100%" stopColor="var(--color-emerald-500)" stopOpacity="0" />
+              <stop offset="0%" stopColor={sweepTrail} stopOpacity="0.5" />
+              <stop offset="100%" stopColor={sweepTrail} stopOpacity="0" />
             </linearGradient>
           </defs>
 

@@ -51,3 +51,42 @@ export const sectores: string[] = [
   "Turismo y gastronomía",
   "Otro",
 ];
+
+/**
+ * Campos condicionales que aparecen solo cuando el sector es "Servicios".
+ * Tomados del mockup del diagnóstico.
+ */
+export const SECTOR_SERVICIOS = "Servicios";
+
+export const areasServicio: string[] = [
+  "Consultoría",
+  "Legal / Jurídico",
+  "Contabilidad / Auditoría",
+  "Ingeniería",
+  "Arquitectura",
+  "Marketing / Publicidad",
+  "Seguridad y vigilancia",
+  "Aseo y servicios generales",
+  "Arriendo / servicios de maquinaria",
+  "Electricidad e instalaciones",
+  "Mantención industrial",
+  "Ventas / comercialización",
+  "Call center / contact center",
+  "RR.HH. / EST (suministro de personal)",
+  "Logística / bodegaje",
+  "Otro",
+];
+
+export const industriasServicio: string[] = [
+  "Minería",
+  "Energía",
+  "Construcción",
+  "Industria / Manufactura",
+  "Agroindustria / Agrícola / Pesca",
+  "Retail / Comercio",
+  "Servicios financieros",
+  "Salud",
+  "Sector público",
+  "Transversal / Varias industrias",
+  "Otra",
+];
