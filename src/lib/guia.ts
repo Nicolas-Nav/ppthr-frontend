@@ -20,32 +20,33 @@ export interface FilaDotacion {
 export const dotacion: FilaDotacion[] = [
   {
     tamano: "Micro (1–9)",
-    dotacion: "< 0,3 jornada",
-    modelo: "Compartida (admin/finanzas) + asesoría externa",
+    dotacion: "Menos de 0,3 jornada",
+    modelo: "Compartida con administración o finanzas, más asesoría externa",
   },
   {
     tamano: "Pequeña (10–49)",
-    dotacion: "0,3–0,9 jornada",
-    modelo: "Compartida o part-time; primer cargo cerca de los 40",
+    dotacion: "0,3 a 0,9 jornada",
+    modelo: "Compartida o part-time; el primer cargo dedicado aparece cerca de los 40 trabajadores",
   },
   {
     tamano: "Mediana (50–199)",
-    dotacion: "1–3 personas",
+    dotacion: "1 a 3",
     modelo: "Cargo dedicado que crece a equipo (generalista, selección, capacitación)",
   },
   {
     tamano: "Grande (200–499)",
-    dotacion: "~5–8 (≈1 por 35–50)",
-    modelo: "Jefatura RR.HH. + generalistas + reclutador + L&D + administración de personal",
+    dotacion: "5 a 8 (aprox. 1 por cada 35 a 50)",
+    modelo:
+      "Jefatura de RR.HH. + generalistas + reclutador + capacitación (L&D) + administración de personal",
   },
   {
     tamano: "Corporativa (500–1.999)",
-    dotacion: "~1 por 80–100",
-    modelo: "Gerencia RR.HH.; áreas como sub-equipos (selección, L&D, compensaciones, RR.LL., adm.)",
+    dotacion: "1 por cada 80 a 100",
+    modelo: "Gerencia de RR.HH. con sub-equipos (selección, capacitación, compensaciones, relaciones laborales, administración)",
   },
   {
     tamano: "Enterprise (2.000+)",
-    dotacion: "~1 por 100–150",
+    dotacion: "1 por cada 100 a 150",
     modelo: "Modelo Ulrich: HRBP + Centros de Excelencia + Servicios Compartidos",
   },
 ];

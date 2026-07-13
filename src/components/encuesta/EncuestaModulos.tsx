@@ -354,7 +354,7 @@ export function EncuestaModulos({ token }: { token: string }) {
     <div className="flex min-h-screen flex-1 flex-col bg-paper">
       {/* Barra superior */}
       <header className="sticky top-0 z-30 border-b border-line bg-navy-900 text-ondark shadow-[0_1px_0_rgba(255,255,255,0.04)]">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4">
           <Logo variant="light" height={40} />
 
           <div className="order-3 w-full sm:order-2 sm:w-auto sm:flex-1">
@@ -391,7 +391,7 @@ export function EncuestaModulos({ token }: { token: string }) {
         </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-6xl flex-1 gap-8 px-6 py-8 lg:grid-cols-[264px_1fr]">
+      <div className="mx-auto grid w-full max-w-[1440px] flex-1 gap-8 px-6 py-8 lg:grid-cols-[264px_1fr]">
         {/* Sidebar */}
         <aside className="lg:sticky lg:top-24 lg:h-fit">
           {empresa && (
@@ -437,7 +437,50 @@ export function EncuestaModulos({ token }: { token: string }) {
               <span className="text-[13px] font-semibold text-ink">Inicio</span>
             </button>
 
+            <button
+              onClick={() => abrirVista(GUIA)}
+              className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                vista === GUIA
+                  ? "border-emerald-300 bg-white shadow-sm"
+                  : "border-transparent hover:bg-white"
+              }`}
+            >
+              <span
+                className={`flex h-9 w-9 flex-none items-center justify-center rounded-lg ${
+                  vista === GUIA
+                    ? "bg-emerald-500 text-white"
+                    : "bg-paper-2 text-navy-700"
+                }`}
+              >
+                <svg
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <rect x="4" y="4" width="16" height="16" rx="2" />
+                  <path d="M4 9h4M4 13h4M4 17h4" />
+                </svg>
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[13px] font-semibold text-ink">
+                  Guía por tamaño
+                </span>
+                <span className="block text-[11px] text-muted">
+                  Buenas prácticas RR.HH.
+                </span>
+              </span>
+            </button>
+
             <div className="my-1.5 h-px bg-line" />
+
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">
+              Módulos de la encuesta
+            </p>
 
             {dimensionesOrdenadas.map((d, i) => {
               const meta = metaDe(d.dimension);
@@ -495,47 +538,6 @@ export function EncuestaModulos({ token }: { token: string }) {
                 </button>
               );
             })}
-
-            <div className="my-1.5 h-px bg-line" />
-
-            <button
-              onClick={() => abrirVista(GUIA)}
-              className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
-                vista === GUIA
-                  ? "border-emerald-300 bg-white shadow-sm"
-                  : "border-transparent hover:bg-white"
-              }`}
-            >
-              <span
-                className={`flex h-9 w-9 flex-none items-center justify-center rounded-lg ${
-                  vista === GUIA
-                    ? "bg-emerald-500 text-white"
-                    : "bg-paper-2 text-navy-700"
-                }`}
-              >
-                <svg
-                  className="h-5 w-5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden
-                >
-                  <rect x="4" y="4" width="16" height="16" rx="2" />
-                  <path d="M4 9h4M4 13h4M4 17h4" />
-                </svg>
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[13px] font-semibold text-ink">
-                  Guía por tamaño
-                </span>
-                <span className="block text-[11px] text-muted">
-                  Buenas prácticas RR.HH.
-                </span>
-              </span>
-            </button>
           </nav>
         </aside>
 
@@ -703,13 +705,10 @@ function ResumenVista({
           }}
         />
         <div className="relative p-8 lg:p-11">
-          <div className="flex items-center gap-2.5">
-            <span className="h-px w-8 bg-emerald-400" />
-            <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-emerald-300">
-              Diagnóstico de madurez de RR.HH.
-            </p>
-          </div>
-          <h1 className="mt-4 max-w-3xl font-display text-3xl font-bold leading-[1.08] tracking-tight sm:text-[2.6rem]">
+          <p className="text-[13px] font-medium text-ondark-soft">
+            Diagnóstico de madurez de RR.HH.
+          </p>
+          <h1 className="mt-2 max-w-none font-display text-3xl font-bold leading-[1.08] tracking-tight sm:text-[2.6rem]">
             {empresa ? (
               <>
                 Empecemos, <span className="text-emerald-300">{empresa}</span>
