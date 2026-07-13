@@ -11,6 +11,43 @@ interface Props {
 }
 
 export function ControlPregunta({ pregunta, onResponder, deshabilitado }: Props) {
+  // Sí / Parcial / No: se guarda como 5 / 3 / 1 en la escala 1–5.
+  if (
+    pregunta.tipoRespuesta === "ESCALA_1_5" &&
+    pregunta.estiloEscala === "SI_PARCIAL_NO"
+  ) {
+    // El backend guarda Sí/Parcial/No como 5 / 3 / 0 en valorEscala.
+    // Escala cálida sin rojo: emerald → ámbar → ámbar tostado.
+    const opciones = [
+      { valor: 5, label: "Sí", color: "#0f9168" },
+      { valor: 3, label: "Parcial", color: "#C68A1A" },
+      { valor: 0, label: "No", color: "#B45309" },
+    ];
+    return (
+      <div className="flex flex-wrap gap-2">
+        {opciones.map((o) => {
+          const sel = pregunta.valorEscala === o.valor;
+          return (
+            <button
+              type="button"
+              key={o.valor}
+              disabled={deshabilitado}
+              onClick={() => onResponder({ valorEscala: o.valor })}
+              style={sel ? { backgroundColor: o.color, borderColor: o.color } : undefined}
+              className={`flex-1 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors disabled:opacity-50 ${
+                sel
+                  ? "text-white"
+                  : "border-line bg-white text-copy hover:border-emerald-300"
+              }`}
+            >
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
   if (pregunta.tipoRespuesta === "ESCALA_1_5") {
     return (
       <div className="flex flex-wrap gap-2">
@@ -44,9 +81,10 @@ export function ControlPregunta({ pregunta, onResponder, deshabilitado }: Props)
   }
 
   if (pregunta.tipoRespuesta === "CUMPLIMIENTO") {
+    // Sin rojo: Cumple emerald, No cumple ámbar tostado, N/A neutro.
     const opciones = [
       { v: "CUMPLE", label: "Cumple", on: "border-emerald-500 bg-emerald-500" },
-      { v: "NO_CUMPLE", label: "No cumple", on: "border-red-500 bg-red-500" },
+      { v: "NO_CUMPLE", label: "No cumple", on: "border-amber-700 bg-amber-700" },
       { v: "NA", label: "No aplica", on: "border-navy-700 bg-navy-700" },
     ] as const;
     return (

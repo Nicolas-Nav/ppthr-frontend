@@ -1,64 +1,75 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import { DimensionIcon } from "@/components/brand/DimensionIcon";
 import { ControlPregunta } from "@/components/encuesta/ControlPregunta";
+import { GuiaTamano } from "@/components/encuesta/GuiaTamano";
 import { api } from "@/lib/api";
 import { metaDe, ordenDe } from "@/lib/modulos";
-import { statsDe, statsGlobales, type Stats } from "@/lib/stats";
+import { statsDe, type Stats } from "@/lib/stats";
 import type {
   DimensionProgreso,
   GuardarRespuestaInput,
+  PreguntaBank,
   PreguntaProgreso,
   Progreso,
+  Respuesta,
 } from "@/types/encuesta";
 import type { Diagnostico } from "@/types";
 
-/** Aplica una respuesta al progreso en memoria y recalcula los avances. */
-function aplicarLocal(
-  prog: Progreso,
-  preguntaId: number,
-  campos: Omit<GuardarRespuestaInput, "preguntaId">,
-): Progreso {
-  const dimensiones = prog.dimensiones.map((dim) => {
-    let cambiada = false;
-    const preguntas = dim.preguntas.map((p) => {
-      if (p.id !== preguntaId) return p;
-      cambiada = true;
-      return {
-        ...p,
-        respondida: true,
-        valorEscala: campos.valorEscala ?? null,
-        valorCumplimiento: campos.valorCumplimiento ?? null,
-        valorFactual: campos.valorFactual ?? null,
-      };
-    });
-    if (!cambiada) return dim;
-    const totalRespondidas = preguntas.filter((p) => p.respondida).length;
-    return {
-      ...dim,
-      preguntas,
-      totalRespondidas,
-      porcentajeAvance: dim.totalPreguntas
-        ? Math.round((totalRespondidas / dim.totalPreguntas) * 100)
-        : 0,
-    };
-  });
-  const totalRespondidas = dimensiones.reduce(
-    (s, d) => s + d.totalRespondidas,
-    0,
+/** El valor de una respuesta como texto, para comparar contra gateValores. */
+function valorComoTexto(r: Respuesta | undefined): string | null {
+  if (!r) return null;
+  if (r.valorEscala != null) return String(r.valorEscala);
+  if (r.valorCumplimiento != null) return r.valorCumplimiento.toLowerCase();
+  if (r.valorFactual != null) return r.valorFactual.toLowerCase();
+  return null;
+}
+
+/**
+ * ¿La pregunta es visible según su gate y las respuestas actuales? Réplica
+ * exacta de la lógica del backend, pero calculada en el cliente para que abrir
+ * y cerrar preguntas condicionales sea INSTANTÁNEO (sin esperar al servidor).
+ */
+function esVisible(
+  p: PreguntaBank,
+  respuestas: Record<number, Respuesta>,
+): boolean {
+  if (!p.preguntaCondicionId || !p.gateTipo) return true;
+  const valorControl = valorComoTexto(respuestas[p.preguntaCondicionId]);
+  const enValores =
+    valorControl !== null &&
+    p.gateValores.some((v) => v.toLowerCase() === valorControl);
+  return p.gateTipo === "OCULTAR_SI" ? !enValores : enValores;
+}
+
+function estaRespondida(r: Respuesta | undefined): boolean {
+  return (
+    !!r &&
+    (r.valorEscala != null ||
+      r.valorCumplimiento != null ||
+      r.valorFactual != null)
   );
-  return {
-    ...prog,
-    dimensiones,
-    totalRespondidas,
-    porcentajeAvance: prog.totalPreguntas
-      ? Math.round((totalRespondidas / prog.totalPreguntas) * 100)
-      : 0,
-  };
+}
+
+/**
+ * Algunas preguntas del banco traen HTML incrustado (ej. una aclaración dentro
+ * de un <span>). Lo separamos: la pregunta limpia por un lado y, si hay una
+ * aclaración, su texto plano por otro, para renderizarla como subtítulo.
+ */
+function limpiarTexto(texto: string): { pregunta: string; extra: string | null } {
+  const i = texto.search(/<[a-z/!]/i);
+  if (i === -1) return { pregunta: texto, extra: null };
+  const pregunta = texto.slice(0, i).trim();
+  const extra = texto
+    .slice(i)
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return { pregunta: pregunta || texto, extra: extra || null };
 }
 
 /** Quita emojis y símbolos sueltos de los nombres de subárea del banco. */
@@ -84,11 +95,14 @@ function agruparPorSubarea(preguntas: PreguntaProgreso[]) {
 }
 
 const RESUMEN = "__resumen__";
+const GUIA = "__guia__";
 
 export function EncuestaModulos({ token }: { token: string }) {
   const router = useRouter();
-  const [progreso, setProgreso] = useState<Progreso | null>(null);
+  const [banco, setBanco] = useState<PreguntaBank[] | null>(null);
+  const [respuestas, setRespuestas] = useState<Record<number, Respuesta>>({});
   const [empresa, setEmpresa] = useState<string | null>(null);
+  const [empresaTamano, setEmpresaTamano] = useState<string | null>(null);
   const [vista, setVista] = useState<string>(RESUMEN);
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
@@ -100,19 +114,39 @@ export function EncuestaModulos({ token }: { token: string }) {
     let vivo = true;
     (async () => {
       try {
-        const [prog, diag] = await Promise.all([
+        const [preguntas, prog, diag] = await Promise.all([
+          api.get<PreguntaBank[]>(`/preguntas`),
           api.get<Progreso>(`/encuestas/${token}/progreso`),
-          api.get<Diagnostico & { empresa?: { razonSocial: string } }>(
-            `/encuestas/${token}`,
-          ),
+          api.get<
+            Diagnostico & { empresa?: { razonSocial: string; tamano?: string } }
+          >(`/encuestas/${token}`),
         ]);
         if (!vivo) return;
         if (diag?.estado === "COMPLETADO") {
           router.replace(`/resultados/${token}`);
           return;
         }
-        setProgreso(prog);
+        // Semilla de respuestas desde el progreso (las ya respondidas).
+        const mapa: Record<number, Respuesta> = {};
+        prog.dimensiones.forEach((d) =>
+          d.preguntas.forEach((p) => {
+            if (
+              p.valorEscala != null ||
+              p.valorCumplimiento != null ||
+              p.valorFactual != null
+            ) {
+              mapa[p.id] = {
+                valorEscala: p.valorEscala,
+                valorCumplimiento: p.valorCumplimiento,
+                valorFactual: p.valorFactual,
+              };
+            }
+          }),
+        );
+        setBanco(preguntas);
+        setRespuestas(mapa);
         setEmpresa(diag?.empresa?.razonSocial ?? null);
+        setEmpresaTamano(diag?.empresa?.tamano ?? null);
       } catch {
         if (vivo) setErrorCarga("No pudimos cargar tu diagnóstico.");
       } finally {
@@ -124,68 +158,165 @@ export function EncuestaModulos({ token }: { token: string }) {
     };
   }, [token, router]);
 
-  const dimensionesOrdenadas = useMemo(
-    () =>
-      progreso
-        ? [...progreso.dimensiones].sort(
-            (a, b) => ordenDe(a.dimension) - ordenDe(b.dimension),
-          )
-        : [],
-    [progreso],
-  );
+  // Estructura por dimensión (ordenada) con la visibilidad de los gates
+  // calculada en el cliente a partir de las respuestas actuales.
+  const dimensionesOrdenadas = useMemo<DimensionProgreso[]>(() => {
+    if (!banco) return [];
+    const visibles = banco
+      .filter((p) => esVisible(p, respuestas))
+      .sort((a, b) => a.orden - b.orden);
 
-  const controllerIds = useMemo(() => {
-    const s = new Set<number>();
-    progreso?.dimensiones.forEach((d) =>
-      d.preguntas.forEach((p) => {
-        if (p.preguntaCondicionId) s.add(p.preguntaCondicionId);
-      }),
+    const porDim = new Map<string, PreguntaProgreso[]>();
+    for (const p of visibles) {
+      const r = respuestas[p.id];
+      const pp: PreguntaProgreso = {
+        ...p,
+        respondida: estaRespondida(r),
+        valorEscala: r?.valorEscala ?? null,
+        valorCumplimiento: r?.valorCumplimiento ?? null,
+        valorFactual: r?.valorFactual ?? null,
+      };
+      const arr = porDim.get(p.dimension) ?? [];
+      arr.push(pp);
+      porDim.set(p.dimension, arr);
+    }
+
+    const dims: DimensionProgreso[] = [...porDim.entries()].map(
+      ([dimension, preguntas]) => {
+        const totalRespondidas = preguntas.filter((p) => p.respondida).length;
+        return {
+          dimension,
+          preguntas,
+          totalPreguntas: preguntas.length,
+          totalRespondidas,
+          porcentajeAvance: preguntas.length
+            ? Math.round((totalRespondidas / preguntas.length) * 100)
+            : 0,
+        };
+      },
     );
-    return s;
-  }, [progreso]);
+    return dims.sort((a, b) => ordenDe(a.dimension) - ordenDe(b.dimension));
+  }, [banco, respuestas]);
+
+  const todasVisibles = useMemo(
+    () => dimensionesOrdenadas.flatMap((d) => d.preguntas),
+    [dimensionesOrdenadas],
+  );
+  const global = useMemo(() => statsDe(todasVisibles), [todasVisibles]);
+  const totalPreguntas = todasVisibles.length;
+  const totalRespondidas = global.respondidas;
+  const porcentaje = totalPreguntas
+    ? Math.round((totalRespondidas / totalPreguntas) * 100)
+    : 0;
+  const completo = porcentaje === 100 && totalPreguntas > 0;
+
+  // Primera pregunta sin responder, para "Continuar donde quedaste".
+  const primeraSinResponder = useMemo(() => {
+    for (const d of dimensionesOrdenadas) {
+      const q = d.preguntas.find((p) => !p.respondida);
+      if (q) return { dimension: d.dimension, id: q.id };
+    }
+    return null;
+  }, [dimensionesOrdenadas]);
+  const iniciado = totalRespondidas > 0;
+
+  const labelInicio = !iniciado
+    ? "Comenzar encuesta"
+    : completo
+      ? "Revisar el diagnóstico"
+      : "Continuar encuesta";
+  const subInicio = !iniciado
+    ? "Toma unos minutos y tu avance se guarda solo."
+    : completo
+      ? "Revisa tus respuestas antes de finalizar."
+      : "Retomas justo donde quedaste.";
+
+  // Al cambiar de vista llevamos el scroll arriba (para empezar desde la primera
+  // pregunta del módulo), o a una pregunta concreta al "continuar".
+  const scrollPendiente = useRef<{
+    tipo: "top" | "pregunta";
+    id?: number;
+  } | null>(null);
+  useEffect(() => {
+    const p = scrollPendiente.current;
+    scrollPendiente.current = null;
+    if (!p) return;
+    requestAnimationFrame(() => {
+      if (p.tipo === "pregunta" && p.id != null) {
+        document
+          .getElementById(`pregunta-${p.id}`)
+          ?.scrollIntoView({ block: "start" });
+      } else {
+        window.scrollTo({ top: 0 });
+      }
+    });
+  }, [vista]);
+
+  const abrirVista = useCallback((v: string) => {
+    scrollPendiente.current = { tipo: "top" };
+    setVista(v);
+  }, []);
+
+  const comenzarOContinuar = useCallback(() => {
+    if (primeraSinResponder) {
+      scrollPendiente.current = iniciado
+        ? { tipo: "pregunta", id: primeraSinResponder.id }
+        : { tipo: "top" };
+      setVista(primeraSinResponder.dimension);
+    } else {
+      scrollPendiente.current = { tipo: "top" };
+      setVista(dimensionesOrdenadas[0]?.dimension ?? RESUMEN);
+    }
+  }, [primeraSinResponder, iniciado, dimensionesOrdenadas]);
+
+  // Guardado en segundo plano, serializado (para que los POST no se pisen y el
+  // backend valide los gates en orden). La UI ya se actualizó localmente, así
+  // que abrir/cerrar preguntas es instantáneo; el POST sólo persiste.
+  const colaRef = useRef<Promise<void>>(Promise.resolve());
+  const pendientesRef = useRef(0);
 
   const responder = useCallback(
-    async (
+    (
       pregunta: PreguntaProgreso,
       campos: Omit<GuardarRespuestaInput, "preguntaId">,
     ) => {
       setErrorGuardado(null);
-      setProgreso((prev) =>
-        prev ? aplicarLocal(prev, pregunta.id, campos) : prev,
-      );
+      // Actualización local instantánea → recalcula los gates al toque.
+      setRespuestas((prev) => ({
+        ...prev,
+        [pregunta.id]: {
+          valorEscala: campos.valorEscala ?? null,
+          valorCumplimiento: campos.valorCumplimiento ?? null,
+          valorFactual: campos.valorFactual ?? null,
+        },
+      }));
+
+      pendientesRef.current += 1;
       setGuardando(true);
-      try {
-        await api.post(`/encuestas/${token}/respuestas`, {
-          preguntaId: pregunta.id,
-          ...campos,
-        });
-        if (controllerIds.has(pregunta.id)) {
-          const fresh = await api.get<Progreso>(
-            `/encuestas/${token}/progreso`,
-          );
-          setProgreso(fresh);
-        }
-      } catch {
-        setErrorGuardado(
-          "No se pudo guardar tu respuesta. Vuelve a intentarlo.",
-        );
+      colaRef.current = colaRef.current.then(async () => {
         try {
-          const fresh = await api.get<Progreso>(`/encuestas/${token}/progreso`);
-          setProgreso(fresh);
+          await api.post(`/encuestas/${token}/respuestas`, {
+            preguntaId: pregunta.id,
+            ...campos,
+          });
         } catch {
-          /* se mantiene el estado local */
+          setErrorGuardado(
+            "No se pudo guardar una respuesta. Revisa tu conexión.",
+          );
+        } finally {
+          pendientesRef.current -= 1;
+          if (pendientesRef.current === 0) setGuardando(false);
         }
-      } finally {
-        setGuardando(false);
-      }
+      });
     },
-    [token, controllerIds],
+    [token],
   );
 
   async function finalizar() {
     setFinalizando(true);
     setErrorGuardado(null);
     try {
+      await colaRef.current; // asegura que todas las respuestas quedaron guardadas
       await api.post(`/encuestas/${token}/finalizar`);
       router.push(`/resultados/${token}`);
     } catch {
@@ -202,7 +333,7 @@ export function EncuestaModulos({ token }: { token: string }) {
     );
   }
 
-  if (errorCarga || !progreso) {
+  if (errorCarga || !banco) {
     return (
       <div className="flex min-h-screen flex-1 flex-col items-center justify-center gap-4 bg-paper text-center">
         <p className="text-copy">{errorCarga ?? "No hay datos disponibles."}</p>
@@ -216,33 +347,36 @@ export function EncuestaModulos({ token }: { token: string }) {
     );
   }
 
-  const global = statsGlobales(progreso);
-  const completo =
-    progreso.porcentajeAvance === 100 && progreso.totalPreguntas > 0;
   const enResumen = vista === RESUMEN;
   const dimActiva = dimensionesOrdenadas.find((d) => d.dimension === vista);
 
   return (
     <div className="flex min-h-screen flex-1 flex-col bg-paper">
       {/* Barra superior */}
-      <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-6 py-3.5">
-          <Logo variant="dark" height={28} />
+      <header className="sticky top-0 z-30 border-b border-line bg-navy-900 text-ondark shadow-[0_1px_0_rgba(255,255,255,0.04)]">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4">
+          <Logo variant="light" height={40} />
 
           <div className="order-3 w-full sm:order-2 sm:w-auto sm:flex-1">
             <div className="flex items-center gap-3">
-              <div className="h-2 flex-1 overflow-hidden rounded-full bg-paper-2">
+              <div className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-white/10">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400 transition-[width] duration-500"
-                  style={{ width: `${progreso.porcentajeAvance}%` }}
+                  className="h-full rounded-full bg-gradient-to-r from-emerald-600 via-emerald-500 to-emerald-300 transition-[width] duration-700"
+                  style={{ width: `${porcentaje}%` }}
                 />
+                {porcentaje > 0 && porcentaje < 100 && (
+                  <span
+                    aria-hidden
+                    className="dg-shimmer pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-transparent via-white/45 to-transparent"
+                  />
+                )}
               </div>
-              <span className="text-[13px] font-bold tabular-nums text-ink">
-                {progreso.porcentajeAvance}%
+              <span className="text-[13px] font-bold tabular-nums text-emerald-300">
+                {porcentaje}%
               </span>
             </div>
-            <p className="mt-1 text-[12px] text-muted">
-              {progreso.totalRespondidas} de {progreso.totalPreguntas}
+            <p className="mt-1 text-[12px] text-ondark-soft">
+              {totalRespondidas} de {totalPreguntas}
               {guardando ? " · Guardando…" : " · Guardado automático"}
             </p>
           </div>
@@ -250,7 +384,7 @@ export function EncuestaModulos({ token }: { token: string }) {
           <button
             onClick={finalizar}
             disabled={!completo || finalizando}
-            className="order-2 rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50 sm:order-3"
+            className="order-2 rounded-xl bg-emerald-500 px-6 py-2.5 text-sm font-semibold text-navy-900 shadow-sm transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40 sm:order-3"
           >
             {finalizando ? "Finalizando…" : "Finalizar"}
           </button>
@@ -261,13 +395,18 @@ export function EncuestaModulos({ token }: { token: string }) {
         {/* Sidebar */}
         <aside className="lg:sticky lg:top-24 lg:h-fit">
           {empresa && (
-            <p className="mb-4 px-1 text-[13px] font-medium text-ink">
-              {empresa}
-            </p>
+            <div className="mb-5 px-1">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-700">
+                Empresa
+              </p>
+              <p className="mt-0.5 font-display text-xl font-bold leading-tight text-ink">
+                {empresa}
+              </p>
+            </div>
           )}
           <nav className="flex flex-col gap-1">
             <button
-              onClick={() => setVista(RESUMEN)}
+              onClick={() => abrirVista(RESUMEN)}
               className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
                 enResumen
                   ? "border-emerald-300 bg-white shadow-sm"
@@ -291,13 +430,11 @@ export function EncuestaModulos({ token }: { token: string }) {
                   strokeLinejoin="round"
                   aria-hidden
                 >
-                  <rect x="3" y="3" width="7" height="7" rx="1" />
-                  <rect x="14" y="3" width="7" height="7" rx="1" />
-                  <rect x="3" y="14" width="7" height="7" rx="1" />
-                  <rect x="14" y="14" width="7" height="7" rx="1" />
+                  <path d="m3 10.5 9-7 9 7" />
+                  <path d="M5 9.5V21h5v-6h4v6h5V9.5" />
                 </svg>
               </span>
-              <span className="text-[13px] font-semibold text-ink">Resumen</span>
+              <span className="text-[13px] font-semibold text-ink">Inicio</span>
             </button>
 
             <div className="my-1.5 h-px bg-line" />
@@ -309,7 +446,7 @@ export function EncuestaModulos({ token }: { token: string }) {
               return (
                 <button
                   key={d.dimension}
-                  onClick={() => setVista(d.dimension)}
+                  onClick={() => abrirVista(d.dimension)}
                   className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
                     activo
                       ? "border-emerald-300 bg-white shadow-sm"
@@ -358,6 +495,47 @@ export function EncuestaModulos({ token }: { token: string }) {
                 </button>
               );
             })}
+
+            <div className="my-1.5 h-px bg-line" />
+
+            <button
+              onClick={() => abrirVista(GUIA)}
+              className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                vista === GUIA
+                  ? "border-emerald-300 bg-white shadow-sm"
+                  : "border-transparent hover:bg-white"
+              }`}
+            >
+              <span
+                className={`flex h-9 w-9 flex-none items-center justify-center rounded-lg ${
+                  vista === GUIA
+                    ? "bg-emerald-500 text-white"
+                    : "bg-paper-2 text-navy-700"
+                }`}
+              >
+                <svg
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <rect x="4" y="4" width="16" height="16" rx="2" />
+                  <path d="M4 9h4M4 13h4M4 17h4" />
+                </svg>
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[13px] font-semibold text-ink">
+                  Guía por tamaño
+                </span>
+                <span className="block text-[11px] text-muted">
+                  Buenas prácticas RR.HH.
+                </span>
+              </span>
+            </button>
           </nav>
         </aside>
 
@@ -365,11 +543,17 @@ export function EncuestaModulos({ token }: { token: string }) {
         <main className="min-w-0">
           {enResumen ? (
             <ResumenVista
+              empresa={empresa}
               global={global}
-              total={progreso.totalPreguntas}
+              total={totalPreguntas}
               dimensiones={dimensionesOrdenadas}
-              onAbrir={setVista}
+              onAbrir={abrirVista}
+              onIniciar={comenzarOContinuar}
+              labelInicio={labelInicio}
+              subInicio={subInicio}
             />
+          ) : vista === GUIA ? (
+            <GuiaTamano empresa={empresa} tamano={empresaTamano} />
           ) : dimActiva ? (
             <ModuloVista dimension={dimActiva} onResponder={responder} />
           ) : null}
@@ -387,11 +571,12 @@ export function EncuestaModulos({ token }: { token: string }) {
 
 /* ---------------------------- Resumen (dashboard) ---------------------------- */
 
+// Paleta de estado (heatmap cálido, sin rojo): emerald → ámbar → ámbar tostado.
 const KPIS = [
   {
     key: "respondidas" as const,
     label: "Respondidas",
-    sub: "preguntas del diagnóstico",
+    sub: "del diagnóstico",
     bg: "bg-paper-2",
     text: "text-ink",
     accent: "bg-navy-700",
@@ -416,74 +601,224 @@ const KPIS = [
     key: "brecha" as const,
     label: "Brechas",
     sub: "nivel 1–2 · no cumple",
-    bg: "bg-rose-50",
-    text: "text-rose-600",
-    accent: "bg-rose-500",
+    bg: "bg-amber-50",
+    text: "text-amber-800",
+    accent: "bg-amber-700",
+  },
+];
+
+const iconoBase = {
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
+};
+
+const INSTRUCCIONES = [
+  {
+    titulo: "A tu ritmo",
+    desc: "Tu avance se guarda solo. Pausa y vuelve cuando quieras.",
+    icono: (
+      <svg className="h-5 w-5" {...iconoBase}>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7.5V12l3 2" />
+      </svg>
+    ),
+  },
+  {
+    titulo: "Con honestidad",
+    desc: "No hay respuestas correctas: marca lo que refleje tu realidad.",
+    icono: (
+      <svg className="h-5 w-5" {...iconoBase}>
+        <circle cx="12" cy="12" r="9" />
+        <path d="m8.5 12.5 2.5 2.5 4.5-5.5" />
+      </svg>
+    ),
+  },
+  {
+    titulo: "Se adapta a ti",
+    desc: "Según lo que respondas, aparecen preguntas relacionadas.",
+    icono: (
+      <svg className="h-5 w-5" {...iconoBase}>
+        <circle cx="6" cy="6" r="2.5" />
+        <circle cx="6" cy="18" r="2.5" />
+        <circle cx="18" cy="9" r="2.5" />
+        <path d="M6 8.5v7M8.5 6H14a1.5 1.5 0 0 1 1.5 1.5v0" />
+      </svg>
+    ),
+  },
+  {
+    titulo: "Terminas con un plan",
+    desc: "Recibes tu nivel de madurez y un plan de acción priorizado.",
+    icono: (
+      <svg className="h-5 w-5" {...iconoBase}>
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="12" cy="12" r="4.5" />
+        <circle cx="12" cy="12" r="0.5" fill="currentColor" />
+      </svg>
+    ),
   },
 ];
 
 function ResumenVista({
+  empresa,
   global,
   total,
   dimensiones,
   onAbrir,
+  onIniciar,
+  labelInicio,
+  subInicio,
 }: {
+  empresa: string | null;
   global: Stats;
   total: number;
   dimensiones: DimensionProgreso[];
   onAbrir: (dimension: string) => void;
+  onIniciar: () => void;
+  labelInicio: string;
+  subInicio: string;
 }) {
   return (
-    <div>
-      <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
-        Tu diagnóstico
-      </h1>
-      <p className="mt-2 text-[15px] text-copy">
-        Avanza módulo por módulo. Cada respuesta actualiza tu estado de madurez
-        en vivo.
-      </p>
+    <div className="space-y-8">
+      {/* Hero: bienvenida + cómo funciona */}
+      <section className="dg-fade-up relative overflow-hidden rounded-3xl bg-navy-900 text-ondark">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(34,185,138,0.20), transparent 70%)",
+          }}
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -bottom-28 -left-20 h-72 w-72 rounded-full"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(28,53,86,0.65), transparent 70%)",
+          }}
+        />
+        <div className="relative p-8 lg:p-11">
+          <div className="flex items-center gap-2.5">
+            <span className="h-px w-8 bg-emerald-400" />
+            <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-emerald-300">
+              Diagnóstico de madurez de RR.HH.
+            </p>
+          </div>
+          <h1 className="mt-4 max-w-3xl font-display text-3xl font-bold leading-[1.08] tracking-tight sm:text-[2.6rem]">
+            {empresa ? (
+              <>
+                Empecemos, <span className="text-emerald-300">{empresa}</span>
+              </>
+            ) : (
+              "Empecemos tu diagnóstico"
+            )}
+          </h1>
+          <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ondark-soft">
+            Vas a evaluar 8 áreas de tu gestión de personas. No necesitas
+            prepararte: responde según cómo funciona tu empresa hoy.
+          </p>
 
-      {/* KPI cards */}
-      <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {KPIS.map((k) => {
-          const valor =
-            k.key === "respondidas" ? global.respondidas : global[k.key];
-          return (
-            <div
-              key={k.key}
-              className={`rounded-2xl border border-line p-4 ${k.bg}`}
-            >
-              <span className={`block h-1 w-8 rounded-full ${k.accent}`} />
-              <p className="mt-3 text-[13px] font-semibold text-muted">
-                {k.label}
-              </p>
-              <p
-                className={`mt-0.5 font-display text-3xl font-bold tabular-nums ${k.text}`}
+          <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {INSTRUCCIONES.map((it, i) => (
+              <div
+                key={it.titulo}
+                className="dg-fade-up rounded-2xl border border-white/10 bg-white/[0.04] p-4 transition-colors hover:border-emerald-400/30"
+                style={{ animationDelay: `${0.12 + i * 0.08}s` }}
               >
-                {valor}
-                {k.key === "respondidas" && (
-                  <span className="text-lg text-muted">/{total}</span>
-                )}
-              </p>
-              <p className="mt-0.5 text-[12px] text-muted">{k.sub}</p>
-            </div>
-          );
-        })}
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300">
+                  {it.icono}
+                </span>
+                <p className="mt-3 text-[14px] font-semibold text-ondark">
+                  {it.titulo}
+                </p>
+                <p className="mt-1 text-[12.5px] leading-snug text-ondark-soft">
+                  {it.desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA principal: comenzar / continuar la encuesta */}
+      <button
+        onClick={onIniciar}
+        className="dg-fade-up group flex w-full items-center justify-between gap-4 rounded-2xl bg-emerald-600 px-6 py-5 text-left text-white shadow-[0_12px_32px_rgba(15,145,104,0.28)] transition-colors hover:bg-emerald-500"
+      >
+        <span className="min-w-0">
+          <span className="block font-display text-lg font-bold sm:text-xl">
+            {labelInicio}
+          </span>
+          <span className="mt-0.5 block text-[13px] text-emerald-50/90">
+            {subInicio}
+          </span>
+        </span>
+        <span className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-white/15 transition-transform group-hover:translate-x-1">
+          <svg
+            className="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </span>
+      </button>
+
+      {/* Avance */}
+      <div>
+        <h2 className="font-display text-lg font-bold text-ink">Tu avance</h2>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {KPIS.map((k, i) => {
+            const valor =
+              k.key === "respondidas" ? global.respondidas : global[k.key];
+            return (
+              <div
+                key={k.key}
+                className={`dg-fade-up rounded-2xl border border-line p-4 ${k.bg}`}
+                style={{ animationDelay: `${i * 0.06}s` }}
+              >
+                <span className={`block h-1 w-8 rounded-full ${k.accent}`} />
+                <p className="mt-3 text-[13px] font-semibold text-muted">
+                  {k.label}
+                </p>
+                <p
+                  className={`mt-0.5 font-display text-3xl font-bold tabular-nums ${k.text}`}
+                >
+                  {valor}
+                  {k.key === "respondidas" && (
+                    <span className="text-lg text-muted">/{total}</span>
+                  )}
+                </p>
+                <p className="mt-0.5 text-[12px] text-muted">{k.sub}</p>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Estado por módulo */}
-      <h2 className="mt-12 font-display text-lg font-bold text-ink">
-        Estado por módulo
-      </h2>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        {dimensiones.map((d, i) => (
-          <ModuloCard
-            key={d.dimension}
-            dimension={d}
-            numero={i + 1}
-            onAbrir={onAbrir}
-          />
-        ))}
+      {/* Áreas del diagnóstico */}
+      <div>
+        <h2 className="font-display text-lg font-bold text-ink">Las 8 áreas</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {dimensiones.map((d, i) => (
+            <ModuloCard
+              key={d.dimension}
+              dimension={d}
+              delay={i * 0.05}
+              onAbrir={onAbrir}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -491,22 +826,30 @@ function ResumenVista({
 
 function ModuloCard({
   dimension,
-  numero,
+  delay,
   onAbrir,
 }: {
   dimension: DimensionProgreso;
-  numero: number;
+  delay: number;
   onAbrir: (dimension: string) => void;
 }) {
   const meta = metaDe(dimension.dimension);
   const s = statsDe(dimension.preguntas);
+  const listo = dimension.porcentajeAvance === 100;
   return (
     <button
       onClick={() => onAbrir(dimension.dimension)}
-      className="group flex flex-col rounded-2xl border border-line bg-white p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-[0_14px_34px_rgba(12,26,51,0.08)]"
+      style={{ animationDelay: `${delay}s` }}
+      className="dg-fade-up group flex flex-col rounded-2xl border border-line bg-white p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-[0_14px_34px_rgba(12,26,51,0.08)]"
     >
       <div className="flex items-center gap-3">
-        <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700">
+        <span
+          className={`flex h-11 w-11 flex-none items-center justify-center rounded-xl transition-colors ${
+            listo
+              ? "bg-emerald-500 text-white"
+              : "bg-emerald-500/10 text-emerald-700 group-hover:bg-emerald-500/20"
+          }`}
+        >
           <DimensionIcon slug={meta.slug} className="h-6 w-6" />
         </span>
         <div className="min-w-0 flex-1">
@@ -524,7 +867,7 @@ function ModuloCard({
 
       <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-paper-2">
         <div
-          className="h-full rounded-full bg-emerald-500 transition-[width] duration-500"
+          className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-[width] duration-500"
           style={{ width: `${dimension.porcentajeAvance}%` }}
         />
       </div>
@@ -538,8 +881,8 @@ function ModuloCard({
           <span className="h-2 w-2 rounded-full bg-amber-500" />
           {s.parcial} parcial
         </span>
-        <span className="flex items-center gap-1.5 text-rose-600">
-          <span className="h-2 w-2 rounded-full bg-rose-500" />
+        <span className="flex items-center gap-1.5 text-amber-800">
+          <span className="h-2 w-2 rounded-full bg-amber-700" />
           {s.brecha} brecha{s.brecha === 1 ? "" : "s"}
         </span>
       </div>
@@ -567,9 +910,20 @@ function ModuloVista({
 
   return (
     <section>
-      <div className="rounded-2xl border border-line bg-white p-6">
-        <div className="flex items-start gap-4">
-          <span className="flex h-12 w-12 flex-none items-center justify-center rounded-xl bg-emerald-500 text-white">
+      <div
+        key={dimension.dimension}
+        className="dg-fade-up relative overflow-hidden rounded-2xl border border-line bg-white p-6"
+      >
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-8 -top-10 h-40 w-40 rounded-full"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(20,164,122,0.10), transparent 70%)",
+          }}
+        />
+        <div className="relative flex items-start gap-4">
+          <span className="flex h-12 w-12 flex-none items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-400 text-white shadow-sm">
             <DimensionIcon slug={meta.slug} className="h-6 w-6" />
           </span>
           <div className="flex-1">
@@ -583,7 +937,7 @@ function ModuloVista({
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-4 text-[13px] font-medium">
+        <div className="relative mt-5 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-4 text-[13px] font-medium">
           <span className="flex items-center gap-1.5 text-emerald-700">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
             {s.maduro} maduro
@@ -592,23 +946,22 @@ function ModuloVista({
             <span className="h-2 w-2 rounded-full bg-amber-500" />
             {s.parcial} parcial
           </span>
-          <span className="flex items-center gap-1.5 text-rose-600">
-            <span className="h-2 w-2 rounded-full bg-rose-500" />
+          <span className="flex items-center gap-1.5 text-amber-800">
+            <span className="h-2 w-2 rounded-full bg-amber-700" />
             {s.brecha} brecha{s.brecha === 1 ? "" : "s"}
           </span>
         </div>
 
         {esEscala && (
           <p className="mt-4 text-[13px] leading-relaxed text-copy">
-            Responde del 1 al 5, desde una práctica inexistente (1) hasta una
-            consolidada (5).
+            Responde según qué tan consolidada está cada práctica en tu empresa.
           </p>
         )}
       </div>
 
       <div className="mt-8 space-y-10">
         {grupos.map((grupo) => (
-          <div key={grupo.subarea}>
+          <div key={grupo.preguntas[0].id}>
             {limpiarSubarea(grupo.subarea) && (
               <div className="flex items-center gap-3">
                 <span className="h-5 w-1 rounded-full bg-emerald-500" />
@@ -652,10 +1005,12 @@ function Pregunta({
   const metaLegal =
     pregunta.tipoRespuesta === "CUMPLIMIENTO" &&
     (pregunta.articuloLegal || pregunta.gravedad || pregunta.multaUtmMax);
+  const { pregunta: textoLimpio, extra } = limpiarTexto(pregunta.texto);
 
   return (
     <div
-      className={`rounded-2xl border p-5 transition-colors ${
+      id={`pregunta-${pregunta.id}`}
+      className={`scroll-mt-24 rounded-2xl border p-5 transition-colors ${
         pregunta.respondida
           ? "border-emerald-200 bg-emerald-50/40"
           : "border-line bg-white"
@@ -669,27 +1024,39 @@ function Pregunta({
               : "bg-paper-2 text-navy-700"
           }`}
         >
-          {pregunta.respondida ? (
-            <svg
-              className="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2.5}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden
-            >
-              <path d="M20 6 9 17l-5-5" />
-            </svg>
-          ) : (
-            numero
-          )}
+          {numero}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-medium leading-relaxed text-ink">
-            {pregunta.texto}
-          </p>
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-[15px] font-medium leading-relaxed text-ink">
+              {textoLimpio}
+            </p>
+            {pregunta.respondida && (
+              <span
+                className="mt-0.5 flex-none text-emerald-500"
+                aria-label="Respondida"
+              >
+                <svg
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.5}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+              </span>
+            )}
+          </div>
+
+          {extra && (
+            <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
+              {extra}
+            </p>
+          )}
 
           {metaLegal && (
             <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-muted">

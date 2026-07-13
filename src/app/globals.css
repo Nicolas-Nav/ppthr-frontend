@@ -104,6 +104,36 @@ body {
     animation: dg-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
+  /* Entrada escalonada de tarjetas (usar con animationDelay inline) */
+  @keyframes dg-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .dg-fade-up {
+    animation: dg-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Brillo que recorre la barra de progreso */
+  @keyframes dg-shimmer {
+    from {
+      transform: translateX(-120%);
+    }
+    to {
+      transform: translateX(320%);
+    }
+  }
+
+  .dg-shimmer {
+    animation: dg-shimmer 2.6s ease-in-out infinite;
+  }
+
   /* Radar de diagnóstico */
   @keyframes dg-radar-spin {
     from {

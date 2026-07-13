@@ -1,6 +1,8 @@
 export type TipoRespuesta = "ESCALA_1_5" | "CUMPLIMIENTO" | "FACTUAL";
 export type TipoFactual = "BOOLEANO" | "SELECCION" | "NUMERICO";
 export type ValorCumplimiento = "CUMPLE" | "NO_CUMPLE" | "NA";
+/** Estilo de render de una pregunta ESCALA_1_5: 5 botones o Sí/Parcial/No (5/3/1). */
+export type EstiloEscala = "UNO_A_CINCO" | "SI_PARCIAL_NO";
 
 /** Una pregunta tal como la devuelve GET /encuestas/:token/progreso (ya visible). */
 export interface PreguntaProgreso {
@@ -9,6 +11,7 @@ export interface PreguntaProgreso {
   subarea: string;
   texto: string;
   tipoRespuesta: TipoRespuesta;
+  estiloEscala: EstiloEscala | null;
   orden: number;
   tipoFactual: TipoFactual | null;
   opciones: string[];
@@ -45,4 +48,34 @@ export interface GuardarRespuestaInput {
   valorEscala?: number;
   valorCumplimiento?: ValorCumplimiento;
   valorFactual?: string;
+}
+
+export type GateTipo = "MOSTRAR_SI" | "OCULTAR_SI";
+
+/** Pregunta del banco completo (GET /preguntas), incluye las ocultas y su gate. */
+export interface PreguntaBank {
+  id: number;
+  dimension: string;
+  subarea: string;
+  texto: string;
+  tipoRespuesta: TipoRespuesta;
+  estiloEscala: EstiloEscala | null;
+  orden: number;
+  tipoFactual: TipoFactual | null;
+  opciones: string[];
+  nota: string | null;
+  articuloLegal: string | null;
+  gravedad: string | null;
+  multaUtmMin: number | null;
+  multaUtmMax: number | null;
+  preguntaCondicionId: number | null;
+  gateTipo: GateTipo | null;
+  gateValores: string[];
+}
+
+/** Respuesta local a una pregunta (solo uno de los tres valores aplica). */
+export interface Respuesta {
+  valorEscala?: number | null;
+  valorCumplimiento?: ValorCumplimiento | null;
+  valorFactual?: string | null;
 }
