@@ -891,6 +891,116 @@ function ModuloCard({
 
 /* ------------------------------ Vista de módulo ------------------------------ */
 
+// Valor UTM de referencia, igual que el HTML original (var UTM_CLP=70588).
+const UTM_CLP = 70588;
+
+/** Formatea a pesos redondeando al millar, igual que fmtCLP() del HTML. */
+function fmtCLP(n: number): string {
+  return "$" + (Math.round(n / 1000) * 1000).toLocaleString("es-CL");
+}
+
+/**
+ * Suma la exposición a multa de las preguntas legales respondidas "No cumple",
+ * fiel a dtMultaTotal() del HTML original: acumula el rango min–max en UTM ×
+ * valor UTM. Los ítems de monto variable (sin rango en la BD) se cuentan pero
+ * no se suman, y activan el indicador "+".
+ */
+function calcMultaExposicion(preguntas: PreguntaProgreso[]) {
+  let min = 0;
+  let max = 0;
+  let count = 0;
+  let variable = false;
+  for (const p of preguntas) {
+    if (p.valorCumplimiento !== "NO_CUMPLE") continue;
+    count += 1;
+    if (p.multaUtmMin == null || p.multaUtmMax == null) {
+      variable = true;
+      continue;
+    }
+    min += p.multaUtmMin * UTM_CLP;
+    max += p.multaUtmMax * UTM_CLP;
+  }
+  return { min, max, count, variable };
+}
+
+/**
+ * Contador en vivo de exposición a multa para la dimensión de Cumplimiento
+ * Legal. Sube/baja a medida que se marca "No cumple", igual que el bloque de
+ * multa del HTML original.
+ */
+function MultaExposicion({ preguntas }: { preguntas: PreguntaProgreso[] }) {
+  const { min, max, count, variable } = calcMultaExposicion(preguntas);
+
+  if (count === 0) {
+    return (
+      <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm">
+        <span className="flex-none text-emerald-600" aria-hidden>
+          <svg
+            className="h-6 w-6"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </span>
+        <div>
+          <p className="font-display text-[14px] font-semibold text-emerald-800">
+            Sin multas marcadas todavía
+          </p>
+          <p className="mt-0.5 text-[12.5px] leading-relaxed text-emerald-700">
+            Marca <strong>No cumple</strong> en los incumplimientos y aquí verás
+            el total estimado de multa al que te expones.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-sm">
+      <div className="flex items-center gap-2 text-[12.5px] font-semibold text-amber-700">
+        <span className="flex-none" aria-hidden>
+          <svg
+            className="h-[18px] w-[18px]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+        </span>
+        Multa total estimada a la que te expones
+      </div>
+      <div
+        key={`${min}-${max}`}
+        className="dg-pop mt-1 font-display text-2xl font-bold tabular-nums text-amber-900"
+      >
+        {fmtCLP(min)} – {fmtCLP(max)}
+        {variable && " +"}
+      </div>
+      <p className="mt-2 text-[12px] leading-relaxed text-amber-800/90">
+        Suma de los <strong>{count}</strong> incumplimiento
+        {count === 1 ? "" : "s"} marcado{count === 1 ? "" : "s"} con "No cumple".{" "}
+        {variable &&
+          "Incluye ítem(es) de monto variable (reincidencia) no sumados. "}
+        Referencia UTM {fmtCLP(UTM_CLP)}. <strong>Importante:</strong> varias
+        multas se aplican por cada trabajador afectado, por lo que el monto real
+        puede ser bastante mayor.
+      </p>
+    </div>
+  );
+}
+
 function ModuloVista({
   dimension,
   onResponder,
@@ -957,6 +1067,12 @@ function ModuloVista({
           </p>
         )}
       </div>
+
+      {meta.slug === "cumplimiento" && (
+        <div className="sticky top-24 z-20 mt-6">
+          <MultaExposicion preguntas={dimension.preguntas} />
+        </div>
+      )}
 
       <div className="mt-8 space-y-10">
         {grupos.map((grupo) => (
