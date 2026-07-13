@@ -103,8 +103,10 @@ export function FormularioEmpresa() {
     if (Object.keys(e).length > 0) return;
     if (!acepto) return; // el botón ya está bloqueado, pero validamos por si acaso
 
-    // telefono, areaServicio e industriaCliente quedan fuera del payload hasta
-    // que existan como columnas en Empresa (backend).
+    // Los opcionales (telefono, y —solo si sector=Servicios— areaServicio e
+    // industriaCliente) se envían únicamente si tienen valor; el backend los
+    // acepta como columnas nullable de Empresa.
+    const esServicios = form.sector === SECTOR_SERVICIOS;
     const payload: CreateEmpresaInput = {
       razonSocial: form.razonSocial.trim(),
       rut: form.rut.trim(),
@@ -115,6 +117,10 @@ export function FormularioEmpresa() {
       nTrabajadores: Number(form.nTrabajadores),
       contacto: form.contacto.trim(),
       correo: form.correo.trim(),
+      ...(form.telefono.trim() && { telefono: form.telefono.trim() }),
+      ...(esServicios && form.areaServicio && { areaServicio: form.areaServicio }),
+      ...(esServicios &&
+        form.industriaCliente && { industriaCliente: form.industriaCliente }),
     };
 
     setEnviando(true);
