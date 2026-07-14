@@ -206,6 +206,7 @@ export function MarcoEstrategico() {
   const [token, setToken] = useState<string | null>(null);
   const [marco, setMarco] = useState<Marco | null>(null);
   const [abierta, setAbierta] = useState(0); // índice de la capa expandida
+  const [modo, setModo] = useState<"crear" | "resumen">("crear");
   const [guardando, setGuardando] = useState(false);
   const [guardado, setGuardado] = useState(true);
   const primera = useRef(true);
@@ -260,6 +261,9 @@ export function MarcoEstrategico() {
         <p className="text-sm text-muted">Cargando tu Marco Estratégico…</p>
       </main>
     );
+
+  if (modo === "resumen")
+    return <ResumenMarco marco={marco} onVolver={() => setModo("crear")} />;
 
   const setEmpresa = (patch: Partial<EmpresaDatos>) =>
     setMarco((m) => (m ? { ...m, empresa: { ...m.empresa, ...patch } } : m));
@@ -441,18 +445,6 @@ export function MarcoEstrategico() {
                         {llena ? "Guardado ✓" : "Se guarda solo"}
                       </span>
                       <span className="flex-1" />
-                      <button
-                        onClick={() =>
-                          i < CAPAS.length - 1
-                            ? setAbierta(i + 1)
-                            : setAbierta(-1)
-                        }
-                        className="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-navy-900 transition-colors hover:bg-emerald-400"
-                      >
-                        {i < CAPAS.length - 1
-                          ? "Siguiente capa ↓"
-                          : "Ver mi Marco completo →"}
-                      </button>
                     </div>
                   </div>
                 )}
@@ -466,6 +458,300 @@ export function MarcoEstrategico() {
             );
           })}
         </div>
+
+        <div className="mt-8 text-center">
+          <button
+            onClick={() => setModo("resumen")}
+            className="rounded-xl bg-navy-900 px-6 py-3 text-sm font-semibold text-ondark transition-colors hover:bg-navy-800"
+          >
+            Ver mi Marco completo →
+          </button>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+// ── Vista de resumen (declaración del Marco) ─────────────────────────────────
+function alertasCoherencia(m: Marco): string[] {
+  const out: string[] = [];
+  if (!m.mision.trim()) out.push("Falta la misión: define qué hace la empresa hoy.");
+  if (!m.vision.trim())
+    out.push("Falta la visión: dónde quieres estar en 3 a 5 años.");
+  if (!m.propuestaValor.trim()) out.push("Falta la propuesta de valor.");
+  if (m.objetivos.length === 0)
+    out.push("Faltan objetivos estratégicos (capa 4).");
+  else if (m.kpis.length === 0)
+    out.push("Tienes objetivos pero no indicadores (KPIs) para medirlos.");
+  const conNombre = m.valores.filter((v) => v.nombre.trim());
+  const sinConducta = conNombre.filter((v) => !v.conducta.trim()).length;
+  if (sinConducta > 0)
+    out.push(`${sinConducta} valor(es) sin conducta observable.`);
+  if (conNombre.length > 0 && conNombre.length < 3)
+    out.push("Define al menos 3 valores para que tengan fuerza como cultura.");
+  return out;
+}
+
+function TituloBloque({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.1em] text-emerald-700">
+      <span className="h-0.5 w-4 bg-emerald-500" />
+      {children}
+    </div>
+  );
+}
+function Vacio() {
+  return <span className="text-[14px] italic text-muted">Por definir</span>;
+}
+function BloqueTexto({
+  titulo,
+  valor,
+  big,
+}: {
+  titulo: string;
+  valor: string;
+  big?: boolean;
+}) {
+  return (
+    <div className="mt-6">
+      <TituloBloque>{titulo}</TituloBloque>
+      <p
+        className={`mt-1.5 whitespace-pre-line leading-relaxed ${
+          big
+            ? "font-display text-[19px] font-semibold text-navy-900"
+            : "text-[15px] text-ink"
+        }`}
+      >
+        {valor.trim() ? valor : <Vacio />}
+      </p>
+    </div>
+  );
+}
+function BloqueLista({ titulo, items }: { titulo: string; items: string[] }) {
+  return (
+    <div className="mt-6">
+      <TituloBloque>{titulo}</TituloBloque>
+      {items.length ? (
+        <ul className="mt-2 space-y-1.5">
+          {items.map((it, i) => (
+            <li key={i} className="flex gap-2 text-[15px] leading-relaxed text-ink">
+              <span className="mt-1.5 h-1.5 w-1.5 flex-none rounded-full bg-emerald-500" />
+              {it}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1.5">
+          <Vacio />
+        </p>
+      )}
+    </div>
+  );
+}
+
+function ResumenMarco({
+  marco,
+  onVolver,
+}: {
+  marco: Marco;
+  onVolver: () => void;
+}) {
+  const [revisando, setRevisando] = useState(false);
+  const [review, setReview] = useState<string | null>(null);
+  const alerts = alertasCoherencia(marco);
+  const valores = marco.valores.filter((v) => v.nombre.trim());
+
+  const revisarIA = async () => {
+    setRevisando(true);
+    try {
+      const r = await api.post<{ review: string }>(
+        "/marco-estrategico/revisar-ia",
+        marco,
+      );
+      setReview(r.review);
+    } catch {
+      setReview("No pudimos hacer la revisión ahora. Intenta más tarde.");
+    } finally {
+      setRevisando(false);
+    }
+  };
+
+  const foda = marco.foda;
+  const cuadrante = (titulo: string, color: string, items: string[]) => (
+    <div>
+      <p className={`text-[13px] font-bold ${color}`}>{titulo}</p>
+      {items.length ? (
+        <ul className="mt-1 space-y-1 text-[14px] text-ink">
+          {items.map((it, i) => (
+            <li key={i}>{it}</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1">
+          <Vacio />
+        </p>
+      )}
+    </div>
+  );
+
+  return (
+    <main className="min-h-screen bg-paper">
+      <header className="sticky top-0 z-30 border-b border-line bg-navy-900 text-ondark">
+        <div className="dg-shell flex items-center justify-between py-3.5">
+          <Logo variant="light" height={30} />
+          <div className="flex gap-2">
+            <button
+              onClick={onVolver}
+              className="rounded-lg border border-white/20 px-3.5 py-1.5 text-[13px] font-semibold text-ondark-soft transition-colors hover:bg-white/5 hover:text-ondark"
+            >
+              ← Volver a editar
+            </button>
+            <button
+              onClick={() => window.print()}
+              className="rounded-lg bg-emerald-500 px-3.5 py-1.5 text-[13px] font-semibold text-navy-900 hover:bg-emerald-400"
+            >
+              Imprimir / PDF
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="dg-shell py-10">
+        <article className="rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-9">
+          <p className="dg-eyebrow text-emerald-600">Marco Estratégico</p>
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink">
+            {marco.empresa.nombre || "Mi Compañía"}
+          </h1>
+          {(marco.empresa.sector || marco.empresa.tamano) && (
+            <p className="mt-1 text-[13px] text-muted">
+              {[marco.empresa.sector, marco.empresa.tamano]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )}
+
+          {/* Revisión de coherencia */}
+          <section className="mt-6 rounded-xl border border-line bg-paper/50 p-5">
+            <TituloBloque>Revisión de coherencia</TituloBloque>
+            <ul className="mt-2.5 space-y-1.5 text-[13.5px] leading-relaxed">
+              {alerts.length ? (
+                alerts.map((a, i) => (
+                  <li key={i} className="text-amber-700">
+                    ⚠️ {a}
+                  </li>
+                ))
+              ) : (
+                <li className="text-emerald-700">
+                  ✓ Todo se ve coherente y completo.
+                </li>
+              )}
+            </ul>
+            <div className="mt-4">
+              <button
+                onClick={revisarIA}
+                disabled={revisando}
+                className="rounded-xl border border-navy-700 px-4 py-2 text-[13px] font-semibold text-navy-800 transition-colors hover:bg-navy-900 hover:text-ondark disabled:opacity-50"
+              >
+                {revisando
+                  ? "Revisando…"
+                  : "Revisar coherencia con IA (avanzado)"}
+              </button>
+              {review && (
+                <p className="mt-3 whitespace-pre-line rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 text-[13.5px] leading-relaxed text-copy">
+                  {review}
+                </p>
+              )}
+            </div>
+          </section>
+
+          {marco.empresa.actividad && (
+            <BloqueTexto titulo="A qué se dedica" valor={marco.empresa.actividad} />
+          )}
+
+          <div className="mt-6">
+            <TituloBloque>Diagnóstico (FODA)</TituloBloque>
+            <div className="mt-2 grid gap-4 sm:grid-cols-2">
+              {cuadrante("Fortalezas", "text-emerald-700", foda.fortalezas)}
+              {cuadrante("Oportunidades", "text-blue-600", foda.oportunidades)}
+              {cuadrante("Debilidades", "text-amber-600", foda.debilidades)}
+              {cuadrante("Amenazas", "text-rose-600", foda.amenazas)}
+            </div>
+            {foda.desafio.trim() && (
+              <p className="mt-3 text-[15px] text-ink">
+                <strong>Mayor desafío:</strong> {foda.desafio}
+              </p>
+            )}
+          </div>
+
+          <BloqueTexto titulo="Propósito" valor={marco.proposito} big />
+          <div className="grid gap-x-8 sm:grid-cols-2">
+            <BloqueTexto titulo="Misión" valor={marco.mision} />
+            <BloqueTexto titulo="Visión" valor={marco.vision} />
+          </div>
+
+          <div className="mt-6">
+            <TituloBloque>Valores y conductas</TituloBloque>
+            {valores.length ? (
+              <ul className="mt-2 space-y-2">
+                {valores.map((v, i) => (
+                  <li key={i} className="text-[15px] leading-relaxed">
+                    <strong className="text-ink">{v.nombre}</strong>
+                    <br />
+                    <span className="text-[14px] text-muted">
+                      {v.conducta.trim() || "— sin conducta —"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1.5">
+                <Vacio />
+              </p>
+            )}
+          </div>
+
+          <BloqueTexto titulo="Propuesta de valor" valor={marco.propuestaValor} big />
+          <BloqueLista titulo="Objetivos estratégicos" items={marco.objetivos} />
+          <BloqueLista titulo="Estrategias" items={marco.estrategias} />
+          <BloqueLista titulo="Iniciativas y planes" items={marco.iniciativas} />
+          <BloqueLista titulo="Indicadores (KPIs)" items={marco.kpis} />
+          <BloqueLista titulo="Seguimiento y ajuste" items={marco.seguimiento} />
+
+          <div className="mt-6">
+            <TituloBloque>De la estrategia a las personas (RR.HH.)</TituloBloque>
+            {marco.objetivos.length ? (
+              <ul className="mt-2 space-y-2.5">
+                {marco.objetivos.map((o, i) => {
+                  const it = marco.puenteRrhh.map[o] ?? { cap: "", areas: [] };
+                  return (
+                    <li key={i} className="text-[15px] leading-relaxed">
+                      <strong className="text-ink">{o}</strong>
+                      {it.areas.length > 0 && (
+                        <span className="text-[13px] text-blue-600">
+                          {" "}
+                          → {it.areas.join(", ")}
+                        </span>
+                      )}
+                      <br />
+                      <span className="text-[14px] text-muted">
+                        {it.cap.trim() || "— capacidades por definir —"}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="mt-1.5">
+                <Vacio />
+              </p>
+            )}
+          </div>
+
+          <BloqueTexto
+            titulo="Propuesta de valor al empleado (EVP)"
+            valor={marco.puenteRrhh.evp}
+          />
+        </article>
       </div>
     </main>
   );
