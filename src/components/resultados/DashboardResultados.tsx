@@ -288,7 +288,7 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
   const [solicitado, setSolicitado] = useState<null | "plan" | "acompanamiento">(
     null,
   );
-  const [catAbierta, setCatAbierta] = useState<string | null>(null);
+  const [catAbiertas, setCatAbiertas] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     let vivo = true;
@@ -471,15 +471,18 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
         </section>
 
         {/* ③ Barras de niveles + acordeón */}
-        <section className="dg-fade-up grid gap-6 lg:grid-cols-[280px_1fr]">
+        <section className="dg-fade-up grid gap-6 lg:grid-cols-[minmax(0,360px)_1fr]">
           <div className="rounded-2xl border border-line bg-white p-6">
             <div className="flex h-64 justify-between gap-2.5">
               {NIVELES.map((n, i) => {
                 const activo = i === iNivel;
-                const altura = 40 + i * 15; // 40,55,70,85,100
+                const altura = 20 + i * 20; // 20,40,60,80,100 (menor a mayor)
                 const opacidad = activo ? 1 : i < iNivel ? 0.5 : 0.25;
                 return (
-                  <div key={n.num} className="flex flex-1 flex-col items-center">
+                  <div
+                    key={n.num}
+                    className="flex min-w-0 flex-1 flex-col items-center"
+                  >
                     <div className="flex w-full flex-1 flex-col items-center justify-end gap-1">
                       <span
                         className="text-[11px] font-extrabold tabular-nums"
@@ -509,7 +512,7 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
                       </div>
                     </div>
                     <span
-                      className={`mt-2 text-center text-[10.5px] leading-tight ${
+                      className={`mt-2 w-full break-words text-center text-[10px] leading-tight ${
                         activo ? "font-bold text-ink" : "font-semibold text-muted"
                       }`}
                     >
@@ -629,7 +632,7 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
             {categorias.map((c) => {
               const s = semaforo(c.pct);
               const meta = META_ESPERADO[c.code];
-              const abierta = catAbierta === c.meta.dimension;
+              const abierta = catAbiertas.has(c.meta.dimension);
               const esLegal = c.meta.slug === "cumplimiento";
               const { forts, mejs } = fortMej(c.preguntas);
               return (
@@ -640,7 +643,13 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
                   <button
                     type="button"
                     onClick={() =>
-                      setCatAbierta(abierta ? null : c.meta.dimension)
+                      setCatAbiertas((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(c.meta.dimension))
+                          next.delete(c.meta.dimension);
+                        else next.add(c.meta.dimension);
+                        return next;
+                      })
                     }
                     className="flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-paper/50"
                   >
