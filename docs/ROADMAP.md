@@ -41,7 +41,7 @@ a `desarrollo`).
    - **El Informe Ejecutivo se entrega por CORREO** (como el HTML), no hay botón de descarga → esto elimina el bloqueo del `JwtAuthGuard` de `/informes`.
    - Si el diagnóstico no está `COMPLETADO`, redirige a `/encuesta/:token`.
    - Pendiente backend (P3): endpoint **público** para crear `Solicitud` desde los botones "Solicitar plan"/"Quiero acompañamiento" (hoy `solicitudes` es solo ADMIN → los botones muestran confirmación local).
-   - Pendiente backend: `finalizar` **no valida completitud** (el candado del 100% vive solo en el front `EncuestaModulos`); conviene rechazar el cierre de encuestas incompletas en el backend (defensa en profundidad).
+   - ✅ Backend: `finalizar` ahora **valida completitud** — rechaza (400 con `faltan`/`porDimension`) si quedan preguntas visibles sin responder (defensa en profundidad, ya no depende solo del candado del front).
 
 2. ✅ **`/` → `/diagnostico`**. No hay landing: el punto de entrada del flujo es `/diagnostico`. La raíz redirige ahí con `redirect()` en `(public)/page.tsx`.
 
@@ -61,7 +61,8 @@ a `desarrollo`).
 
 7. **Informes (admin)** (`/informes`). Listar por diagnóstico (`GET /informes/diagnostico/:id`), **activar** Hoja de Ruta / Carta Gantt (`PATCH /informes/:id/activar` — el desbloqueo pago) y **descargar** los 3 (`POST /informes/:id/descargar`).
 
-8. **Marco Estratégico (empresa)** (`/marco-estrategico`). Portar la UI del HTML de referencia (`Marco-estrategico_v10.html`: pirámide/acordeón de 9 capas). Leer/guardar `GET/PUT /marco-estrategico/:clienteSuiteId`, botón "Revisar coherencia con IA" (`POST /marco-estrategico/revisar-ia`). Mostrar los mensajes de frecuencia de revisión (doc "Frecuencia_Revision_FODA_Marco_Estrategico"). El modelo del backend ya calza 1:1 con los campos del HTML.
+8. ✅ **Marco Estratégico** (`/marco-estrategico`) — **página libre (sin login)**, no bajo `(empresa)`. Porté el HTML de referencia (`Marco-estrategico_v10.html`) como embudo/acordeón de 9 capas: se rellenan las capas y "Ver mi Marco completo →" arma la declaración (vista resumen). El resumen trae alertas de coherencia (cliente), botón "Revisar con IA" (`POST /marco-estrategico/revisar-ia`) y exportar (.txt / .json / imprimir / PDF). Persiste el borrador en el backend por token de navegador (`GET/PUT /marco-estrategico/libre/:token`, tabla `marco_libre`) sin login.
+   - Pendiente: **conectar** ese borrador libre al `MarcoEstrategico` real (1:1 con ClienteSuite) cuando el cliente tenga cuenta, y un "Ya lo tengo — cargarlo" para pegar/importar un marco existente.
 
 ## P4 — Cuando haya volumen
 
@@ -71,7 +72,7 @@ a `desarrollo`).
 
 - 3 errores de lint preexistentes (reglas nuevas del React Compiler de Next 16) en `EncuestaModulos.tsx` (`214`, `974`) y `ControlPregunta.tsx` (`222`) — el build igual pasa; limpiar al tocar ese módulo.
 - Consentimiento Ley 21.719: el formulario envía `aceptoPrivacidad`/`versionPolitica` pero el backend aún no los persiste (hoy `ValidationPipe whitelist:true` los descarta). Coordinar con backend cuando se aborde.
-- `lib/api.ts` no maneja auth todavía (ver P1).
+- ✅ `lib/api.ts` ya maneja auth: agrega `Authorization: Bearer`, en 401 borra el token y redirige a `/login`, y expone el mensaje de error del backend.
 - Multas sin rango (backend, diferido — el cliente confirmará montos): `parseMultaUtm`
   solo parsea `N-M`, así que la multa de valor único `"150"` (notificación de
   accidentes graves/fatales, la más alta) queda `null` y el contador la trata como
