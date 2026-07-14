@@ -213,6 +213,7 @@ interface DimensionResultadoApi {
 }
 interface DiagnosticoResultadoApi {
   id: number;
+  empresaId: number;
   estado: "FORMULARIO" | "INICIADO" | "COMPLETADO";
   madurezGlobalPct: string | number | null;
   nivelGlobal: number | null;
@@ -289,6 +290,7 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
     null,
   );
   const [catAbiertas, setCatAbiertas] = useState<Set<string>>(new Set());
+  const [reiniciando, setReiniciando] = useState(false);
 
   useEffect(() => {
     let vivo = true;
@@ -323,6 +325,21 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
     }
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   }, []);
+
+  // Rehacer el diagnóstico para la MISMA empresa: crea uno nuevo (en blanco) y
+  // lleva a la encuesta, para volver a medir el avance.
+  const nuevoDiagnostico = useCallback(async () => {
+    if (!diag) return;
+    setReiniciando(true);
+    try {
+      const nuevo = await api.post<{ tokenContinuacion: string }>(
+        `/encuestas/iniciar?empresaId=${diag.empresaId}`,
+      );
+      router.push(`/encuesta/${nuevo.tokenContinuacion}`);
+    } catch {
+      setReiniciando(false);
+    }
+  }, [diag, router]);
 
   if (cargando) {
     return (
@@ -861,10 +878,11 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
             </div>
             <div className="flex flex-wrap gap-3">
               <button
-                onClick={() => irA("top")}
-                className="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-navy-900 shadow-sm transition-colors hover:bg-emerald-400"
+                onClick={nuevoDiagnostico}
+                disabled={reiniciando}
+                className="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-navy-900 shadow-sm transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Volver al Dashboard
+                {reiniciando ? "Iniciando…" : "Hacer un nuevo diagnóstico"}
               </button>
               <button
                 onClick={() => irA("plan")}
