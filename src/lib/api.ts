@@ -23,7 +23,26 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   });
 
   if (!res.ok) {
-    throw new Error(`Error ${res.status} al llamar a ${path}`);
+    // El backend (NestJS ValidationPipe) devuelve { message: string | string[] }.
+    // Lo propagamos para poder mostrar el motivo real en la UI, en vez de un
+    // error genérico.
+    let detalle = "";
+    try {
+      const cuerpo = (await res.json()) as {
+        message?: string | string[] | { message?: string | string[] };
+      };
+      const raw = cuerpo?.message;
+      let m: string | string[] | undefined;
+      if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+        m = raw.message; // BadRequestException anidada { message: [...] }
+      } else if (typeof raw === "string" || Array.isArray(raw)) {
+        m = raw;
+      }
+      detalle = Array.isArray(m) ? m.join(" · ") : (m ?? "");
+    } catch {
+      // respuesta sin cuerpo JSON: nos quedamos con el status
+    }
+    throw new Error(detalle || `Error ${res.status} al llamar a ${path}`);
   }
 
   return res.json();

@@ -47,10 +47,31 @@ const vacio: FormState = {
 
 type Errores = Partial<Record<keyof FormState, string>>;
 
+/**
+ * Valida un RUT chileno: formato (7-8 dígitos + dígito verificador) y el DV
+ * calculado por módulo 11. Acepta con o sin puntos/guion.
+ */
+function rutValido(rut: string): boolean {
+  const limpio = rut.replace(/[.\-\s]/g, "").toUpperCase();
+  if (!/^\d{7,8}[0-9K]$/.test(limpio)) return false;
+  const cuerpo = limpio.slice(0, -1);
+  const dv = limpio.slice(-1);
+  let suma = 0;
+  let mult = 2;
+  for (let i = cuerpo.length - 1; i >= 0; i--) {
+    suma += Number(cuerpo[i]) * mult;
+    mult = mult === 7 ? 2 : mult + 1;
+  }
+  const resto = 11 - (suma % 11);
+  const dvEsperado = resto === 11 ? "0" : resto === 10 ? "K" : String(resto);
+  return dv === dvEsperado;
+}
+
 function validar(f: FormState): Errores {
   const e: Errores = {};
   if (!f.razonSocial.trim()) e.razonSocial = "Ingresa el nombre o razón social.";
   if (!f.rut.trim()) e.rut = "Ingresa el RUT de la empresa.";
+  else if (!rutValido(f.rut)) e.rut = "Revisa el formato del rut.";
   if (!f.region) e.region = "Selecciona una región.";
   const n = Number(f.nTrabajadores);
   if (!f.nTrabajadores.trim() || !Number.isInteger(n) || n < 1)
@@ -60,11 +81,17 @@ function validar(f: FormState): Errores {
     e.areaServicio = "Selecciona el área del servicio.";
   if (!f.rubro.trim()) e.rubro = "Describe el rubro.";
   if (!f.contacto.trim()) e.contacto = "Ingresa el nombre de contacto.";
+  // El TLD debe ser solo letras (2+), igual que el @IsEmail() del backend: así
+  // "algo@algo.algo2" se rechaza acá y no llega a un 400 del servidor.
   if (!f.correo.trim()) e.correo = "Ingresa un correo.";
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.correo))
+  else if (!/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(f.correo.trim()))
     e.correo = "Revisa el formato del correo.";
-  if (f.telefono.trim() && !/^[+0-9\s()-]{7,}$/.test(f.telefono))
-    e.telefono = "Revisa el formato del teléfono.";
+  // Teléfono opcional: 8 a 12 dígitos (fijo o móvil chileno, con o sin +56).
+  if (f.telefono.trim()) {
+    const digitos = f.telefono.replace(/[^0-9]/g, "");
+    if (digitos.length < 8 || digitos.length > 12)
+      e.telefono = "Revisa el formato del teléfono.";
+  }
   return e;
 }
 
@@ -137,9 +164,14 @@ export function FormularioEmpresa() {
         `/encuestas/iniciar?empresaId=${empresa.id}`,
       );
       router.push(`/encuesta/${diagnostico.tokenContinuacion}`);
-    } catch {
+    } catch (err) {
+      // Si el backend devolvió un motivo (ej. validación), lo mostramos; si no
+      // (caída de red), el mensaje genérico.
+      const motivo = err instanceof Error ? err.message : "";
       setErrorEnvio(
-        "No pudimos guardar tus datos. Revisa tu conexión e inténtalo de nuevo.",
+        motivo && !motivo.startsWith("Error ")
+          ? `No pudimos guardar tus datos: ${motivo}`
+          : "No pudimos guardar tus datos. Revisa tu conexión e inténtalo de nuevo.",
       );
       setEnviando(false);
     }
