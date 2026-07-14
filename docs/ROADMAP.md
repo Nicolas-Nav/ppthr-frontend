@@ -19,7 +19,7 @@ a `desarrollo`).
 | Empresas — panel | admin | ❌ `TablaEmpresas` vacía |
 | Informes | admin | ❌ solo `<h1>` |
 | Reportes | admin | ❌ solo `<h1>` (P3) |
-| UI base | público | ⚠️ `Button`/`Sidebar` sin estilo de marca; `/` debería redirigir a `/diagnostico` |
+| UI base | admin | ⚠️ `Button`/`Sidebar` del starter sin estilo de marca (solo se ven en el panel admin) |
 
 ## P0 — Encuesta (`EncuestaModulos`)
 
@@ -43,9 +43,9 @@ a `desarrollo`).
    - Pendiente backend (P3): endpoint **público** para crear `Solicitud` desde los botones "Solicitar plan"/"Quiero acompañamiento" (hoy `solicitudes` es solo ADMIN → los botones muestran confirmación local).
    - Pendiente backend: `finalizar` **no valida completitud** (el candado del 100% vive solo en el front `EncuestaModulos`); conviene rechazar el cierre de encuestas incompletas en el backend (defensa en profundidad).
 
-2. **`/` → `/diagnostico`**. No hay landing: el punto de entrada real del flujo es `/diagnostico`. La raíz (hoy placeholder) debe redirigir ahí.
+2. ✅ **`/` → `/diagnostico`**. No hay landing: el punto de entrada del flujo es `/diagnostico`. La raíz redirige ahí con `redirect()` en `(public)/page.tsx`.
 
-3. **UI base**: llevar `Button` y `Sidebar` del estilo zinc del starter al estilo de marca (navy/emerald), para que todo el panel use el mismo lenguaje.
+3. **UI base (cuando toquemos admin)**: llevar `Button` y `Sidebar` del estilo zinc del starter al estilo de marca (navy/emerald). Solo se ven en `(admin)/layout.tsx`, así que puede esperar a la fase admin (P2/P3).
 
 ## P2 — Auth (desbloquea todo lo de admin y empresa)
 
