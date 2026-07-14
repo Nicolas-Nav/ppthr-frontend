@@ -16,7 +16,7 @@ a `desarrollo`).
 | Resultados | público | ✅ `DashboardResultados` fiel al HTML (nivel, brechas, multa, categorías, planes) |
 | Auth / login | transversal | ✅ login JWT + guards de rol (`/login`, `AuthGuard`, token en localStorage) |
 | Marco Estratégico | empresa | ❌ solo `<h1>` |
-| Empresas — panel | admin | ❌ `TablaEmpresas` vacía |
+| Empresas — panel | admin | ⚠️ `TablaEmpresas` lista con estado + madurez; falta detalle y acciones |
 | Informes | admin | ❌ solo `<h1>` |
 | Reportes | admin | ❌ solo `<h1>` (P3) |
 | UI base | admin | ⚠️ `Button`/`Sidebar` del starter sin estilo de marca (solo se ven en el panel admin) |

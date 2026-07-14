@@ -1,6 +1,157 @@
 "use client";
 
-// TODO: estados interesado / encuesta completa / incompleta
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api";
+
+interface DiagnosticoAdmin {
+  id: number;
+  estado: "FORMULARIO" | "INICIADO" | "COMPLETADO";
+  madurezGlobalPct: string | number | null;
+  nivelGlobal: number | null;
+  createdAt: string;
+}
+
+interface EmpresaAdmin {
+  id: number;
+  razonSocial: string;
+  rut: string;
+  tamano: string;
+  sector: string;
+  rubro: string;
+  nTrabajadores: number;
+  contacto: string;
+  correo: string;
+  region: string;
+  createdAt: string;
+  diagnosticos: DiagnosticoAdmin[];
+}
+
+type Tono = "emerald" | "amber" | "muted";
+const TONO_CHIP: Record<Tono, string> = {
+  emerald: "bg-emerald-50 text-emerald-700",
+  amber: "bg-amber-50 text-amber-700",
+  muted: "bg-paper-2 text-muted",
+};
+
+// Estado de la empresa según sus diagnósticos (TODO del componente original):
+// completada > incompleta > solo interesado.
+function estadoDe(diagnosticos: DiagnosticoAdmin[]): {
+  label: string;
+  tono: Tono;
+} {
+  if (diagnosticos.some((d) => d.estado === "COMPLETADO"))
+    return { label: "Encuesta completa", tono: "emerald" };
+  if (diagnosticos.some((d) => d.estado === "INICIADO"))
+    return { label: "Encuesta incompleta", tono: "amber" };
+  return { label: "Interesado", tono: "muted" };
+}
+
+function ultimaMadurez(diagnosticos: DiagnosticoAdmin[]): number | null {
+  const completados = diagnosticos
+    .filter((d) => d.estado === "COMPLETADO" && d.madurezGlobalPct != null)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return completados.length
+    ? Math.round(Number(completados[0].madurezGlobalPct))
+    : null;
+}
+
+function fecha(iso: string): string {
+  return new Date(iso).toLocaleDateString("es-CL", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
+
 export function TablaEmpresas() {
-  return <table className="mt-4 w-full text-sm" />;
+  const [empresas, setEmpresas] = useState<EmpresaAdmin[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let vivo = true;
+    api
+      .get<EmpresaAdmin[]>("/empresas")
+      .then((data) => {
+        if (vivo) setEmpresas(data);
+      })
+      .catch(() => {
+        if (vivo) setError("No pudimos cargar las empresas.");
+      });
+    return () => {
+      vivo = false;
+    };
+  }, []);
+
+  if (error) return <p className="mt-6 text-sm text-rose-600">{error}</p>;
+  if (!empresas)
+    return <p className="mt-6 text-sm text-muted">Cargando empresas…</p>;
+
+  if (empresas.length === 0)
+    return <p className="mt-6 text-sm text-muted">Todavía no hay empresas.</p>;
+
+  const completas = empresas.filter((e) =>
+    e.diagnosticos.some((d) => d.estado === "COMPLETADO"),
+  ).length;
+
+  return (
+    <div className="mt-6">
+      <p className="mb-4 text-[13px] text-muted">
+        {empresas.length} empresa{empresas.length === 1 ? "" : "s"} · {completas}{" "}
+        con encuesta completa
+      </p>
+      <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+        <table className="w-full min-w-[760px] text-sm">
+          <thead>
+            <tr className="border-b border-line bg-paper-2 text-left text-[11px] uppercase tracking-wide text-muted">
+              <th className="px-4 py-3 font-semibold">Empresa</th>
+              <th className="px-4 py-3 font-semibold">Tamaño</th>
+              <th className="px-4 py-3 font-semibold">Sector</th>
+              <th className="px-4 py-3 font-semibold">Contacto</th>
+              <th className="px-4 py-3 font-semibold">Estado</th>
+              <th className="px-4 py-3 text-right font-semibold">Madurez</th>
+              <th className="px-4 py-3 font-semibold">Alta</th>
+            </tr>
+          </thead>
+          <tbody>
+            {empresas.map((e) => {
+              const estado = estadoDe(e.diagnosticos);
+              const madurez = ultimaMadurez(e.diagnosticos);
+              return (
+                <tr
+                  key={e.id}
+                  className="border-b border-line transition-colors last:border-0 hover:bg-paper/50"
+                >
+                  <td className="px-4 py-3">
+                    <div className="font-semibold text-ink">
+                      {e.razonSocial}
+                    </div>
+                    <div className="text-[12px] text-muted">{e.rut}</div>
+                  </td>
+                  <td className="px-4 py-3 text-copy">{e.tamano}</td>
+                  <td className="px-4 py-3 text-copy">{e.sector}</td>
+                  <td className="px-4 py-3">
+                    <div className="text-copy">{e.contacto}</div>
+                    <div className="text-[12px] text-muted">{e.correo}</div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`inline-block rounded-full px-2.5 py-1 text-[12px] font-semibold ${TONO_CHIP[estado.tono]}`}
+                    >
+                      {estado.label}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-right font-semibold tabular-nums text-ink">
+                    {madurez != null ? `${madurez}%` : "—"}
+                  </td>
+                  <td className="px-4 py-3 text-[12px] tabular-nums text-muted">
+                    {fecha(e.createdAt)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 }
