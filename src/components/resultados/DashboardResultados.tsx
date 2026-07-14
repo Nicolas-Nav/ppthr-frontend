@@ -69,7 +69,7 @@ const NIVELES: Nivel[] = [
 ];
 
 // Colores de cada nivel, iguales a renderPyramidSVG() del HTML original.
-const COLORES_NIVEL = ["#ef4444", "#f59e0b", "#3b82f6", "#10b981", "#00C896"];
+const COLORES_NIVEL = ["#ef4444", "#f59e0b", "#3b82f6", "#06b6d4", "#00C896"];
 
 function nivelDe(pct: number): number {
   for (let i = 0; i < NIVELES.length; i++) {
