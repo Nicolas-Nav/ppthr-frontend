@@ -19,7 +19,7 @@ a `desarrollo`).
 | Empresas — panel | admin | ❌ `TablaEmpresas` vacía |
 | Informes | admin | ❌ solo `<h1>` |
 | Reportes | admin | ❌ solo `<h1>` (P3) |
-| Landing / UI base | público | ⚠️ landing placeholder; `Button`/`Sidebar` sin estilo de marca |
+| UI base | público | ⚠️ `Button`/`Sidebar` sin estilo de marca; `/` debería redirigir a `/diagnostico` |
 
 ## P0 — Encuesta (`EncuestaModulos`)
 
@@ -43,7 +43,7 @@ a `desarrollo`).
    - Pendiente backend (P3): endpoint **público** para crear `Solicitud` desde los botones "Solicitar plan"/"Quiero acompañamiento" (hoy `solicitudes` es solo ADMIN → los botones muestran confirmación local).
    - Pendiente backend: `finalizar` **no valida completitud** (el candado del 100% vive solo en el front `EncuestaModulos`); conviene rechazar el cierre de encuestas incompletas en el backend (defensa en profundidad).
 
-2. **Landing** (`/`). Portada real con el vocabulario de marca (hoy es placeholder de 10 líneas). Reutilizar `Logo`, `.dg-shell`, `.dg-eyebrow`, animaciones `dg-rise`.
+2. **`/` → `/diagnostico`**. No hay landing: el punto de entrada real del flujo es `/diagnostico`. La raíz (hoy placeholder) debe redirigir ahí.
 
 3. **UI base**: llevar `Button` y `Sidebar` del estilo zinc del starter al estilo de marca (navy/emerald), para que todo el panel use el mismo lenguaje.
 
