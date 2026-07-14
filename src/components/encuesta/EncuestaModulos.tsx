@@ -393,7 +393,7 @@ export function EncuestaModulos({ token }: { token: string }) {
 
       <div className="mx-auto grid w-full max-w-[1440px] flex-1 gap-8 px-6 py-8 lg:grid-cols-[264px_1fr]">
         {/* Sidebar */}
-        <aside className="lg:sticky lg:top-24 lg:h-fit">
+        <aside className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto">
           {empresa && (
             <div className="mb-5 px-1">
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-700">

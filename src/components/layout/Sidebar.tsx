@@ -15,7 +15,7 @@ export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="flex w-60 flex-none flex-col bg-navy-900 text-ondark">
+    <aside className="sticky top-0 flex h-screen w-60 flex-none flex-col self-start bg-navy-900 text-ondark">
       <div className="px-6 py-7">
         <Logo variant="light" height={32} />
         <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-ondark-soft">
