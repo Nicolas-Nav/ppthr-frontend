@@ -7,6 +7,7 @@ import { RadarDiagnostico } from "@/components/brand/RadarDiagnostico";
 import { DimensionIcon } from "@/components/brand/DimensionIcon";
 import { api } from "@/lib/api";
 import { metaDe, ordenDe } from "@/lib/modulos";
+import type { Dimension } from "@/lib/dimensiones";
 import type { Progreso, PreguntaProgreso } from "@/types/encuesta";
 
 // ── Niveles de madurez (HRBP), textos exactos del HTML original ──────────────
@@ -130,6 +131,80 @@ function semaforo(pct: number): Semaforo {
   };
 }
 
+// ── Nivel esperado por tamaño (catExpectCode / expectMeta del HTML) ──────────
+// Tramo de tamaño → índice 0-3 (micro, pequeña, mediana, grande).
+function tramoDe(tamano: string | null): number {
+  const t = (tamano ?? "").toLowerCase();
+  if (t.includes("micro")) return 0;
+  if (t.includes("pequeñ") || t.includes("pequen")) return 1;
+  if (t.includes("median")) return 2;
+  if (t.includes("grande") || t.includes("corporativ") || t.includes("enterprise"))
+    return 3;
+  return 1; // por defecto, pyme
+}
+
+type CodigoEsperado = "L" | "E" | "R" | "O";
+function codigoEsperado(
+  slug: Dimension["slug"],
+  tramo: number,
+): CodigoEsperado {
+  if (slug === "cumplimiento") return "L";
+  const fila: CodigoEsperado[] =
+    slug === "cuadro"
+      ? ["O", "O", "R", "E"]
+      : slug === "politicas"
+        ? ["R", "R", "E", "E"]
+        : ["O", "R", "E", "E"];
+  return fila[tramo] ?? "E";
+}
+
+const META_ESPERADO: Record<
+  CodigoEsperado,
+  { short: string; chip: string; nota: string }
+> = {
+  L: {
+    short: "Legal",
+    chip: "bg-rose-100 text-rose-700",
+    nota: "Exigible para toda empresa, sin importar el tamaño.",
+  },
+  E: {
+    short: "Esencial",
+    chip: "bg-emerald-100 text-emerald-700",
+    nota: "Se espera a tu tamaño: las brechas aquí son prioritarias.",
+  },
+  R: {
+    short: "Recomendable",
+    chip: "bg-amber-100 text-amber-700",
+    nota: "Oportunidad de mejora, no crítica para tu tamaño.",
+  },
+  O: {
+    short: "Opcional",
+    chip: "bg-paper-2 text-muted",
+    nota: "No prioritario a tu tamaño; relevante al crecer.",
+  },
+};
+
+// Fortalezas (respuestas altas) y puntos a mejorar (bajas) de una dimensión,
+// igual que toggleCatDetail del HTML. Excluye FACTUAL (no puntúan).
+function fortMej(preguntas: PreguntaProgreso[]) {
+  const forts: string[] = [];
+  const mejs: string[] = [];
+  for (const p of preguntas) {
+    if (p.tipoRespuesta === "FACTUAL" || !p.respondida) continue;
+    let alta = false;
+    let baja = false;
+    if (p.valorCumplimiento === "CUMPLE") alta = true;
+    else if (p.valorCumplimiento === "NO_CUMPLE") baja = true;
+    else if (p.valorEscala != null) {
+      alta = p.valorEscala >= 4;
+      baja = p.valorEscala <= 2;
+    }
+    if (alta) forts.push(p.texto);
+    else if (baja) mejs.push(p.texto);
+  }
+  return { forts, mejs };
+}
+
 // ── Tipos de la respuesta del backend (GET /encuestas/:token) ────────────────
 interface DimensionResultadoApi {
   dimension: string;
@@ -213,6 +288,7 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
   const [solicitado, setSolicitado] = useState<null | "plan" | "acompanamiento">(
     null,
   );
+  const [catAbierta, setCatAbierta] = useState<string | null>(null);
 
   useEffect(() => {
     let vivo = true;
@@ -277,6 +353,26 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
       meta: metaDe(d.dimension),
       pct: Math.round(Number(d.porcentaje)),
     }))
+    .sort((a, b) => ordenDe(a.meta.dimension) - ordenDe(b.meta.dimension));
+
+  // Categorías con nivel esperado por tamaño (para el chip y el drill-down).
+  const tramo = tramoDe(diag.empresa?.tamano ?? null);
+  const pctPorDimension = new Map(
+    diag.dimensionResultados.map((r) => [
+      r.dimension,
+      Math.round(Number(r.porcentaje)),
+    ]),
+  );
+  const categorias = progreso.dimensiones
+    .map((d) => {
+      const meta = metaDe(d.dimension);
+      return {
+        meta,
+        pct: pctPorDimension.get(d.dimension) ?? 0,
+        code: codigoEsperado(meta.slug, tramo),
+        preguntas: d.preguntas,
+      };
+    })
     .sort((a, b) => ordenDe(a.meta.dimension) - ordenDe(b.meta.dimension));
 
   // Exposición a multa (legal) y Fortalezas/Brechas por dimensión (buildFortBrechas)
@@ -433,6 +529,10 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
               return (
                 <div
                   key={n.num}
+                  style={{
+                    borderLeftWidth: "5px",
+                    borderLeftColor: COLORES_NIVEL[idx],
+                  }}
                   className={`rounded-2xl border p-5 transition-colors ${
                     activo
                       ? "border-emerald-300 bg-emerald-50/50"
@@ -512,39 +612,122 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
           </section>
         )}
 
-        {/* ⑤ Madurez por categoría */}
+        {/* ⑤ Madurez por categoría (nivel esperado por tamaño + detalle) */}
         <section className="dg-fade-up rounded-2xl border border-line bg-white p-6">
           <h2 className="font-display text-xl font-bold text-ink">
             Madurez por categoría
           </h2>
+          <p className="mt-0.5 text-[13px] text-muted">
+            Haz clic en una categoría para ver sus fortalezas y puntos a mejorar.
+          </p>
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[12px] font-semibold">
             <span className="text-emerald-700">Maduro (70–100%)</span>
             <span className="text-amber-600">En desarrollo (40–69%)</span>
             <span className="text-rose-600">Crítico (0–39%)</span>
           </div>
-          <div className="mt-5 space-y-3">
-            {dims.map((d) => {
-              const s = semaforo(d.pct);
+          <div className="mt-5 space-y-2">
+            {categorias.map((c) => {
+              const s = semaforo(c.pct);
+              const meta = META_ESPERADO[c.code];
+              const abierta = catAbierta === c.meta.dimension;
+              const esLegal = c.meta.slug === "cumplimiento";
+              const { forts, mejs } = fortMej(c.preguntas);
               return (
-                <div key={d.meta.dimension} className="flex items-center gap-3">
-                  <span className="flex w-[190px] min-w-[190px] items-center gap-2 text-[13px] font-medium text-ink">
-                    <DimensionIcon
-                      slug={d.meta.slug}
-                      className="h-4 w-4 flex-none text-emerald-600"
-                    />
-                    <span className="truncate">{d.meta.nombre}</span>
-                  </span>
-                  <div className="h-5 flex-1 overflow-hidden rounded-md bg-paper-2">
-                    <div
-                      className={`h-full rounded-md transition-all ${s.barra}`}
-                      style={{ width: `${Math.max(d.pct, 2)}%` }}
-                    />
-                  </div>
-                  <span
-                    className={`w-11 text-right text-[13px] font-bold tabular-nums ${s.texto}`}
+                <div
+                  key={c.meta.dimension}
+                  className="overflow-hidden rounded-xl border border-line"
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCatAbierta(abierta ? null : c.meta.dimension)
+                    }
+                    className="flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-paper/50"
                   >
-                    {d.pct}%
-                  </span>
+                    <span className="flex w-[150px] min-w-[150px] items-center gap-2 text-[13px] font-medium text-ink">
+                      <DimensionIcon
+                        slug={c.meta.slug}
+                        className="h-4 w-4 flex-none text-emerald-600"
+                      />
+                      <span className="truncate">{c.meta.nombre}</span>
+                    </span>
+                    <span
+                      className={`hidden flex-none rounded-full px-2 py-0.5 text-[10px] font-bold sm:inline-block ${meta.chip}`}
+                    >
+                      {meta.short}
+                    </span>
+                    <div className="h-4 flex-1 overflow-hidden rounded bg-paper-2">
+                      <div
+                        className={`h-full rounded transition-all ${s.barra}`}
+                        style={{ width: `${Math.max(c.pct, 2)}%` }}
+                      />
+                    </div>
+                    <span
+                      className={`w-10 text-right text-[13px] font-bold tabular-nums ${s.texto}`}
+                    >
+                      {c.pct}%
+                    </span>
+                    <span className="w-3 flex-none text-[10px] text-muted">
+                      {abierta ? "▲" : "▼"}
+                    </span>
+                  </button>
+
+                  {abierta && (
+                    <div className="border-t border-line p-4">
+                      <div
+                        className={`mb-4 inline-block rounded-lg px-2.5 py-1 text-[11px] font-semibold ${meta.chip}`}
+                      >
+                        Para tu tamaño: {meta.short} — {meta.nota}
+                      </div>
+                      <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                        <div>
+                          <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-emerald-700">
+                            {esLegal ? "Cumple" : "Fortalezas"} ({forts.length})
+                          </p>
+                          {forts.length ? (
+                            <ul className="space-y-1.5">
+                              {forts.map((t, i) => (
+                                <li
+                                  key={i}
+                                  className="flex gap-2 text-[12.5px] leading-relaxed text-copy"
+                                >
+                                  <span className="text-emerald-500">•</span>
+                                  {t}
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="text-[12.5px] italic text-muted">
+                              Aún no hay respuestas altas en esta categoría.
+                            </p>
+                          )}
+                        </div>
+                        <div>
+                          <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-rose-600">
+                            {esLegal ? "No cumple" : "Puntos a mejorar"} (
+                            {mejs.length})
+                          </p>
+                          {mejs.length ? (
+                            <ul className="space-y-1.5">
+                              {mejs.map((t, i) => (
+                                <li
+                                  key={i}
+                                  className="flex gap-2 text-[12.5px] leading-relaxed text-copy"
+                                >
+                                  <span className="text-rose-500">•</span>
+                                  {t}
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="text-[12.5px] italic text-muted">
+                              Sin puntos críticos aquí. ¡Bien!
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}
