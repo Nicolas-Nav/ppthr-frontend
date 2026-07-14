@@ -589,6 +589,111 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
           </div>
         </section>
 
+        {/* Del diagnóstico a la solución */}
+        <section id="plan" className="dg-fade-up scroll-mt-6">
+          <p className="dg-eyebrow text-emerald-600">
+            Del diagnóstico a la solución
+          </p>
+          <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            Lleva tu diagnóstico al siguiente nivel
+          </h2>
+          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-copy">
+            Ya sabes <strong>dónde estás</strong> y{" "}
+            <strong>cuánto arriesgas</strong>. Estos pasos te muestran{" "}
+            <strong>qué resolver</strong> y <strong>cómo</strong>, con material
+            del nivel de una consultora grande.
+          </p>
+
+          <div className="mt-6 grid gap-5 lg:grid-cols-3">
+            <PlanCard
+              estado="gratis"
+              paso="Paso 1"
+              titulo="Informe ejecutivo"
+              precio="Gratis"
+              precioSuffix="incluido con tu diagnóstico"
+              bullets={[
+                "Tus brechas, abiertas una por una",
+                "Hallazgos por cada una de las 8 áreas",
+                "Qué es urgente y por dónde partir",
+              ]}
+            >
+              <p className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-3 text-[12.5px] leading-relaxed text-emerald-800">
+                Tu <strong>Informe Ejecutivo</strong> se enviará durante las
+                próximas horas al correo que registraste al iniciar.
+              </p>
+            </PlanCard>
+
+            <PlanCard
+              estado="bloqueado"
+              paso="Paso 2"
+              titulo="Plan de acción"
+              precio="1 UF"
+              precioSuffix="pago único"
+              bullets={[
+                "Tu hoja de ruta con plazos",
+                "Carta Gantt operativa, lista para ejecutar",
+                "El qué, en qué orden y cuándo",
+              ]}
+            >
+              {solicitado === "plan" ? (
+                <p className="text-[12.5px] leading-relaxed text-emerald-700">
+                  Registramos tu interés. Te contactaremos al correo que
+                  indicaste para coordinar.
+                </p>
+              ) : (
+                <>
+                  <button
+                    onClick={() => setSolicitado("plan")}
+                    className="w-full rounded-xl border border-navy-700 px-5 py-2.5 text-sm font-semibold text-navy-800 transition-colors hover:bg-navy-900 hover:text-ondark"
+                  >
+                    Solicitar plan
+                  </button>
+                  <p className="mt-2 text-center text-[12px] text-muted">
+                    o escríbenos por correo
+                  </p>
+                </>
+              )}
+            </PlanCard>
+
+            <PlanCard
+              estado="bloqueado"
+              paso="Paso 3 · Opcional"
+              titulo="Acompañamiento"
+              precio="5 UF"
+              precioSuffix="/ mes"
+              bullets={[
+                "Asesoría durante la ejecución",
+                "Seguimiento y ajuste de prioridades",
+                "Apoyo experto, mes a mes",
+              ]}
+            >
+              {solicitado === "acompanamiento" ? (
+                <p className="text-[12.5px] leading-relaxed text-emerald-700">
+                  Registramos tu interés. Te contactaremos al correo que
+                  indicaste para coordinar.
+                </p>
+              ) : (
+                <>
+                  <button
+                    onClick={() => setSolicitado("acompanamiento")}
+                    className="w-full rounded-xl border border-navy-700 px-5 py-2.5 text-sm font-semibold text-navy-800 transition-colors hover:bg-navy-900 hover:text-ondark"
+                  >
+                    Quiero acompañamiento
+                  </button>
+                  <p className="mt-2 text-center text-[12px] text-muted">
+                    o escríbenos por correo
+                  </p>
+                </>
+              )}
+            </PlanCard>
+          </div>
+
+          <p className="mt-5 text-center text-[12.5px] leading-relaxed text-muted">
+            Estos servicios se preparan a tu medida tras el pago. El diagnóstico
+            es tuyo: lo recibes igual, avances o no.
+          </p>
+        </section>
+
         {/* ④ Top brechas prioritarias */}
         {brechas.length > 0 && (
           <section className="dg-fade-up rounded-2xl border border-line bg-white p-6">
@@ -892,111 +997,6 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
               </button>
             </div>
           </div>
-        </section>
-
-        {/* Del diagnóstico a la solución */}
-        <section id="plan" className="dg-fade-up scroll-mt-6">
-          <p className="dg-eyebrow text-emerald-600">
-            Del diagnóstico a la solución
-          </p>
-          <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            Lleva tu diagnóstico al siguiente nivel
-          </h2>
-          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-copy">
-            Ya sabes <strong>dónde estás</strong> y{" "}
-            <strong>cuánto arriesgas</strong>. Estos pasos te muestran{" "}
-            <strong>qué resolver</strong> y <strong>cómo</strong>, con material
-            del nivel de una consultora grande.
-          </p>
-
-          <div className="mt-6 grid gap-5 lg:grid-cols-3">
-            <PlanCard
-              estado="gratis"
-              paso="Paso 1"
-              titulo="Informe ejecutivo"
-              precio="Gratis"
-              precioSuffix="incluido con tu diagnóstico"
-              bullets={[
-                "Tus brechas, abiertas una por una",
-                "Hallazgos por cada una de las 8 áreas",
-                "Qué es urgente y por dónde partir",
-              ]}
-            >
-              <p className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-3 text-[12.5px] leading-relaxed text-emerald-800">
-                Tu <strong>Informe Ejecutivo</strong> se enviará durante las
-                próximas horas al correo que registraste al iniciar.
-              </p>
-            </PlanCard>
-
-            <PlanCard
-              estado="bloqueado"
-              paso="Paso 2"
-              titulo="Plan de acción"
-              precio="1 UF"
-              precioSuffix="pago único"
-              bullets={[
-                "Tu hoja de ruta con plazos",
-                "Carta Gantt operativa, lista para ejecutar",
-                "El qué, en qué orden y cuándo",
-              ]}
-            >
-              {solicitado === "plan" ? (
-                <p className="text-[12.5px] leading-relaxed text-emerald-700">
-                  Registramos tu interés. Te contactaremos al correo que
-                  indicaste para coordinar.
-                </p>
-              ) : (
-                <>
-                  <button
-                    onClick={() => setSolicitado("plan")}
-                    className="w-full rounded-xl border border-navy-700 px-5 py-2.5 text-sm font-semibold text-navy-800 transition-colors hover:bg-navy-900 hover:text-ondark"
-                  >
-                    Solicitar plan
-                  </button>
-                  <p className="mt-2 text-center text-[12px] text-muted">
-                    o escríbenos por correo
-                  </p>
-                </>
-              )}
-            </PlanCard>
-
-            <PlanCard
-              estado="bloqueado"
-              paso="Paso 3 · Opcional"
-              titulo="Acompañamiento"
-              precio="5 UF"
-              precioSuffix="/ mes"
-              bullets={[
-                "Asesoría durante la ejecución",
-                "Seguimiento y ajuste de prioridades",
-                "Apoyo experto, mes a mes",
-              ]}
-            >
-              {solicitado === "acompanamiento" ? (
-                <p className="text-[12.5px] leading-relaxed text-emerald-700">
-                  Registramos tu interés. Te contactaremos al correo que
-                  indicaste para coordinar.
-                </p>
-              ) : (
-                <>
-                  <button
-                    onClick={() => setSolicitado("acompanamiento")}
-                    className="w-full rounded-xl border border-navy-700 px-5 py-2.5 text-sm font-semibold text-navy-800 transition-colors hover:bg-navy-900 hover:text-ondark"
-                  >
-                    Quiero acompañamiento
-                  </button>
-                  <p className="mt-2 text-center text-[12px] text-muted">
-                    o escríbenos por correo
-                  </p>
-                </>
-              )}
-            </PlanCard>
-          </div>
-
-          <p className="mt-5 text-center text-[12.5px] leading-relaxed text-muted">
-            Estos servicios se preparan a tu medida tras el pago. El diagnóstico
-            es tuyo: lo recibes igual, avances o no.
-          </p>
         </section>
       </div>
     </main>
