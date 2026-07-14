@@ -26,6 +26,8 @@ interface EmpresaAdmin {
   diagnosticos: DiagnosticoAdmin[];
 }
 
+const PAGINA_SIZE = 6;
+
 type Tono = "emerald" | "amber" | "muted";
 const TONO_CHIP: Record<Tono, string> = {
   emerald: "bg-emerald-50 text-emerald-700",
@@ -66,6 +68,7 @@ function fecha(iso: string): string {
 export function TablaEmpresas() {
   const [empresas, setEmpresas] = useState<EmpresaAdmin[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pagina, setPagina] = useState(0);
 
   useEffect(() => {
     let vivo = true;
@@ -93,6 +96,13 @@ export function TablaEmpresas() {
     e.diagnosticos.some((d) => d.estado === "COMPLETADO"),
   ).length;
 
+  const totalPaginas = Math.ceil(empresas.length / PAGINA_SIZE);
+  const paginaActual = Math.min(pagina, totalPaginas - 1);
+  const visibles = empresas.slice(
+    paginaActual * PAGINA_SIZE,
+    paginaActual * PAGINA_SIZE + PAGINA_SIZE,
+  );
+
   return (
     <div className="mt-6">
       <p className="mb-4 text-[13px] text-muted">
@@ -109,11 +119,11 @@ export function TablaEmpresas() {
               <th className="px-4 py-3 font-semibold">Contacto</th>
               <th className="px-4 py-3 font-semibold">Estado</th>
               <th className="px-4 py-3 text-right font-semibold">Madurez</th>
-              <th className="px-4 py-3 font-semibold">Alta</th>
+              <th className="px-4 py-3 font-semibold">Fecha</th>
             </tr>
           </thead>
           <tbody>
-            {empresas.map((e) => {
+            {visibles.map((e) => {
               const estado = estadoDe(e.diagnosticos);
               const madurez = ultimaMadurez(e.diagnosticos);
               return (
@@ -152,6 +162,34 @@ export function TablaEmpresas() {
           </tbody>
         </table>
       </div>
+
+      {totalPaginas > 1 && (
+        <div className="mt-4 flex items-center justify-end gap-3 text-[13px]">
+          <span className="text-muted">
+            Página {paginaActual + 1} de {totalPaginas}
+          </span>
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              onClick={() => setPagina((p) => Math.max(0, p - 1))}
+              disabled={paginaActual === 0}
+              className="rounded-lg border border-line px-3 py-1.5 font-medium text-ink transition-colors hover:bg-paper-2 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Anterior
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setPagina((p) => Math.min(totalPaginas - 1, p + 1))
+              }
+              disabled={paginaActual >= totalPaginas - 1}
+              className="rounded-lg border border-line px-3 py-1.5 font-medium text-ink transition-colors hover:bg-paper-2 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Siguiente
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
