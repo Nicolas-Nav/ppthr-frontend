@@ -203,7 +203,10 @@ function capaLlena(c: Capa, m: Marco): boolean {
 }
 
 export function MarcoEstrategico() {
-  const [token, setToken] = useState<string | null>(null);
+  // Inicializador perezoso (SSR-safe): en el servidor no hay localStorage.
+  const [token] = useState<string | null>(() =>
+    typeof window === "undefined" ? null : obtenerToken(),
+  );
   const [marco, setMarco] = useState<Marco | null>(null);
   const [abierta, setAbierta] = useState(0); // índice de la capa expandida
   const [modo, setModo] = useState<"crear" | "resumen">("crear");
@@ -211,9 +214,10 @@ export function MarcoEstrategico() {
   const [guardado, setGuardado] = useState(true);
   const primera = useRef(true);
 
+  // Al cambiar de vista (crear ↔ resumen), volver arriba.
   useEffect(() => {
-    setToken(obtenerToken());
-  }, []);
+    window.scrollTo({ top: 0 });
+  }, [modo]);
 
   useEffect(() => {
     if (!token) return;
@@ -492,6 +496,39 @@ function alertasCoherencia(m: Marco): string[] {
   return out;
 }
 
+function marcoATexto(m: Marco): string {
+  const lista = (arr: string[]) =>
+    arr.length ? arr.map((x) => `• ${x}`).join("\n") : "—";
+  const val = m.valores.filter((v) => v.nombre.trim());
+  let t = `MARCO ESTRATÉGICO\n${"=".repeat(40)}\n\n`;
+  t += `EMPRESA: ${m.empresa.nombre || "—"}\nSector: ${m.empresa.sector || "—"}  ·  Tamaño: ${m.empresa.tamano || "—"}\nA qué se dedica: ${m.empresa.actividad || "—"}\n\n`;
+  t += `1. DIAGNÓSTICO (FODA)\nFortalezas:\n${lista(m.foda.fortalezas)}\nOportunidades:\n${lista(m.foda.oportunidades)}\nDebilidades:\n${lista(m.foda.debilidades)}\nAmenazas:\n${lista(m.foda.amenazas)}\nMayor desafío: ${m.foda.desafio || "—"}\n\n`;
+  t += `2. IDENTIDAD\nPropósito: ${m.proposito || "—"}\nMisión: ${m.mision || "—"}\nVisión: ${m.vision || "—"}\nValores:\n${val.length ? val.map((v) => `• ${v.nombre}: ${v.conducta || "—"}`).join("\n") : "—"}\n\n`;
+  t += `3. PROPUESTA DE VALOR\n${m.propuestaValor || "—"}\n\n`;
+  t += `4. OBJETIVOS\n${lista(m.objetivos)}\n\n5. ESTRATEGIAS\n${lista(m.estrategias)}\n\n6. INICIATIVAS\n${lista(m.iniciativas)}\n\n7. INDICADORES (KPIs)\n${lista(m.kpis)}\n\n8. SEGUIMIENTO\n${lista(m.seguimiento)}\n\n`;
+  t += `9. DE LA ESTRATEGIA A LAS PERSONAS\n`;
+  t += m.objetivos.length
+    ? m.objetivos
+        .map((o) => {
+          const it = m.puenteRrhh.map[o] ?? { cap: "", areas: [] };
+          return `• ${o}${it.areas.length ? ` → ${it.areas.join(", ")}` : ""}\n  ${it.cap || "—"}`;
+        })
+        .join("\n")
+    : "—";
+  t += `\n\nEVP: ${m.puenteRrhh.evp || "—"}\n`;
+  return t;
+}
+
+function descargarArchivo(nombre: string, contenido: string, tipo: string) {
+  const blob = new Blob([contenido], { type: tipo });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nombre;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 function TituloBloque({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.1em] text-emerald-700">
@@ -560,6 +597,10 @@ function ResumenMarco({
   const [review, setReview] = useState<string | null>(null);
   const alerts = alertasCoherencia(marco);
   const valores = marco.valores.filter((v) => v.nombre.trim());
+  const nombreArchivo =
+    (marco.empresa.nombre || "Marco_Estrategico")
+      .replace(/[^a-zA-Z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "") || "Marco_Estrategico";
 
   const revisarIA = async () => {
     setRevisando(true);
@@ -599,12 +640,36 @@ function ResumenMarco({
       <header className="sticky top-0 z-30 border-b border-line bg-navy-900 text-ondark">
         <div className="dg-shell flex items-center justify-between py-3.5">
           <Logo variant="light" height={30} />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               onClick={onVolver}
               className="rounded-lg border border-white/20 px-3.5 py-1.5 text-[13px] font-semibold text-ondark-soft transition-colors hover:bg-white/5 hover:text-ondark"
             >
               ← Volver a editar
+            </button>
+            <button
+              onClick={() =>
+                descargarArchivo(
+                  `${nombreArchivo}.txt`,
+                  marcoATexto(marco),
+                  "text/plain;charset=utf-8",
+                )
+              }
+              className="rounded-lg border border-white/20 px-3.5 py-1.5 text-[13px] font-semibold text-ondark-soft transition-colors hover:bg-white/5 hover:text-ondark"
+            >
+              Descargar (.txt)
+            </button>
+            <button
+              onClick={() =>
+                descargarArchivo(
+                  `${nombreArchivo}.json`,
+                  JSON.stringify(marco, null, 2),
+                  "application/json",
+                )
+              }
+              className="rounded-lg border border-white/20 px-3.5 py-1.5 text-[13px] font-semibold text-ondark-soft transition-colors hover:bg-white/5 hover:text-ondark"
+            >
+              Datos (.json)
             </button>
             <button
               onClick={() => window.print()}
