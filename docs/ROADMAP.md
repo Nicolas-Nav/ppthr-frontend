@@ -13,7 +13,7 @@ a `desarrollo`).
 |---|---|---|
 | Empresas — formulario público | público | ✅ `FormularioEmpresa` crea empresa + inicia diagnóstico |
 | Encuesta | público | ✅ `EncuestaModulos` (gates, spn/cumplimiento/factual, progreso, guía por tamaño) |
-| Resultados | público | ❌ `DashboardResultados` es stub |
+| Resultados | público | ✅ `DashboardResultados` fiel al HTML (nivel, brechas, multa, categorías, planes) |
 | Auth / login | transversal | ❌ no existe (bloquea admin y empresa) |
 | Marco Estratégico | empresa | ❌ solo `<h1>` |
 | Empresas — panel | admin | ❌ `TablaEmpresas` vacía |
@@ -35,11 +35,13 @@ a `desarrollo`).
 
 ## P1 — Cerrar el flujo público (no necesita login)
 
-1. **Resultados del diagnóstico** (`/resultados/[id]`, `DashboardResultados`).
-   - Consumir `GET /encuestas/:token` (estado + `madurezGlobalPct` + `nivelGlobal`) y los `DimensionResultado`.
-   - Reutilizar `RadarDiagnostico` (ya creado) para el puntaje por dimensión, y `DimensionIcon`/`dimensiones` para el semáforo.
-   - Mostrar madurez global, nivel, brechas/fortalezas y el botón de **descarga del Informe Ejecutivo** (`POST /informes/:id/descargar`, que sale del gate de pago porque el EJECUTIVO se activa solo).
-   - Verificar que `EncuestaModulos.finalizar()` redirija a esta página.
+1. ✅ **Resultados del diagnóstico** (`/resultados/[id]`, `DashboardResultados`).
+   - Consume `GET /encuestas/:token` (estado + `madurezGlobalPct` + `nivelGlobal` + `DimensionResultado`) y `GET /encuestas/:token/progreso` (para chips implementados/en desarrollo/brechas, top brechas y multa — computados en el cliente como `globalScore`/`scoreOf`/`dtMultaTotal` del HTML).
+   - Bloques fieles al HTML: dona + nivel (HRBP), barras de los 5 niveles con "TÚ", acordeón de niveles, top brechas prioritarias, madurez por categoría (semáforo), exposición a multas, Fortalezas y Brechas, y la sección "Del diagnóstico a la solución" (planes Gratis / 1 UF / 5 UF).
+   - **El Informe Ejecutivo se entrega por CORREO** (como el HTML), no hay botón de descarga → esto elimina el bloqueo del `JwtAuthGuard` de `/informes`.
+   - Si el diagnóstico no está `COMPLETADO`, redirige a `/encuesta/:token`.
+   - Pendiente backend (P3): endpoint **público** para crear `Solicitud` desde los botones "Solicitar plan"/"Quiero acompañamiento" (hoy `solicitudes` es solo ADMIN → los botones muestran confirmación local).
+   - Pendiente backend: `finalizar` **no valida completitud** (el candado del 100% vive solo en el front `EncuestaModulos`); conviene rechazar el cierre de encuestas incompletas en el backend (defensa en profundidad).
 
 2. **Landing** (`/`). Portada real con el vocabulario de marca (hoy es placeholder de 10 líneas). Reutilizar `Logo`, `.dg-shell`, `.dg-eyebrow`, animaciones `dg-rise`.
 
