@@ -1,3 +1,5 @@
+import { leerToken, borrarToken } from "./auth";
+
 // "/api" (relativo) pasa por el rewrite de next.config.ts, que reenvía al
 // backend local — esto es lo que permite que un único túnel de ngrok
 // (solo del frontend) funcione, evitando además el bloqueo de CORS.
@@ -7,9 +9,12 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "/api";
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const token = leerToken();
   const res = await fetch(`${API_URL}${path}`, {
     headers: {
       "Content-Type": "application/json",
+      // Sesión (JWT) si hay: el backend la exige en los endpoints protegidos.
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       // TODO(borrar en prod): sin esto, ngrok intercepta CADA llamada fetch
       // con su página de advertencia (interstitial) y devuelve HTML en vez
       // del JSON real — rompía la encuesta al mostrarla a un navegador real
@@ -41,6 +46,17 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
       detalle = Array.isArray(m) ? m.join(" · ") : (m ?? "");
     } catch {
       // respuesta sin cuerpo JSON: nos quedamos con el status
+    }
+    // 401: sesión vencida o inválida → limpiamos y mandamos a login (salvo que
+    // ya estemos ahí, para no romper el mensaje "credenciales inválidas").
+    if (res.status === 401) {
+      borrarToken();
+      if (
+        typeof window !== "undefined" &&
+        !window.location.pathname.startsWith("/login")
+      ) {
+        window.location.href = "/login";
+      }
     }
     throw new Error(detalle || `Error ${res.status} al llamar a ${path}`);
   }
