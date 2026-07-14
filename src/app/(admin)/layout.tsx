@@ -8,9 +8,9 @@ export default function AdminLayout({
 }) {
   return (
     <AuthGuard rol="ADMIN">
-      <div className="flex flex-1">
+      <div className="flex min-h-screen">
         <Sidebar />
-        <div className="flex flex-1 flex-col">{children}</div>
+        <div className="flex flex-1 flex-col bg-paper">{children}</div>
       </div>
     </AuthGuard>
   );

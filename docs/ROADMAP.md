@@ -19,7 +19,7 @@ a `desarrollo`).
 | Empresas — panel | admin | ⚠️ `TablaEmpresas` lista con estado + madurez; falta detalle y acciones |
 | Informes | admin | ❌ solo `<h1>` |
 | Reportes | admin | ❌ solo `<h1>` (P3) |
-| UI base | admin | ⚠️ `Button`/`Sidebar` del starter sin estilo de marca (solo se ven en el panel admin) |
+| UI base | admin | ✅ `Sidebar` navy de marca + encabezados; queda `ui/Button` del starter (sin uso activo) |
 
 ## P0 — Encuesta (`EncuestaModulos`)
 
