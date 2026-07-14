@@ -1,9 +1,902 @@
-// TODO: puntaje global + por dimensión, brechas y descarga del Informe Ejecutivo
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Logo } from "@/components/brand/Logo";
+import { RadarDiagnostico } from "@/components/brand/RadarDiagnostico";
+import { DimensionIcon } from "@/components/brand/DimensionIcon";
+import { api } from "@/lib/api";
+import { metaDe, ordenDe } from "@/lib/modulos";
+import type { Progreso, PreguntaProgreso } from "@/types/encuesta";
+
+// ── Niveles de madurez (HRBP), textos exactos del HTML original ──────────────
+interface Nivel {
+  num: string;
+  label: string;
+  min: number;
+  max: number;
+  desc: string;
+  escalar: string;
+}
+
+const NIVELES: Nivel[] = [
+  {
+    num: "01",
+    label: "Inicial",
+    min: 0,
+    max: 20,
+    desc: "La gestión es reactiva e informal. Predomina la improvisación: no hay procesos ni definiciones estratégicas documentadas.",
+    escalar:
+      "Empieza por lo básico: documentar misión, estructura y los procesos críticos. Formaliza el cumplimiento legal.",
+  },
+  {
+    num: "02",
+    label: "Básico",
+    min: 21,
+    max: 40,
+    desc: "Existen algunas prácticas, pero aisladas y poco sistemáticas. Se reconoce la necesidad de ordenar, sin un modelo claro.",
+    escalar:
+      "Estandariza procesos, define políticas y comienza a medir. Da consistencia a lo que ya haces.",
+  },
+  {
+    num: "03",
+    label: "Intermedio",
+    min: 41,
+    max: 60,
+    desc: "Hay procesos definidos y aplicados en las áreas clave. La gestión es ordenada, aunque todavía no está plenamente integrada.",
+    escalar:
+      "Integra las áreas entre sí, alinea con la estrategia y profundiza en indicadores de gestión.",
+  },
+  {
+    num: "04",
+    label: "Avanzado",
+    min: 61,
+    max: 80,
+    desc: "La gestión es sistemática, medida y alineada al negocio. Se toman decisiones basadas en datos y se gestiona el talento.",
+    escalar:
+      "Optimiza con analítica avanzada, benchmarking y mejora continua. Anticipa en vez de reaccionar.",
+  },
+  {
+    num: "05",
+    label: "Estratégico",
+    min: 81,
+    max: 100,
+    desc: "La organización opera como un sistema maduro: la gestión de personas es socia del negocio y motor de su estrategia.",
+    escalar:
+      "Sostén la excelencia: innovación, cultura de alto desempeño y rol de RR.HH. como arquitecto organizacional.",
+  },
+];
+
+// Colores de cada nivel, iguales a renderPyramidSVG() del HTML original.
+const COLORES_NIVEL = ["#ef4444", "#f59e0b", "#3b82f6", "#10b981", "#00C896"];
+
+function nivelDe(pct: number): number {
+  for (let i = 0; i < NIVELES.length; i++) {
+    if (pct >= NIVELES[i].min && pct <= NIVELES[i].max) return i;
+  }
+  return pct < 21 ? 0 : 4;
+}
+
+// Valor UTM de referencia y formato CLP, iguales al HTML (UTM_CLP / fmtCLP).
+const UTM_CLP = 70588;
+function fmtCLP(n: number): string {
+  return "$" + (Math.round(n / 1000) * 1000).toLocaleString("es-CL");
+}
+
+// Exposición a multa en resultados (dtMultaTotal): suma multaUtmMin–Max de las
+// legales respondidas "No cumple" × UTM; las de monto variable van como "+".
+function calcMulta(dimensiones: Progreso["dimensiones"]) {
+  let min = 0;
+  let max = 0;
+  let count = 0;
+  let variable = false;
+  for (const d of dimensiones) {
+    for (const p of d.preguntas) {
+      if (p.valorCumplimiento !== "NO_CUMPLE") continue;
+      count += 1;
+      if (p.multaUtmMin == null || p.multaUtmMax == null) {
+        variable = true;
+        continue;
+      }
+      min += p.multaUtmMin * UTM_CLP;
+      max += p.multaUtmMax * UTM_CLP;
+    }
+  }
+  return { min, max, count, variable };
+}
+
+// ── Semáforo por %, igual que col()/heat del HTML ────────────────────────────
+type Semaforo = { texto: string; barra: string; chipBg: string; chipTxt: string };
+function semaforo(pct: number): Semaforo {
+  if (pct >= 70)
+    return {
+      texto: "text-emerald-700",
+      barra: "bg-emerald-500",
+      chipBg: "bg-emerald-50",
+      chipTxt: "text-emerald-700",
+    };
+  if (pct >= 40)
+    return {
+      texto: "text-amber-600",
+      barra: "bg-amber-500",
+      chipBg: "bg-amber-50",
+      chipTxt: "text-amber-700",
+    };
+  return {
+    texto: "text-rose-600",
+    barra: "bg-rose-500",
+    chipBg: "bg-rose-50",
+    chipTxt: "text-rose-700",
+  };
+}
+
+// ── Tipos de la respuesta del backend (GET /encuestas/:token) ────────────────
+interface DimensionResultadoApi {
+  dimension: string;
+  porcentaje: string | number;
+  nivel: number;
+}
+interface DiagnosticoResultadoApi {
+  id: number;
+  estado: "FORMULARIO" | "INICIADO" | "COMPLETADO";
+  madurezGlobalPct: string | number | null;
+  nivelGlobal: number | null;
+  empresa: { razonSocial: string; tamano: string } | null;
+  dimensionResultados: DimensionResultadoApi[];
+}
+
+// ── Chips (implementados / en desarrollo / brechas), igual que globalScore ───
+// escala: v>=4 implementado, ==3 en desarrollo, <=2 brecha. legal: CUMPLE /
+// NO_CUMPLE. Las FACTUAL no puntúan (nunca traen valorEscala/valorCumplimiento).
+function contarChips(preguntas: PreguntaProgreso[]) {
+  let si = 0;
+  let par = 0;
+  let no = 0;
+  for (const p of preguntas) {
+    if (p.valorCumplimiento === "CUMPLE") si += 1;
+    else if (p.valorCumplimiento === "NO_CUMPLE") no += 1;
+    else if (p.valorEscala != null) {
+      if (p.valorEscala >= 4) si += 1;
+      else if (p.valorEscala === 3) par += 1;
+      else no += 1;
+    }
+  }
+  return { si, par, no };
+}
+
+// ── Top brechas, igual que el HTML: legal NO_CUMPLE = Crítico; escala <=2 con
+// prioridad 1=Crítico, 2=Alto, resto Medio. Ordenadas por prioridad, top 8. ──
+type Prioridad = "Crítico" | "Alto" | "Medio";
+const PRIO_ORDEN: Record<Prioridad, number> = { Crítico: 0, Alto: 1, Medio: 2 };
+interface Brecha {
+  texto: string;
+  dimension: string;
+  slug: ReturnType<typeof metaDe>["slug"];
+  prioridad: Prioridad;
+}
+
+function topBrechas(dimensiones: Progreso["dimensiones"]): Brecha[] {
+  const brechas: Brecha[] = [];
+  for (const d of dimensiones) {
+    const meta = metaDe(d.dimension);
+    for (const p of d.preguntas) {
+      let prioridad: Prioridad | null = null;
+      if (p.valorCumplimiento === "NO_CUMPLE") prioridad = "Crítico";
+      else if (p.valorEscala != null && p.valorEscala <= 2)
+        prioridad =
+          p.valorEscala === 1 ? "Crítico" : p.valorEscala === 2 ? "Alto" : "Medio";
+      if (!prioridad) continue;
+      brechas.push({
+        texto: p.texto,
+        dimension: meta.nombre,
+        slug: meta.slug,
+        prioridad,
+      });
+    }
+  }
+  brechas.sort((a, b) => PRIO_ORDEN[a.prioridad] - PRIO_ORDEN[b.prioridad]);
+  return brechas.slice(0, 8);
+}
+
+const prioColor: Record<Prioridad, Semaforo> = {
+  Crítico: semaforo(0),
+  Alto: semaforo(40),
+  Medio: semaforo(55),
+};
+
 export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }) {
+  const router = useRouter();
+  const [diag, setDiag] = useState<DiagnosticoResultadoApi | null>(null);
+  const [progreso, setProgreso] = useState<Progreso | null>(null);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [solicitado, setSolicitado] = useState<null | "plan" | "acompanamiento">(
+    null,
+  );
+
+  useEffect(() => {
+    let vivo = true;
+    (async () => {
+      try {
+        const [d, prog] = await Promise.all([
+          api.get<DiagnosticoResultadoApi>(`/encuestas/${diagnosticoId}`),
+          api.get<Progreso>(`/encuestas/${diagnosticoId}/progreso`),
+        ]);
+        if (!vivo) return;
+        if (d.estado !== "COMPLETADO") {
+          router.replace(`/encuesta/${diagnosticoId}`);
+          return;
+        }
+        setDiag(d);
+        setProgreso(prog);
+      } catch {
+        if (vivo) setError("No pudimos cargar tus resultados.");
+      } finally {
+        if (vivo) setCargando(false);
+      }
+    })();
+    return () => {
+      vivo = false;
+    };
+  }, [diagnosticoId, router]);
+
+  const irA = useCallback((id: string) => {
+    if (id === "top") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  }, []);
+
+  if (cargando) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-paper">
+        <p className="dg-fade-up text-sm text-muted">Cargando tus resultados…</p>
+      </main>
+    );
+  }
+
+  if (error || !diag || !progreso) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-paper px-6">
+        <p className="text-sm text-rose-600">
+          {error ?? "No pudimos cargar tus resultados."}
+        </p>
+      </main>
+    );
+  }
+
+  const pct = Math.round(Number(diag.madurezGlobalPct ?? 0));
+  const iNivel = nivelDe(pct);
+  const nivel = NIVELES[iNivel];
+  const sem = semaforo(pct);
+  const chips = contarChips(progreso.dimensiones.flatMap((d) => d.preguntas));
+  const brechas = topBrechas(progreso.dimensiones);
+  const dims = [...diag.dimensionResultados]
+    .map((d) => ({
+      meta: metaDe(d.dimension),
+      pct: Math.round(Number(d.porcentaje)),
+    }))
+    .sort((a, b) => ordenDe(a.meta.dimension) - ordenDe(b.meta.dimension));
+
+  // Exposición a multa (legal) y Fortalezas/Brechas por dimensión (buildFortBrechas)
+  const multa = calcMulta(progreso.dimensiones);
+  const porPct = [...dims].sort((a, b) => b.pct - a.pct);
+  let fortalezas = porPct.filter((d) => d.pct >= 60).slice(0, 4);
+  if (fortalezas.length === 0) fortalezas = porPct.slice(0, 3);
+  let brechasDim = porPct
+    .filter((d) => d.pct < 40)
+    .sort((a, b) => a.pct - b.pct)
+    .slice(0, 4);
+  if (brechasDim.length === 0) brechasDim = [...porPct].reverse().slice(0, 3);
+
+  // dona: r=34 → circunferencia, offset según %
+  const R = 34;
+  const CIRC = 2 * Math.PI * R;
+  const dashOffset = CIRC * (1 - pct / 100);
+
   return (
-    <main className="flex flex-1 flex-col p-8">
-      <h1 className="text-2xl font-bold">Resultados</h1>
-      <p className="text-sm text-zinc-500">Diagnóstico: {diagnosticoId}</p>
+    <main className="min-h-screen bg-paper">
+      {/* ① Header navy */}
+      <header className="relative overflow-hidden bg-navy-900 text-ondark">
+        <RadarDiagnostico
+          tone="dark"
+          className="pointer-events-none absolute -right-16 -top-10 hidden w-[420px] opacity-40 lg:block"
+        />
+        <div className="dg-shell relative py-10">
+          <div className="flex items-center justify-between gap-4">
+            <Logo variant="light" height={38} />
+          </div>
+          <p className="dg-eyebrow mt-8 text-emerald-300">
+            Resultado · Nivel de madurez organizacional
+          </p>
+          <h1 className="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">
+            Tu nivel de madurez <span className="text-emerald-400">RR.HH.</span>
+          </h1>
+          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ondark-soft">
+            {diag.empresa?.razonSocial ? `${diag.empresa.razonSocial} · ` : ""}
+            Basado en tus respuestas (escala 1–5) y organizado por las 8
+            categorías de la suite, este es tu Nivel de Madurez Organizacional.
+          </p>
+        </div>
+      </header>
+
+      <div className="dg-shell space-y-10 py-10">
+        {/* ② Banner de puntaje: dona + nivel + chips */}
+        <section className="dg-fade-up rounded-2xl border border-line bg-white p-6 sm:p-8">
+          <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
+            <div className="relative flex-none">
+              <svg viewBox="0 0 80 80" className="h-28 w-28 -rotate-90">
+                <circle
+                  cx="40"
+                  cy="40"
+                  r={R}
+                  fill="none"
+                  stroke="var(--color-paper-2)"
+                  strokeWidth="6"
+                />
+                <circle
+                  cx="40"
+                  cy="40"
+                  r={R}
+                  fill="none"
+                  stroke="currentColor"
+                  className={sem.texto}
+                  strokeWidth="6"
+                  strokeDasharray={CIRC}
+                  strokeDashoffset={dashOffset}
+                  strokeLinecap="round"
+                  style={{ transition: "stroke-dashoffset .8s ease" }}
+                />
+              </svg>
+              <span className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="font-display text-2xl font-bold tabular-nums text-ink">
+                  {pct}%
+                </span>
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">
+                  Madurez
+                </span>
+              </span>
+            </div>
+            <div className="min-w-0 flex-1 text-center sm:text-left">
+              <h2 className="font-display text-2xl font-bold text-ink">
+                {nivel.label}
+              </h2>
+              <p className="mt-1 text-[15px] leading-relaxed text-copy">
+                {nivel.desc}
+              </p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
+                <Chip valor={chips.si} tono="emerald" label="implementados" />
+                <Chip valor={chips.par} tono="amber" label="en desarrollo" />
+                <Chip valor={chips.no} tono="rose" label="brechas" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ③ Barras de niveles + acordeón */}
+        <section className="dg-fade-up grid gap-6 lg:grid-cols-[280px_1fr]">
+          <div className="rounded-2xl border border-line bg-white p-6">
+            <div className="flex h-64 justify-between gap-2.5">
+              {NIVELES.map((n, i) => {
+                const activo = i === iNivel;
+                const altura = 40 + i * 15; // 40,55,70,85,100
+                const opacidad = activo ? 1 : i < iNivel ? 0.5 : 0.25;
+                return (
+                  <div key={n.num} className="flex flex-1 flex-col items-center">
+                    <div className="flex w-full flex-1 flex-col items-center justify-end gap-1">
+                      <span
+                        className="text-[11px] font-extrabold tabular-nums"
+                        style={{
+                          color: COLORES_NIVEL[i],
+                          opacity: activo ? 1 : 0.55,
+                        }}
+                      >
+                        {i + 1}
+                      </span>
+                      <div
+                        className="relative w-full rounded-md transition-all"
+                        style={{
+                          height: `${altura}%`,
+                          background: COLORES_NIVEL[i],
+                          opacity: opacidad,
+                          border: activo
+                            ? "2px solid var(--color-navy-900)"
+                            : undefined,
+                        }}
+                      >
+                        {activo && (
+                          <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-[10px] font-extrabold text-white">
+                            TÚ
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <span
+                      className={`mt-2 text-center text-[10.5px] leading-tight ${
+                        activo ? "font-bold text-ink" : "font-semibold text-muted"
+                      }`}
+                    >
+                      {n.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {[...NIVELES].reverse().map((n) => {
+              const idx = NIVELES.indexOf(n);
+              const activo = idx === iNivel;
+              const sobre = idx > iNivel;
+              return (
+                <div
+                  key={n.num}
+                  className={`rounded-2xl border p-5 transition-colors ${
+                    activo
+                      ? "border-emerald-300 bg-emerald-50/50"
+                      : sobre
+                        ? "border-line bg-white opacity-70"
+                        : "border-line bg-white"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    {activo && (
+                      <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-[11px] font-bold text-white">
+                        Tu nivel actual
+                      </span>
+                    )}
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                      Nivel {n.num}
+                    </span>
+                  </div>
+                  <h3 className="mt-1 font-display text-lg font-bold text-ink">
+                    {n.label}
+                  </h3>
+                  <p className="mt-1 text-[14px] leading-relaxed text-copy">
+                    {n.desc}
+                  </p>
+                  <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                    <span className="font-semibold text-ink">
+                      ¿Cómo escalar?
+                    </span>{" "}
+                    {n.escalar}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ④ Top brechas prioritarias */}
+        {brechas.length > 0 && (
+          <section className="dg-fade-up rounded-2xl border border-line bg-white p-6">
+            <h2 className="font-display text-xl font-bold text-ink">
+              Top brechas prioritarias
+            </h2>
+            <p className="mt-0.5 text-[13px] text-muted">
+              Mostrando las {brechas.length} más críticas.
+            </p>
+            <ul className="mt-5 space-y-2.5">
+              {brechas.map((b, i) => {
+                const c = prioColor[b.prioridad];
+                return (
+                  <li
+                    key={i}
+                    className="flex items-start gap-3 rounded-xl border border-line bg-paper/40 p-3.5"
+                  >
+                    <span
+                      className={`mt-1.5 h-2.5 w-2.5 flex-none rounded-full ${c.barra}`}
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-medium leading-relaxed text-ink">
+                        {b.texto}
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px]">
+                        <span className="inline-flex items-center gap-1.5 text-muted">
+                          <DimensionIcon slug={b.slug} className="h-3.5 w-3.5" />
+                          {b.dimension}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 font-semibold ${c.chipBg} ${c.chipTxt}`}
+                        >
+                          {b.prioridad}
+                        </span>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
+        {/* ⑤ Madurez por categoría */}
+        <section className="dg-fade-up rounded-2xl border border-line bg-white p-6">
+          <h2 className="font-display text-xl font-bold text-ink">
+            Madurez por categoría
+          </h2>
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[12px] font-semibold">
+            <span className="text-emerald-700">Maduro (70–100%)</span>
+            <span className="text-amber-600">En desarrollo (40–69%)</span>
+            <span className="text-rose-600">Crítico (0–39%)</span>
+          </div>
+          <div className="mt-5 space-y-3">
+            {dims.map((d) => {
+              const s = semaforo(d.pct);
+              return (
+                <div key={d.meta.dimension} className="flex items-center gap-3">
+                  <span className="flex w-[190px] min-w-[190px] items-center gap-2 text-[13px] font-medium text-ink">
+                    <DimensionIcon
+                      slug={d.meta.slug}
+                      className="h-4 w-4 flex-none text-emerald-600"
+                    />
+                    <span className="truncate">{d.meta.nombre}</span>
+                  </span>
+                  <div className="h-5 flex-1 overflow-hidden rounded-md bg-paper-2">
+                    <div
+                      className={`h-full rounded-md transition-all ${s.barra}`}
+                      style={{ width: `${Math.max(d.pct, 2)}%` }}
+                    />
+                  </div>
+                  <span
+                    className={`w-11 text-right text-[13px] font-bold tabular-nums ${s.texto}`}
+                  >
+                    {d.pct}%
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Exposición a multas (legal) */}
+        {multa.count > 0 && (
+          <section className="dg-fade-up rounded-2xl border border-rose-200 bg-rose-50/70 p-6">
+            <div className="flex items-center gap-2 text-[13px] font-semibold text-rose-700">
+              <svg
+                className="h-[18px] w-[18px] flex-none"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+                <path d="M12 9v4" />
+                <path d="M12 17h.01" />
+              </svg>
+              Exposición a multas — fiscalización laboral y sanitaria
+            </div>
+            <div className="mt-1 font-display text-2xl font-bold tabular-nums text-rose-700">
+              {fmtCLP(multa.min)} – {fmtCLP(multa.max)}
+              {multa.variable && " +"}
+            </div>
+            <p className="mt-2 text-[12.5px] leading-relaxed text-rose-800/80">
+              Según <strong>{multa.count}</strong> incumplimiento
+              {multa.count === 1 ? "" : "s"} marcado
+              {multa.count === 1 ? "" : "s"}. El monto puede multiplicarse por
+              trabajador afectado. Revisa el Plan de Acción para mitigarlas.
+            </p>
+          </section>
+        )}
+
+        {/* Fortalezas y Brechas por dimensión */}
+        <section className="dg-fade-up rounded-2xl border border-line bg-white p-6">
+          <h2 className="font-display text-xl font-bold text-ink">
+            Fortalezas y Brechas
+          </h2>
+          <p className="mt-0.5 text-[13px] text-muted">
+            Tu radiografía: dónde estás firme y dónde está tu mayor riesgo, según
+            tus puntajes.
+          </p>
+          <div className="mt-5 grid gap-x-8 gap-y-6 sm:grid-cols-2">
+            <div>
+              <p className="mb-3 text-[12px] font-bold uppercase tracking-wide text-emerald-700">
+                Tus fortalezas
+              </p>
+              <ul className="space-y-2.5">
+                {fortalezas.map((d) => (
+                  <li
+                    key={d.meta.dimension}
+                    className="flex items-center gap-2.5"
+                  >
+                    <DimensionIcon
+                      slug={d.meta.slug}
+                      className="h-4 w-4 flex-none text-emerald-600"
+                    />
+                    <span className="flex-1 truncate text-[13px] text-copy">
+                      {d.meta.nombre}
+                    </span>
+                    <span className="text-[13px] font-bold tabular-nums text-emerald-700">
+                      {d.pct}%
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <p className="mb-3 text-[12px] font-bold uppercase tracking-wide text-rose-600">
+                Tus brechas críticas
+              </p>
+              <ul className="space-y-2.5">
+                {brechasDim.map((d) => (
+                  <li
+                    key={d.meta.dimension}
+                    className="flex items-center gap-2.5"
+                  >
+                    <DimensionIcon
+                      slug={d.meta.slug}
+                      className="h-4 w-4 flex-none text-rose-500"
+                    />
+                    <span className="flex-1 truncate text-[13px] text-copy">
+                      {d.meta.nombre}
+                    </span>
+                    <span className="text-[13px] font-bold tabular-nums text-rose-600">
+                      {d.pct}%
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* Caja: análisis completo en el Informe Ejecutivo */}
+        <div className="dg-fade-up rounded-2xl border border-dashed border-navy-700/30 bg-navy-900/[0.03] p-5 text-[13px] leading-relaxed text-copy">
+          <strong className="text-ink">El análisis completo</strong> — el
+          diagnóstico por cada una de las 8 categorías, con recomendaciones y
+          conclusiones — está en tu{" "}
+          <strong className="text-ink">Informe Ejecutivo (gratis)</strong>. La
+          Hoja de Ruta y la Carta Gantt con el plan accionable son parte de los
+          planes.
+        </div>
+
+        {/* Pie: ¿Qué sigue ahora? */}
+        <section className="dg-fade-up rounded-2xl bg-navy-900 p-6 text-ondark sm:p-8">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h2 className="font-display text-xl font-bold">
+                ¿Qué sigue ahora?
+              </h2>
+              <p className="mt-1 max-w-xl text-[14px] leading-relaxed text-ondark-soft">
+                Revisa cada módulo, responde las brechas y vuelve a ejecutar el
+                diagnóstico para medir tu avance.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <button
+                onClick={() => irA("top")}
+                className="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-navy-900 shadow-sm transition-colors hover:bg-emerald-400"
+              >
+                Volver al Dashboard
+              </button>
+              <button
+                onClick={() => irA("plan")}
+                className="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-navy-900 shadow-sm transition-colors hover:bg-amber-400"
+              >
+                Ver Plan de Acción
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Del diagnóstico a la solución */}
+        <section id="plan" className="dg-fade-up scroll-mt-6">
+          <p className="dg-eyebrow text-emerald-600">
+            Del diagnóstico a la solución
+          </p>
+          <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            Lleva tu diagnóstico al siguiente nivel
+          </h2>
+          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-copy">
+            Ya sabes <strong>dónde estás</strong> y{" "}
+            <strong>cuánto arriesgas</strong>. Estos pasos te muestran{" "}
+            <strong>qué resolver</strong> y <strong>cómo</strong>, con material
+            del nivel de una consultora grande.
+          </p>
+
+          <div className="mt-6 grid gap-5 lg:grid-cols-3">
+            <PlanCard
+              estado="gratis"
+              paso="Paso 1"
+              titulo="Informe ejecutivo"
+              precio="Gratis"
+              precioSuffix="incluido con tu diagnóstico"
+              bullets={[
+                "Tus brechas, abiertas una por una",
+                "Hallazgos por cada una de las 8 áreas",
+                "Qué es urgente y por dónde partir",
+              ]}
+            >
+              <p className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-3 text-[12.5px] leading-relaxed text-emerald-800">
+                Tu <strong>Informe Ejecutivo</strong> se enviará durante las
+                próximas horas al correo que registraste al iniciar.
+              </p>
+            </PlanCard>
+
+            <PlanCard
+              estado="bloqueado"
+              paso="Paso 2"
+              titulo="Plan de acción"
+              precio="1 UF"
+              precioSuffix="pago único"
+              bullets={[
+                "Tu hoja de ruta con plazos",
+                "Carta Gantt operativa, lista para ejecutar",
+                "El qué, en qué orden y cuándo",
+              ]}
+            >
+              {solicitado === "plan" ? (
+                <p className="text-[12.5px] leading-relaxed text-emerald-700">
+                  Registramos tu interés. Te contactaremos al correo que
+                  indicaste para coordinar.
+                </p>
+              ) : (
+                <>
+                  <button
+                    onClick={() => setSolicitado("plan")}
+                    className="w-full rounded-xl border border-navy-700 px-5 py-2.5 text-sm font-semibold text-navy-800 transition-colors hover:bg-navy-900 hover:text-ondark"
+                  >
+                    Solicitar plan
+                  </button>
+                  <p className="mt-2 text-center text-[12px] text-muted">
+                    o escríbenos por correo
+                  </p>
+                </>
+              )}
+            </PlanCard>
+
+            <PlanCard
+              estado="bloqueado"
+              paso="Paso 3 · Opcional"
+              titulo="Acompañamiento"
+              precio="5 UF"
+              precioSuffix="/ mes"
+              bullets={[
+                "Asesoría durante la ejecución",
+                "Seguimiento y ajuste de prioridades",
+                "Apoyo experto, mes a mes",
+              ]}
+            >
+              {solicitado === "acompanamiento" ? (
+                <p className="text-[12.5px] leading-relaxed text-emerald-700">
+                  Registramos tu interés. Te contactaremos al correo que
+                  indicaste para coordinar.
+                </p>
+              ) : (
+                <>
+                  <button
+                    onClick={() => setSolicitado("acompanamiento")}
+                    className="w-full rounded-xl border border-navy-700 px-5 py-2.5 text-sm font-semibold text-navy-800 transition-colors hover:bg-navy-900 hover:text-ondark"
+                  >
+                    Quiero acompañamiento
+                  </button>
+                  <p className="mt-2 text-center text-[12px] text-muted">
+                    o escríbenos por correo
+                  </p>
+                </>
+              )}
+            </PlanCard>
+          </div>
+
+          <p className="mt-5 text-center text-[12.5px] leading-relaxed text-muted">
+            Estos servicios se preparan a tu medida tras el pago. El diagnóstico
+            es tuyo: lo recibes igual, avances o no.
+          </p>
+        </section>
+      </div>
     </main>
+  );
+}
+
+function PlanCard({
+  estado,
+  paso,
+  titulo,
+  precio,
+  precioSuffix,
+  bullets,
+  children,
+}: {
+  estado: "gratis" | "bloqueado";
+  paso: string;
+  titulo: string;
+  precio: string;
+  precioSuffix: string;
+  bullets: string[];
+  children: React.ReactNode;
+}) {
+  const gratis = estado === "gratis";
+  return (
+    <article
+      className={`flex flex-col overflow-hidden rounded-2xl border bg-white ${
+        gratis ? "border-emerald-300" : "border-line"
+      }`}
+    >
+      <div
+        className={`flex items-center justify-center gap-2 border-b px-4 py-2.5 text-[11px] font-bold uppercase tracking-wide ${
+          gratis
+            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+            : "border-line bg-paper-2 text-muted"
+        }`}
+      >
+        <svg
+          className="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+        >
+          {gratis ? (
+            <>
+              <circle cx="12" cy="12" r="9" />
+              <path d="m8.5 12 2.5 2.5 4.5-5" />
+            </>
+          ) : (
+            <>
+              <rect x="5" y="11" width="14" height="9" rx="2" />
+              <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+            </>
+          )}
+        </svg>
+        {gratis ? "Tuyo · Gratis" : "Contenido bloqueado"}
+      </div>
+      <div className="flex flex-1 flex-col p-6">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+          {paso}
+        </p>
+        <h3 className="mt-1 font-display text-lg font-bold text-ink">{titulo}</h3>
+        <div className="mt-2 flex items-baseline gap-1.5">
+          <span
+            className={`font-display text-2xl font-bold ${
+              gratis ? "text-emerald-600" : "text-ink"
+            }`}
+          >
+            {precio}
+          </span>
+          <span className="text-[12px] text-muted">{precioSuffix}</span>
+        </div>
+        <ul className="mt-4 space-y-2 text-[13px] leading-relaxed text-copy">
+          {bullets.map((b) => (
+            <li key={b} className="flex items-start gap-2">
+              <span className="mt-1.5 h-1.5 w-1.5 flex-none rounded-full bg-emerald-500" />
+              {b}
+            </li>
+          ))}
+        </ul>
+        <div className="mt-auto pt-5">{children}</div>
+      </div>
+    </article>
+  );
+}
+
+function Chip({
+  valor,
+  tono,
+  label,
+}: {
+  valor: number;
+  tono: "emerald" | "amber" | "rose";
+  label: string;
+}) {
+  const tonos = {
+    emerald: "bg-emerald-50 text-emerald-700",
+    amber: "bg-amber-50 text-amber-700",
+    rose: "bg-rose-50 text-rose-700",
+  } as const;
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-semibold ${tonos[tono]}`}
+    >
+      <span className="tabular-nums">{valor}</span>
+      {label}
+    </span>
   );
 }
