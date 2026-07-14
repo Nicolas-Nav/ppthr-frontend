@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Logo } from "@/components/brand/Logo";
+import { RadarDiagnostico } from "@/components/brand/RadarDiagnostico";
 import { api } from "@/lib/api";
 import { guardarToken, decodificarPayload } from "@/lib/auth";
 
 const inputCls =
-  "mt-2 w-full rounded-xl border border-line bg-paper px-4 py-2.5 text-[15px] text-ink outline-none transition-colors focus:border-emerald-500";
+  "mt-2 w-full rounded-xl border border-line bg-white px-4 py-2.5 text-[15px] text-ink outline-none transition-colors focus:border-emerald-500";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -27,7 +29,9 @@ export default function LoginPage() {
       );
       guardarToken(accessToken);
       const payload = decodificarPayload(accessToken);
-      router.replace(payload?.rol === "ADMIN" ? "/empresas" : "/marco-estrategico");
+      router.replace(
+        payload?.rol === "ADMIN" ? "/empresas" : "/marco-estrategico",
+      );
     } catch (err) {
       const motivo = err instanceof Error ? err.message : "";
       setError(
@@ -40,21 +44,56 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-paper px-6">
-      <div className="dg-fade-up w-full max-w-sm">
-        <div className="flex justify-center">
-          <Logo height={44} />
+    <main className="min-h-screen lg:grid lg:grid-cols-[minmax(0,440px)_1fr]">
+      {/* Panel de marca */}
+      <aside className="relative overflow-hidden bg-navy-900 text-ondark lg:sticky lg:top-0 lg:h-screen">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -left-24 bottom-10 h-[28rem] w-[28rem] rounded-full"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(34,185,138,0.18), transparent 66%)",
+          }}
+        />
+        <div className="relative flex h-full flex-col justify-between px-8 py-10 sm:px-12 lg:py-16">
+          <Link href="/diagnostico" aria-label="Ir al diagnóstico">
+            <Logo variant="light" height={40} />
+          </Link>
+
+          <div className="py-14 lg:py-0">
+            <h1 className="font-display text-3xl font-bold leading-[1.1] tracking-tight sm:text-4xl">
+              Bienvenido de vuelta
+            </h1>
+            <p className="mt-6 max-w-sm text-[17px] leading-relaxed text-ondark-soft">
+              Accede al panel de administración y a la suite de tu empresa: tu
+              marco estratégico, informes y plan de acción.
+            </p>
+
+            <RadarDiagnostico
+              tone="dark"
+              className="mx-auto mt-12 w-full max-w-[240px]"
+            />
+          </div>
+
+          <p className="max-w-xs text-[15px] leading-relaxed text-ondark-soft">
+            ¿Aún no tienes cuenta? Se crea al contratar un plan después de tu
+            diagnóstico.
+          </p>
         </div>
-        <div className="mt-8 rounded-2xl border border-line bg-white p-7 shadow-sm">
+      </aside>
+
+      {/* Formulario */}
+      <section className="flex items-center bg-paper px-6 py-14 sm:px-10 lg:px-20">
+        <div className="dg-fade-up mx-auto w-full max-w-sm">
           <p className="dg-eyebrow text-emerald-600">Acceso</p>
-          <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-ink">
+          <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-ink">
             Inicia sesión
-          </h1>
+          </h2>
           <p className="mt-1 text-[14px] text-muted">
-            Para el panel de administración y la suite de empresas.
+            Con el correo y la contraseña de tu cuenta.
           </p>
 
-          <form onSubmit={onSubmit} className="mt-6 space-y-5" noValidate>
+          <form onSubmit={onSubmit} className="mt-7 space-y-5" noValidate>
             <div>
               <label
                 htmlFor="correo"
@@ -100,7 +139,7 @@ export default function LoginPage() {
             </button>
           </form>
         </div>
-      </div>
+      </section>
     </main>
   );
 }
