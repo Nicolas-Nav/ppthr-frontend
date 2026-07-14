@@ -14,7 +14,7 @@ a `desarrollo`).
 | Empresas — formulario público | público | ✅ `FormularioEmpresa` crea empresa + inicia diagnóstico |
 | Encuesta | público | ✅ `EncuestaModulos` (gates, spn/cumplimiento/factual, progreso, guía por tamaño) |
 | Resultados | público | ✅ `DashboardResultados` fiel al HTML (nivel, brechas, multa, categorías, planes) |
-| Auth / login | transversal | ❌ no existe (bloquea admin y empresa) |
+| Auth / login | transversal | ✅ login JWT + guards de rol (`/login`, `AuthGuard`, token en localStorage) |
 | Marco Estratégico | empresa | ❌ solo `<h1>` |
 | Empresas — panel | admin | ❌ `TablaEmpresas` vacía |
 | Informes | admin | ❌ solo `<h1>` |
@@ -47,11 +47,13 @@ a `desarrollo`).
 
 3. **UI base (cuando toquemos admin)**: llevar `Button` y `Sidebar` del estilo zinc del starter al estilo de marca (navy/emerald). Solo se ven en `(admin)/layout.tsx`, así que puede esperar a la fase admin (P2/P3).
 
-## P2 — Auth (desbloquea todo lo de admin y empresa)
+## P2 — Auth (desbloquea todo lo de admin y empresa) ✅
 
-4. **Login + token**. Página de login (`POST /auth/login`), guardar el `accessToken` (JWT), y agregar el header `Authorization: Bearer` en `lib/api.ts`. Manejar 401 → redirigir a login.
+4. ✅ **Login + token**. Página `/login` (`POST /auth/login`) guarda el `accessToken` (JWT) en localStorage (`lib/auth.ts`); `lib/api.ts` manda `Authorization: Bearer` y en 401 borra el token y redirige a `/login`. Redirige por rol tras entrar (ADMIN → `/empresas`, EMPRESA → `/marco-estrategico`).
 
-5. **Guards de layout**. `(admin)/layout.tsx` valida rol ADMIN; `(empresa)/layout.tsx` valida sesión de empresa. Hoy ambos tienen el TODO puesto.
+5. ✅ **Guards de layout**. `AuthGuard` (client) exige el rol: `(admin)/layout.tsx` = ADMIN, `(empresa)/layout.tsx` = EMPRESA; sin sesión o rol distinto → `/login`. Botón "Cerrar sesión" en el Sidebar.
+
+- Pendiente (endurecer): la sesión es client-side (localStorage); si se quiere guard sin "flash" o SSR, migrar el token a cookie + middleware. La seguridad real ya la hace el backend (verifica la firma del JWT en cada request).
 
 ## P3 — Módulos con login
 
