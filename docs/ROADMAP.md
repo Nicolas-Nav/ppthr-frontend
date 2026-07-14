@@ -15,7 +15,7 @@ a `desarrollo`).
 | Encuesta | público | ✅ `EncuestaModulos` (gates, spn/cumplimiento/factual, progreso, guía por tamaño) |
 | Resultados | público | ✅ `DashboardResultados` fiel al HTML (nivel, brechas, multa, categorías, planes) |
 | Auth / login | transversal | ✅ login JWT + guards de rol (`/login`, `AuthGuard`, token en localStorage) |
-| Marco Estratégico | empresa | ❌ solo `<h1>` |
+| Marco Estratégico | público (libre) | ✅ creación (embudo 9 capas) + resumen/declaración con revisión IA; borrador al backend por token (sin login) |
 | Empresas — panel | admin | ⚠️ `TablaEmpresas` lista con estado + madurez; falta detalle y acciones |
 | Informes | admin | ⚠️ `PanelInformes`: generar/activar/descargar los 3 por diagnóstico (entrada desde Empresas) |
 | Reportes | admin | ❌ solo `<h1>` (P3) |
