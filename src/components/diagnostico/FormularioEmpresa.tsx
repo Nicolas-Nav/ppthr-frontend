@@ -237,10 +237,8 @@ export function FormularioEmpresa() {
           />
         </Campo>
 
-        <Campo
-          label="Tamaño de la empresa"
-          hint="según el número de trabajadores"
-        >
+        <Campo label="Tamaño de la empresa"
+          hint="según el N de trabajadores">
           <div
             aria-readonly="true"
             className={`${inputCls()} flex items-center ${
