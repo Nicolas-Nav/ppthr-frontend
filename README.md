@@ -96,5 +96,5 @@ npm run lint    # lint
 ## Pendiente conocido
 
 - El borrador libre de Marco Estratégico se guarda por token de navegador (`marco_libre`); falta **conectarlo** al `MarcoEstrategico` real cuando el cliente tenga cuenta.
-- Consentimiento Ley 21.719: el formulario envía `aceptoPrivacidad`/`versionPolitica` pero el backend aún no los persiste.
+- ✅ Consentimiento Ley 21.719: el backend ya persiste `aceptoPrivacidad`/`versionPolitica`/`fechaConsentimiento` en `Empresa` y exige la aceptación.
 - La sesión es client-side (localStorage); si se quiere guard sin "flash" o SSR, migrar el token a cookie + middleware. La seguridad real ya la hace el backend (verifica la firma del JWT en cada request).
