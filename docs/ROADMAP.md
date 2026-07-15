@@ -72,7 +72,7 @@ a `desarrollo`).
 ## Deuda técnica conocida
 
 - 3 errores de lint preexistentes (reglas nuevas del React Compiler de Next 16) en `EncuestaModulos.tsx` (`214`, `974`) y `ControlPregunta.tsx` (`222`) — el build igual pasa; limpiar al tocar ese módulo.
-- Consentimiento Ley 21.719: el formulario envía `aceptoPrivacidad`/`versionPolitica` pero el backend aún no los persiste (hoy `ValidationPipe whitelist:true` los descarta). Coordinar con backend cuando se aborde.
+- ✅ Consentimiento Ley 21.719: el backend ya **persiste** `aceptoPrivacidad` + `versionPolitica` + `fechaConsentimiento` (estampada en el servidor) en `Empresa`, y **exige** la aceptación (`@Equals(true)` → 400 sin ella). El formulario ya los enviaba.
 - ✅ `lib/api.ts` ya maneja auth: agrega `Authorization: Bearer`, en 401 borra el token y redirige a `/login`, y expone el mensaje de error del backend.
 - Multas sin rango (backend, diferido — el cliente confirmará montos): `parseMultaUtm`
   solo parsea `N-M`, así que la multa de valor único `"150"` (notificación de
