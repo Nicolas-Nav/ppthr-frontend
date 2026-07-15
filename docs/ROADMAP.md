@@ -19,6 +19,7 @@ a `desarrollo`).
 | Empresas — panel | admin | ⚠️ `TablaEmpresas` lista con estado + madurez; falta detalle y acciones |
 | Informes | admin | ⚠️ `PanelInformes`: generar/activar/descargar los 3 por diagnóstico (entrada desde Empresas) |
 | Reportes | admin | ❌ solo `<h1>` (P3) |
+| Correos (backend) | transversal | ✅ 3 correos con plantilla HTML de marca (empresa nueva → admin, link de continuación y encuesta completada → cliente); SMTP Gmail configurado y probado (falta remitente `@ppthr.cl` para prod) |
 | UI base | admin | ✅ `Sidebar` navy de marca + encabezados; queda `ui/Button` del starter (sin uso activo) |
 
 ## P0 — Encuesta (`EncuestaModulos`)
