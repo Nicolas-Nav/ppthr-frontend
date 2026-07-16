@@ -20,6 +20,7 @@ a `desarrollo`).
 | Informes | admin | ⚠️ `PanelInformes`: generar/activar/descargar los 3 por diagnóstico (entrada desde Empresas) |
 | Reportes | admin | ❌ solo `<h1>` (P3) |
 | Correos (backend) | transversal | ✅ 3 correos con plantilla HTML de marca (empresa nueva → admin, link de continuación y encuesta completada → cliente); SMTP Gmail configurado y probado (falta remitente `@ppthr.cl` para prod) |
+| Seguridad (backend) | transversal | ✅ SEG-02/03/04/06 del MVP: JWT_SECRET obligatorio, helmet+HSTS, auditoría append-only, retención documentada. SEG-01/05 diferidos (aún no hay datos de trabajadores); respaldos+región Chile = decisión de infra |
 | UI base | admin | ✅ `Sidebar` navy de marca + encabezados; queda `ui/Button` del starter (sin uso activo) |
 
 ## P0 — Encuesta (`EncuestaModulos`)
@@ -68,6 +69,18 @@ a `desarrollo`).
 ## P4 — Cuando haya volumen
 
 9. **Reportes internos (admin)** (`/reportes`). Panel agregado y anonimizado (doc "Reportes_Internos_Indicadores_Administrador"). Depende de que el backend exponga esos endpoints agregados (aún no existen).
+
+## Seguridad — Ley 21.719 (spec del cliente, SEG-01…06)
+
+Requisitos de seguridad para la certificación (entra en vigencia dic-2026). Lo del MVP ya está implementado y verificado; el resto se difiere con justificación.
+
+- ✅ **SEG-03** Control de acceso y aislamiento multi-tenant — ya existía (JWT + `RolesGuard`, `clienteSuiteId` desde la sesión).
+- ✅ **SEG-06 (parcial)** Transporte: `helmet` + **HSTS** y redirect a HTTPS en producción (`main.ts`). Verificado con el header `Strict-Transport-Security`.
+- ✅ **JWT_SECRET obligatorio**: el backend no arranca si falta (`jwt.strategy.ts` y `auth.module.ts`), en vez de usar `changeme`.
+- ✅ **SEG-02** Auditoría: tabla `registro_auditoria` **append-only** (`REVOKE UPDATE/DELETE`) + interceptor global con `@Auditoria(accion, recurso)` en empresas, clientes-suite, usuarios, informes (`EXPORTAR`) y marco. Registra usuario, tenant, acción, recurso, id e IP.
+- ✅ **SEG-04** Minimización: consentimiento persistido (ver arriba) + plazos de conservación en `ppthr-backend/docs/retencion-datos.md`.
+- ⏳ **SEG-01** Cifrado de columna (RUT, remuneración, salud, tests) y ⏳ **SEG-05** Confidencialidad estructural: **diferidos** — el MVP todavía no guarda datos individuales de trabajadores; se diseñan **antes** de crear esas tablas.
+- 🔲 **Pendientes NO de código (decisión de Pato/infra):** respaldos cifrados con restauración probada, y **alojar los datos en Chile** (verificar región de Aiven o migrar a un proveedor con datacenter en Chile). El `REVOKE` es la base del append-only; la inviolabilidad real requiere un **rol de BD restringido** para la app.
 
 ## Deuda técnica conocida
 
