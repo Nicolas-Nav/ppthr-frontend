@@ -144,9 +144,12 @@ export function TablaEmpresas() {
                   className="border-b border-line transition-colors last:border-0 hover:bg-paper/50"
                 >
                   <td className="px-4 py-3">
-                    <div className="font-semibold text-ink">
+                    <Link
+                      href={`/empresas/${e.id}`}
+                      className="font-semibold text-ink underline-offset-2 hover:text-emerald-700 hover:underline"
+                    >
                       {e.razonSocial}
-                    </div>
+                    </Link>
                     <div className="text-[12px] text-muted">{e.rut}</div>
                   </td>
                   <td className="px-4 py-3 text-copy">{e.tamano}</td>
