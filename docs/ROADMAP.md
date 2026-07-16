@@ -16,7 +16,8 @@ a `desarrollo`).
 | Resultados | público | ✅ `DashboardResultados` fiel al HTML (nivel, brechas, multa, categorías, planes) |
 | Auth / login | transversal | ✅ login JWT + guards de rol (`/login`, `AuthGuard`, token en localStorage) |
 | Marco Estratégico | público (libre) | ✅ creación (embudo 9 capas) + resumen/declaración con revisión IA; borrador al backend por token (sin login) |
-| Empresas — panel | admin | ⚠️ `TablaEmpresas` lista con estado + madurez; falta detalle y acciones |
+| Empresas — panel | admin | ✅ `TablaEmpresas` (lista) + `DetalleEmpresa` (`/empresas/[id]`): ficha, indicadores (madurez, conversión), diagnósticos, solicitudes y acciones (editar / convertir a ClienteSuite / eliminar) |
+| Reportes internos agregados | admin | ❌ panel cross-cartera anonimizado (doc `Reportes_Internos_Indicadores_Administrador`, familias A–G) — necesita endpoints agregados en el backend + volumen (P4) |
 | Informes | admin | ⚠️ `PanelInformes`: generar/activar/descargar los 3 por diagnóstico (entrada desde Empresas) |
 | Reportes | admin | ❌ solo `<h1>` (P3) |
 | Correos (backend) | transversal | ✅ 3 correos con plantilla HTML de marca (empresa nueva → admin, link de continuación y encuesta completada → cliente); SMTP Gmail configurado y probado (falta remitente `@ppthr.cl` para prod) |
