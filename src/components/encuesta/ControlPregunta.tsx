@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { escalaNiveles } from "@/lib/modulos";
 import type { GuardarRespuestaInput, PreguntaProgreso } from "@/types/encuesta";
 
@@ -219,7 +219,13 @@ function NumericoFactual({
   onCommit: (v: string) => void;
 }) {
   const [local, setLocal] = useState(value);
-  useEffect(() => setLocal(value), [value]);
+  // Si cambia la prop `value` (otra respuesta), resincronizo el estado local
+  // en render en vez de en un efecto (patrón recomendado por React).
+  const [valuePrevio, setValuePrevio] = useState(value);
+  if (value !== valuePrevio) {
+    setValuePrevio(value);
+    setLocal(value);
+  }
 
   function commit() {
     const limpio = local.trim();

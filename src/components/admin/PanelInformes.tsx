@@ -45,17 +45,18 @@ function PanelInformesInner() {
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
 
-  const cargar = useCallback(async () => {
-    if (!diagnosticoId) return;
-    try {
-      const data = await api.get<InformeItem[]>(
-        `/informes/diagnostico/${diagnosticoId}`,
-      );
-      setInformes(data);
-      setError(null);
-    } catch {
-      setError("No pudimos cargar los informes.");
-    }
+  // Se usa .then (no async/await) para que el setState quede claramente
+  // diferido y no lo marque la regla set-state-in-effect al llamarlo en el
+  // efecto de carga.
+  const cargar = useCallback(() => {
+    if (!diagnosticoId) return Promise.resolve();
+    return api
+      .get<InformeItem[]>(`/informes/diagnostico/${diagnosticoId}`)
+      .then((data) => {
+        setInformes(data);
+        setError(null);
+      })
+      .catch(() => setError("No pudimos cargar los informes."));
   }, [diagnosticoId]);
 
   useEffect(() => {
