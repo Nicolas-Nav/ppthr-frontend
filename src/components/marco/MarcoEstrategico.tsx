@@ -521,12 +521,109 @@ function marcoATexto(m: Marco): string {
 
 function descargarArchivo(nombre: string, contenido: string, tipo: string) {
   const blob = new Blob([contenido], { type: tipo });
+  descargarBlob(nombre, blob);
+}
+
+function descargarBlob(nombre: string, blob: Blob) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = nombre;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+// Exportación a Word (.docx) del marco — pedida en el Alcance ("Word/PDF").
+// docx se carga con import dinámico para no pesar en el bundle inicial.
+async function descargarWord(m: Marco, nombreArchivo: string) {
+  const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } =
+    await import("docx");
+
+  const val = m.valores.filter((v) => v.nombre.trim());
+  const H = (text: string) =>
+    new Paragraph({
+      text,
+      heading: HeadingLevel.HEADING_2,
+      spacing: { before: 240, after: 80 },
+    });
+  const P = (text: string) => new Paragraph({ text: text || "—" });
+  const label = (text: string) =>
+    new Paragraph({ children: [new TextRun({ text, bold: true })] });
+  const B = (arr: string[]) =>
+    arr.length
+      ? arr.map((x) => new Paragraph({ text: x, bullet: { level: 0 } }))
+      : [P("—")];
+
+  const children = [
+    new Paragraph({
+      text: "Marco Estratégico",
+      heading: HeadingLevel.TITLE,
+      alignment: AlignmentType.CENTER,
+    }),
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      children: [new TextRun({ text: m.empresa.nombre || "—", bold: true })],
+    }),
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      text: `${m.empresa.sector || "—"} · ${m.empresa.tamano || "—"}`,
+    }),
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      text: `A qué se dedica: ${m.empresa.actividad || "—"}`,
+    }),
+    H("1. Diagnóstico (FODA)"),
+    label("Fortalezas"),
+    ...B(m.foda.fortalezas),
+    label("Oportunidades"),
+    ...B(m.foda.oportunidades),
+    label("Debilidades"),
+    ...B(m.foda.debilidades),
+    label("Amenazas"),
+    ...B(m.foda.amenazas),
+    P(`Mayor desafío: ${m.foda.desafio || "—"}`),
+    H("2. Identidad"),
+    P(`Propósito: ${m.proposito || "—"}`),
+    P(`Misión: ${m.mision || "—"}`),
+    P(`Visión: ${m.vision || "—"}`),
+    label("Valores"),
+    ...(val.length
+      ? val.map(
+          (v) =>
+            new Paragraph({
+              text: `${v.nombre}: ${v.conducta || "—"}`,
+              bullet: { level: 0 },
+            }),
+        )
+      : [P("—")]),
+    H("3. Propuesta de valor"),
+    P(m.propuestaValor || "—"),
+    H("4. Objetivos"),
+    ...B(m.objetivos),
+    H("5. Estrategias"),
+    ...B(m.estrategias),
+    H("6. Iniciativas"),
+    ...B(m.iniciativas),
+    H("7. Indicadores (KPIs)"),
+    ...B(m.kpis),
+    H("8. Seguimiento"),
+    ...B(m.seguimiento),
+    H("9. De la estrategia a las personas"),
+    ...(m.objetivos.length
+      ? m.objetivos.map((o) => {
+          const it = m.puenteRrhh.map[o] ?? { cap: "", areas: [] };
+          return new Paragraph({
+            text: `${o}${it.areas.length ? ` → ${it.areas.join(", ")}` : ""} — ${it.cap || "—"}`,
+            bullet: { level: 0 },
+          });
+        })
+      : [P("—")]),
+    P(`EVP: ${m.puenteRrhh.evp || "—"}`),
+  ];
+
+  const doc = new Document({ sections: [{ children }] });
+  const blob = await Packer.toBlob(doc);
+  descargarBlob(`${nombreArchivo}.docx`, blob);
 }
 
 function TituloBloque({ children }: { children: React.ReactNode }) {
@@ -658,6 +755,12 @@ function ResumenMarco({
               className="rounded-lg border border-white/20 px-3.5 py-1.5 text-[13px] font-semibold text-ondark-soft transition-colors hover:bg-white/5 hover:text-ondark"
             >
               Descargar (.txt)
+            </button>
+            <button
+              onClick={() => void descargarWord(marco, nombreArchivo)}
+              className="rounded-lg border border-white/20 px-3.5 py-1.5 text-[13px] font-semibold text-ondark-soft transition-colors hover:bg-white/5 hover:text-ondark"
+            >
+              Descargar (Word)
             </button>
             <button
               onClick={() =>
