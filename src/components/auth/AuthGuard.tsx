@@ -17,16 +17,18 @@ export function AuthGuard({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const [autorizado, setAutorizado] = useState(false);
+  // La sesión vive en localStorage (cliente): se evalúa una vez en el
+  // inicializador, con guarda de SSR. El efecto solo hace el redirect (efecto),
+  // no toca estado — así no hay setState dentro del efecto.
+  const [autorizado] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const sesion = sesionActiva();
+    return !!sesion && sesion.rol === rol;
+  });
 
   useEffect(() => {
-    const sesion = sesionActiva();
-    if (!sesion || sesion.rol !== rol) {
-      router.replace("/login");
-    } else {
-      setAutorizado(true);
-    }
-  }, [rol, router]);
+    if (!autorizado) router.replace("/login");
+  }, [autorizado, router]);
 
   if (!autorizado) {
     return (

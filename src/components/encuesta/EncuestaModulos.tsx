@@ -211,13 +211,13 @@ export function EncuestaModulos({ token }: { token: string }) {
   const completo = porcentaje === 100 && totalPreguntas > 0;
 
   // Primera pregunta sin responder, para "Continuar donde quedaste".
-  const primeraSinResponder = useMemo(() => {
+  const primeraSinResponder = (() => {
     for (const d of dimensionesOrdenadas) {
       const q = d.preguntas.find((p) => !p.respondida);
       if (q) return { dimension: d.dimension, id: q.id };
     }
     return null;
-  }, [dimensionesOrdenadas]);
+  })();
   const iniciado = totalRespondidas > 0;
 
   const labelInicio = !iniciado
@@ -990,7 +990,8 @@ function MultaExposicion({ preguntas }: { preguntas: PreguntaProgreso[] }) {
       </div>
       <p className="mt-2 text-[12px] leading-relaxed text-amber-800/90">
         Suma de los <strong>{count}</strong> incumplimiento
-        {count === 1 ? "" : "s"} marcado{count === 1 ? "" : "s"} con "No cumple".{" "}
+        {count === 1 ? "" : "s"} marcado{count === 1 ? "" : "s"} con &ldquo;No
+        cumple&rdquo;.{" "}
         {variable &&
           "Incluye ítem(es) de monto variable (reincidencia) no sumados. "}
         Referencia UTM {fmtCLP(UTM_CLP)}. <strong>Importante:</strong> varias
@@ -1015,7 +1016,6 @@ function ModuloVista({
   const grupos = agruparPorSubarea(dimension.preguntas);
   const s = statsDe(dimension.preguntas);
   const esEscala = dimension.preguntas[0]?.tipoRespuesta === "ESCALA_1_5";
-  let n = 0; // numeración corrida de preguntas visibles
 
   return (
     <section>
@@ -1075,31 +1075,35 @@ function ModuloVista({
       )}
 
       <div className="mt-8 space-y-10">
-        {grupos.map((grupo) => (
-          <div key={grupo.preguntas[0].id}>
-            {limpiarSubarea(grupo.subarea) && (
-              <div className="flex items-center gap-3">
-                <span className="h-5 w-1 rounded-full bg-emerald-500" />
-                <h2 className="font-display text-[15px] font-semibold text-ink">
-                  {limpiarSubarea(grupo.subarea)}
-                </h2>
-              </div>
-            )}
-            <div className="mt-4 space-y-3">
-              {grupo.preguntas.map((p) => {
-                n += 1;
-                return (
+        {grupos.map((grupo, gi) => {
+          // Numeración corrida entre grupos, sin mutar en render: el offset es
+          // la suma de preguntas de los grupos anteriores.
+          const offset = grupos
+            .slice(0, gi)
+            .reduce((acc, g) => acc + g.preguntas.length, 0);
+          return (
+            <div key={grupo.preguntas[0].id}>
+              {limpiarSubarea(grupo.subarea) && (
+                <div className="flex items-center gap-3">
+                  <span className="h-5 w-1 rounded-full bg-emerald-500" />
+                  <h2 className="font-display text-[15px] font-semibold text-ink">
+                    {limpiarSubarea(grupo.subarea)}
+                  </h2>
+                </div>
+              )}
+              <div className="mt-4 space-y-3">
+                {grupo.preguntas.map((p, pi) => (
                   <Pregunta
                     key={p.id}
-                    numero={n}
+                    numero={offset + pi + 1}
                     pregunta={p}
                     onResponder={onResponder}
                   />
-                );
-              })}
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );
