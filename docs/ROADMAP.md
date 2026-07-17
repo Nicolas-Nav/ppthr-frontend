@@ -17,9 +17,8 @@ a `desarrollo`).
 | Auth / login | transversal | ✅ login JWT + guards de rol (`/login`, `AuthGuard`, token en localStorage) |
 | Marco Estratégico | público (libre) | ✅ creación (embudo 9 capas) + resumen/declaración con revisión IA; borrador al backend por token (sin login) |
 | Empresas — panel | admin | ✅ `TablaEmpresas` (lista) + `DetalleEmpresa` (`/empresas/[id]`): ficha, indicadores (madurez, conversión), diagnósticos, solicitudes y acciones (editar / convertir a ClienteSuite / eliminar) |
-| Reportes internos agregados | admin | ❌ panel cross-cartera anonimizado (doc `Reportes_Internos_Indicadores_Administrador`, familias A–G) — necesita endpoints agregados en el backend + volumen (P4) |
+| Reportes internos agregados | admin | ⚠️ **Fase 1 lista** (`PanelReportes` + `GET /reportes/resumen`): Cartera (A), Madurez agregada por dimensión (B) y Conversión (F), anonimizado. Faltan familias C/D/E/G (brechas, benchmarking, uso) — necesitan volumen |
 | Informes | admin | ⚠️ `PanelInformes`: generar/activar/descargar los 3 por diagnóstico (entrada desde Empresas) |
-| Reportes | admin | ❌ solo `<h1>` (P3) |
 | Correos (backend) | transversal | ✅ 3 correos con plantilla HTML de marca (empresa nueva → admin, link de continuación y encuesta completada → cliente); SMTP Gmail configurado y probado (falta remitente `@ppthr.cl` para prod) |
 | Seguridad (backend) | transversal | ✅ SEG-02/03/04/06 del MVP: JWT_SECRET obligatorio, helmet+HSTS, auditoría append-only, retención documentada. SEG-01/05 diferidos (aún no hay datos de trabajadores); respaldos+región Chile = decisión de infra |
 | UI base | admin | ✅ `Sidebar` navy de marca + encabezados; queda `ui/Button` del starter (sin uso activo) |
