@@ -8,25 +8,36 @@ interface Conteo {
   n: number;
 }
 
+interface Promedio {
+  label: string;
+  promedio: number;
+}
+
 interface Resumen {
   cartera: {
     totalEmpresas: number;
     totalClientesSuite: number;
     porTamano: Conteo[];
     porSector: Conteo[];
+    porRubro: Conteo[];
     porRegion: Conteo[];
+    serviciosContratados: Conteo[];
   };
   madurez: {
     diagnosticosCompletados: number;
     madurezGlobalPromedio: number | null;
     porNivel: { nivel: number; n: number }[];
     porDimension: { dimension: string; promedio: number }[];
+    porSector: Promedio[];
+    porTamano: Promedio[];
+    evolucion: { mes: string; promedio: number }[];
   };
   conversion: {
     leads: number;
     diagnosticosIniciados: number;
     diagnosticosCompletados: number;
     tasaFinalizacion: number | null;
+    conversionServicioPct: number | null;
     solicitudes: number;
     ingresosUf: number;
   };
@@ -184,8 +195,14 @@ export function PanelReportes() {
           <Card titulo="Por sector">
             <BarrasConteo items={cartera.porSector} />
           </Card>
+          <Card titulo="Por rubro">
+            <BarrasConteo items={cartera.porRubro} />
+          </Card>
           <Card titulo="Por región">
             <BarrasConteo items={cartera.porRegion} />
+          </Card>
+          <Card titulo="Servicios contratados">
+            <BarrasConteo items={cartera.serviciosContratados} />
           </Card>
         </div>
       </div>
@@ -219,13 +236,46 @@ export function PanelReportes() {
               />
             </Card>
           </div>
+          <Card titulo="Madurez por industria (sector)">
+            <BarrasPct
+              items={madurez.porSector.map((d) => ({
+                label: d.label,
+                pct: d.promedio,
+              }))}
+            />
+          </Card>
+          <Card titulo="Madurez por tamaño">
+            <BarrasPct
+              items={madurez.porTamano.map((d) => ({
+                label: d.label,
+                pct: d.promedio,
+              }))}
+            />
+          </Card>
+          <div className="lg:col-span-3">
+            <Card titulo="Evolución de la madurez en el tiempo">
+              {madurez.evolucion.length === 0 ? (
+                <p className="text-[13px] text-muted">Sin datos.</p>
+              ) : (
+                <BarrasPct
+                  items={madurez.evolucion.map((e) => ({
+                    label: e.mes,
+                    pct: e.promedio,
+                  }))}
+                />
+              )}
+              <p className="mt-3 text-[12px] text-muted">
+                Promedio de madurez de los diagnósticos completados en cada mes. Una empresa puede rediagnosticarse, así que este historial crece con el tiempo.
+              </p>
+            </Card>
+          </div>
         </div>
       </div>
 
       {/* F. Conversión */}
       <div>
         <p className="dg-eyebrow mb-3 text-emerald-600">F · Negocio y conversión</p>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <StatTile label="Leads (empresas)" valor={String(conversion.leads)} />
           <StatTile
             label="Diagnósticos"
@@ -237,6 +287,11 @@ export function PanelReportes() {
             valor={conversion.tasaFinalizacion != null ? `${conversion.tasaFinalizacion}%` : "—"}
           />
           <StatTile
+            label="Conversión a servicio"
+            valor={conversion.conversionServicioPct != null ? `${conversion.conversionServicioPct}%` : "—"}
+            sub="de los que completaron"
+          />
+          <StatTile
             label="Ingresos por servicios"
             valor={`${conversion.ingresosUf} UF`}
             sub={`${conversion.solicitudes} solicitud${conversion.solicitudes === 1 ? "" : "es"}`}
@@ -245,7 +300,7 @@ export function PanelReportes() {
       </div>
 
       <p className="text-[12px] text-muted">
-        Brechas frecuentes (C), benchmarking (D), cumplimiento legal agregado (E) y uso del producto (G) se agregan cuando haya más volumen de datos.
+        Pendientes: brechas frecuentes (C), benchmarking (D), cumplimiento legal agregado (E) y uso del producto (G) — necesitan volumen o instrumentación de eventos. Ingreso recurrente (MRR) y retención en Acompañamiento quedan para cuando se modele la facturación recurrente.
       </p>
     </div>
   );
