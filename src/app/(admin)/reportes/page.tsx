@@ -1,4 +1,5 @@
 import { AdminHeader } from "@/components/admin/AdminHeader";
+import { PanelReportes } from "@/components/admin/PanelReportes";
 
 export default function AdminReportesPage() {
   return (
@@ -7,7 +8,7 @@ export default function AdminReportesPage() {
         titulo="Reportes y estadísticas"
         descripcion="Indicadores agregados y anonimizados de todos los diagnósticos."
       />
-      <p className="mt-8 text-sm text-muted">En construcción.</p>
+      <PanelReportes />
     </main>
   );
 }
