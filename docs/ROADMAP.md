@@ -15,7 +15,7 @@ a `desarrollo`).
 | Encuesta | público | ✅ `EncuestaModulos` (gates, spn/cumplimiento/factual, progreso, guía por tamaño) |
 | Resultados | público | ✅ `DashboardResultados` fiel al HTML (nivel, brechas, multa, categorías, planes) |
 | Auth / login | transversal | ✅ login JWT + guards de rol (`/login`, `AuthGuard`, token en localStorage) |
-| Marco Estratégico | público (libre) | ✅ creación (embudo 9 capas) + resumen/declaración con revisión IA; borrador al backend por token (sin login) |
+| Marco Estratégico | público (libre) | ✅ creación (embudo 9 capas) + resumen/declaración con revisión IA; exporta a **Word (.docx)**, PDF (imprimir), .txt y .json; borrador al backend por token (sin login). Falta conectar el borrador libre → ClienteSuite y la vista con login |
 | Empresas — panel | admin | ✅ `TablaEmpresas` (lista) + `DetalleEmpresa` (`/empresas/[id]`): ficha, indicadores (madurez, conversión), diagnósticos, solicitudes y acciones (editar / convertir a ClienteSuite / eliminar) |
 | Reportes internos agregados | admin | ✅ **Familias A, B y F completas** (`PanelReportes` + `GET /reportes/resumen`, anonimizado): Cartera (nº, tamaño, sector, rubro, región, servicios), Madurez (global, por nivel, por dimensión, por sector/tamaño, evolución en el tiempo) y Conversión (finalización, % a servicio, ingresos UF). Faltan C/D/E/G (brechas, benchmarking, cumplimiento agregado, uso → volumen/instrumentación) y MRR/retención (→ facturación recurrente) |
 | Informes | admin | ⚠️ `PanelInformes`: generar/activar/descargar los 3 por diagnóstico (entrada desde Empresas) |
