@@ -487,8 +487,19 @@ export function MarcoEstrategico({
               <div key={capa.key} className="scroll-mt-20">
                 <button
                   id={`capa-${capa.key}`}
-                  onClick={() => setAbierta(activa ? -1 : i)}
-                  className={`relative w-full border px-5 py-4 text-center transition-all ${gc.box} ${gc.borde} ${
+                  onClick={() => {
+                    const abrir = !activa;
+                    setAbierta(abrir ? i : -1);
+                    // Al abrir una capa, llevarla a la vista (sube o baja según
+                    // dónde esté). requestAnimationFrame: esperar al re-render.
+                    if (abrir)
+                      requestAnimationFrame(() =>
+                        document
+                          .getElementById(`capa-${capa.key}`)
+                          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+                      );
+                  }}
+                  className={`relative w-full scroll-mt-24 border px-5 py-4 text-center transition-all ${gc.box} ${gc.borde} ${
                     activa ? "rounded-t-2xl border-2 shadow-sm" : "rounded-2xl hover:shadow-sm"
                   }`}
                 >
