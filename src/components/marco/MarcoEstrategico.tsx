@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { api } from "@/lib/api";
+import { sesionActiva } from "@/lib/auth";
 import {
   CAPAS,
   GUIAS,
@@ -211,6 +212,13 @@ export function MarcoEstrategico({
   const [token] = useState<string | null>(() =>
     typeof window === "undefined" ? null : obtenerToken(),
   );
+  // Embebido en la Suite: se identifica por el clienteSuiteId de la sesión (el
+  // marco se guarda contra el ClienteSuite, no contra un token de navegador).
+  const [clienteSuiteId] = useState<number | null>(() =>
+    !embedded || typeof window === "undefined"
+      ? null
+      : (sesionActiva()?.clienteSuiteId ?? null),
+  );
   const [marco, setMarco] = useState<Marco | null>(null);
   const [abierta, setAbierta] = useState(0); // índice de la capa expandida
   const [modo, setModo] = useState<"crear" | "resumen">("crear");
@@ -223,14 +231,57 @@ export function MarcoEstrategico({
     window.scrollTo({ top: 0 });
   }, [modo]);
 
+  // Carga: embebido → por clienteSuiteId (una sola llamada trae empresa +
+  // marco); libre → por token de navegador.
   useEffect(() => {
-    if (!token) return;
     let vivo = true;
+    if (embedded) {
+      if (!clienteSuiteId) return; // sin sesión válida: lo maneja el render
+      api
+        .get<{
+          empresa?: {
+            razonSocial?: string;
+            tamano?: string;
+            sector?: string;
+            rubro?: string;
+          } | null;
+          marcoEstrategico?: Partial<Marco> | null;
+        }>(`/clientes-suite/${clienteSuiteId}`)
+        .then((cs) => {
+          if (!vivo) return;
+          const m = (cs.marcoEstrategico ?? {}) as Partial<Marco>;
+          const limpio = Object.fromEntries(
+            Object.entries(m).filter(([, v]) => v != null),
+          ) as Partial<Marco>;
+          setMarco({
+            ...VACIO,
+            ...limpio,
+            // Los datos de empresa vienen del ClienteSuite (no se editan aquí).
+            empresa: {
+              nombre: cs.empresa?.razonSocial ?? "",
+              tamano: cs.empresa?.tamano ?? "",
+              sector: cs.empresa?.sector ?? "",
+              actividad: cs.empresa?.rubro ?? "",
+            },
+          });
+        })
+        .catch(() => {
+          if (vivo) setMarco(VACIO);
+        });
+      return () => {
+        vivo = false;
+      };
+    }
+    if (!token) return;
     api
       .get<Partial<Marco> | null>(`/marco-estrategico/libre/${token}`)
       .then((d) => {
         if (vivo)
-          setMarco(d ? { ...VACIO, ...d, empresa: { ...VACIO.empresa, ...d.empresa } } : VACIO);
+          setMarco(
+            d
+              ? { ...VACIO, ...d, empresa: { ...VACIO.empresa, ...d.empresa } }
+              : VACIO,
+          );
       })
       .catch(() => {
         if (vivo) setMarco(VACIO);
@@ -238,30 +289,43 @@ export function MarcoEstrategico({
     return () => {
       vivo = false;
     };
-  }, [token]);
+  }, [embedded, clienteSuiteId, token]);
 
+  // Autosave (debounce): embebido → PUT por clienteSuiteId; libre → por token.
   useEffect(() => {
-    if (!marco || !token) return;
+    if (!marco) return;
     if (primera.current) {
       primera.current = false;
       return;
     }
-    setGuardado(false);
+    if (embedded ? !clienteSuiteId : !token) return;
     const t = setTimeout(() => {
+      setGuardado(false);
       setGuardando(true);
-      api
-        .put(`/marco-estrategico/libre/${token}`, marco)
+      const req = embedded
+        ? api.put(`/marco-estrategico/${clienteSuiteId}`, marco)
+        : api.put(`/marco-estrategico/libre/${token}`, marco);
+      req
         .then(() => setGuardado(true))
         .catch(() => {})
         .finally(() => setGuardando(false));
     }, 1000);
     return () => clearTimeout(t);
-  }, [marco, token]);
+  }, [marco, embedded, clienteSuiteId, token]);
 
   const completas = useMemo(
     () => (marco ? CAPAS.filter((c) => capaLlena(c, marco)).length : 0),
     [marco],
   );
+
+  if (embedded && !clienteSuiteId)
+    return (
+      <div className="py-24 text-center">
+        <p className="text-sm text-rose-600">
+          No pudimos identificar tu empresa. Vuelve a iniciar sesión.
+        </p>
+      </div>
+    );
 
   if (!marco)
     return (
@@ -316,8 +380,17 @@ export function MarcoEstrategico({
           capa</strong> y se abrirá su menú aquí mismo para completarla.
         </p>
 
-        {/* Datos de la empresa */}
-        <section className="mt-8 rounded-2xl border border-line bg-white p-6">
+        {embedded && (marco.empresa.nombre || marco.empresa.sector) && (
+          <p className="mt-3 text-[13.5px] font-semibold text-emerald-700">
+            {[marco.empresa.nombre, marco.empresa.sector, marco.empresa.tamano]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        )}
+
+        {/* Datos de la empresa (embebido: vienen del ClienteSuite, no se editan) */}
+        {!embedded && (
+          <section className="mt-8 rounded-2xl border border-line bg-white p-6">
           <h2 className="font-display text-[15px] font-bold text-ink">
             Datos de la empresa{" "}
             <span className="ml-1 text-[12px] font-normal text-muted">
@@ -374,7 +447,8 @@ export function MarcoEstrategico({
               className="mt-1.5 w-full resize-y rounded-xl border border-line bg-paper px-3.5 py-2.5 text-[14px] font-normal leading-relaxed text-ink outline-none focus:border-emerald-500"
             />
           </label>
-        </section>
+          </section>
+        )}
 
         {/* Progreso + leyenda */}
         <div className="mt-8">
