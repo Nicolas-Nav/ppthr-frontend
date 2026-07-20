@@ -51,7 +51,7 @@ export const RIEL: RielGrupo[] = [
     titulo: "Estrategia",
     items: [
       { nombre: "Diagnóstico de Madurez", href: "/mi-diagnostico" },
-      { nombre: "Marco Estratégico", href: "/marco-estrategico" },
+      { nombre: "Marco Estratégico", href: "/marco" },
       { nombre: "Mis Informes", href: "/mis-informes" },
       { nombre: "Plan Estratégico" },
       { nombre: "Canal de Denuncias" },
