@@ -202,7 +202,11 @@ function capaLlena(c: Capa, m: Marco): boolean {
   }
 }
 
-export function MarcoEstrategico() {
+export function MarcoEstrategico({
+  embedded = false,
+}: {
+  embedded?: boolean;
+} = {}) {
   // Inicializador perezoso (SSR-safe): en el servidor no hay localStorage.
   const [token] = useState<string | null>(() =>
     typeof window === "undefined" ? null : obtenerToken(),
@@ -261,30 +265,45 @@ export function MarcoEstrategico() {
 
   if (!marco)
     return (
-      <main className="flex min-h-screen items-center justify-center bg-paper">
+      <div
+        className={`flex items-center justify-center ${embedded ? "py-24" : "min-h-screen bg-paper"}`}
+      >
         <p className="text-sm text-muted">Cargando tu Marco Estratégico…</p>
-      </main>
+      </div>
     );
 
   if (modo === "resumen")
-    return <ResumenMarco marco={marco} onVolver={() => setModo("crear")} />;
+    return (
+      <ResumenMarco
+        marco={marco}
+        embedded={embedded}
+        onVolver={() => setModo("crear")}
+      />
+    );
 
   const setEmpresa = (patch: Partial<EmpresaDatos>) =>
     setMarco((m) => (m ? { ...m, empresa: { ...m.empresa, ...patch } } : m));
 
   return (
-    <main className="min-h-screen bg-paper">
-      {/* Topbar */}
-      <header className="sticky top-0 z-30 border-b border-line bg-navy-900 text-ondark">
-        <div className="dg-shell flex items-center justify-between py-3.5">
-          <Logo variant="light" height={30} />
-          <p className="text-[12px] text-ondark-soft">
-            {guardando ? "Guardando…" : guardado ? "Guardado ✓" : "…"}
-          </p>
-        </div>
-      </header>
+    <main className={embedded ? "bg-paper" : "min-h-screen bg-paper"}>
+      {/* Topbar (solo en la página suelta; dentro de la Suite ya hay barra superior) */}
+      {!embedded && (
+        <header className="sticky top-0 z-30 border-b border-line bg-navy-900 text-ondark">
+          <div className="dg-shell flex items-center justify-between py-3.5">
+            <Logo variant="light" height={30} />
+            <p className="text-[12px] text-ondark-soft">
+              {guardando ? "Guardando…" : guardado ? "Guardado ✓" : "…"}
+            </p>
+          </div>
+        </header>
+      )}
 
       <div className="dg-shell py-10">
+        {embedded && (
+          <p className="mb-1 text-right text-[12px] text-muted">
+            {guardando ? "Guardando…" : guardado ? "Guardado ✓" : ""}
+          </p>
+        )}
         {/* Hero */}
         <p className="dg-eyebrow text-emerald-600">La estrategia, paso a paso</p>
         <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
@@ -686,9 +705,11 @@ function BloqueLista({ titulo, items }: { titulo: string; items: string[] }) {
 function ResumenMarco({
   marco,
   onVolver,
+  embedded = false,
 }: {
   marco: Marco;
   onVolver: () => void;
+  embedded?: boolean;
 }) {
   const [revisando, setRevisando] = useState(false);
   const [review, setReview] = useState<string | null>(null);
@@ -732,16 +753,33 @@ function ResumenMarco({
     </div>
   );
 
+  // Botones outline: navy sobre header oscuro (página suelta) o ink sobre claro
+  // (embebido en la Suite, donde la barra superior ya es la de la Suite).
+  const btnOutline = embedded
+    ? "rounded-lg border border-line px-3.5 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-paper-2"
+    : "rounded-lg border border-white/20 px-3.5 py-1.5 text-[13px] font-semibold text-ondark-soft transition-colors hover:bg-white/5 hover:text-ondark";
+  const btnPrimary =
+    "rounded-lg bg-emerald-500 px-3.5 py-1.5 text-[13px] font-semibold text-navy-900 hover:bg-emerald-400";
+
   return (
-    <main className="min-h-screen bg-paper">
-      <header className="sticky top-0 z-30 border-b border-line bg-navy-900 text-ondark">
-        <div className="dg-shell flex items-center justify-between py-3.5">
-          <Logo variant="light" height={30} />
+    <main className={embedded ? "bg-paper" : "min-h-screen bg-paper"}>
+      <header
+        className={
+          embedded
+            ? "sticky top-0 z-20 border-b border-line bg-paper/95 backdrop-blur"
+            : "sticky top-0 z-30 border-b border-line bg-navy-900 text-ondark"
+        }
+      >
+        <div
+          className={`flex items-center justify-between gap-3 py-3.5 ${embedded ? "px-1" : "dg-shell"}`}
+        >
+          {embedded ? (
+            <p className="text-[13px] font-semibold text-ink">Tu Marco completo</p>
+          ) : (
+            <Logo variant="light" height={30} />
+          )}
           <div className="flex flex-wrap gap-2">
-            <button
-              onClick={onVolver}
-              className="rounded-lg border border-white/20 px-3.5 py-1.5 text-[13px] font-semibold text-ondark-soft transition-colors hover:bg-white/5 hover:text-ondark"
-            >
+            <button onClick={onVolver} className={btnOutline}>
               ← Volver a editar
             </button>
             <button
@@ -752,13 +790,13 @@ function ResumenMarco({
                   "text/plain;charset=utf-8",
                 )
               }
-              className="rounded-lg border border-white/20 px-3.5 py-1.5 text-[13px] font-semibold text-ondark-soft transition-colors hover:bg-white/5 hover:text-ondark"
+              className={btnOutline}
             >
               Descargar (.txt)
             </button>
             <button
               onClick={() => void descargarWord(marco, nombreArchivo)}
-              className="rounded-lg border border-white/20 px-3.5 py-1.5 text-[13px] font-semibold text-ondark-soft transition-colors hover:bg-white/5 hover:text-ondark"
+              className={btnOutline}
             >
               Descargar (Word)
             </button>
@@ -770,14 +808,11 @@ function ResumenMarco({
                   "application/json",
                 )
               }
-              className="rounded-lg border border-white/20 px-3.5 py-1.5 text-[13px] font-semibold text-ondark-soft transition-colors hover:bg-white/5 hover:text-ondark"
+              className={btnOutline}
             >
               Datos (.json)
             </button>
-            <button
-              onClick={() => window.print()}
-              className="rounded-lg bg-emerald-500 px-3.5 py-1.5 text-[13px] font-semibold text-navy-900 hover:bg-emerald-400"
-            >
+            <button onClick={() => window.print()} className={btnPrimary}>
               Imprimir / PDF
             </button>
           </div>
