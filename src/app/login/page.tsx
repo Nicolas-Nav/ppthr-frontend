@@ -29,9 +29,7 @@ export default function LoginPage() {
       );
       guardarToken(accessToken);
       const payload = decodificarPayload(accessToken);
-      router.replace(
-        payload?.rol === "ADMIN" ? "/empresas" : "/marco-estrategico",
-      );
+      router.replace(payload?.rol === "ADMIN" ? "/empresas" : "/portada");
     } catch (err) {
       const motivo = err instanceof Error ? err.message : "";
       setError(
