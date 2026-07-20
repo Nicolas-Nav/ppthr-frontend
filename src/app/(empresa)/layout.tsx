@@ -1,4 +1,7 @@
 import { AuthGuard } from "@/components/auth/AuthGuard";
+import { SuiteTopbar } from "@/components/empresa/SuiteTopbar";
+import { SidebarSuite } from "@/components/empresa/SidebarSuite";
+import { RielSuite } from "@/components/empresa/RielSuite";
 
 export default function EmpresaLayout({
   children,
@@ -7,7 +10,14 @@ export default function EmpresaLayout({
 }) {
   return (
     <AuthGuard rol="EMPRESA">
-      <div className="flex flex-1 flex-col">{children}</div>
+      <div className="flex min-h-screen flex-col bg-paper">
+        <SuiteTopbar />
+        <div className="flex flex-1">
+          <SidebarSuite />
+          <main className="min-w-0 flex-1 px-2 py-6">{children}</main>
+          <RielSuite />
+        </div>
+      </div>
     </AuthGuard>
   );
 }
