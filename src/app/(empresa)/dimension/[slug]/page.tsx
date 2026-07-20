@@ -42,26 +42,36 @@ export default async function DimensionPage({
           </span>
         </div>
         <p className="mt-2 text-[14px] text-copy">
-          {d.nModulos} módulo{d.nModulos === 1 ? "" : "s"} en esta dimensión. Se
-          habilitarán en próximas etapas de la Suite.
+          {d.modulos.length} módulo{d.modulos.length === 1 ? "" : "s"} en esta
+          dimensión. Se habilitarán en próximas etapas de la Suite.
         </p>
       </header>
 
       <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: d.nModulos }).map((_, i) => (
+        {d.modulos.map((m) => (
           <div
-            key={i}
-            className="rounded-2xl border border-dashed border-line bg-white/60 p-4"
+            key={m.nombre}
+            className={`rounded-2xl border bg-white p-4 ${
+              m.disponible ? "border-line" : "border-dashed border-line"
+            }`}
           >
-            <div className="flex items-center justify-between">
-              <span className="font-display text-[14.5px] font-semibold text-muted">
-                Módulo {i + 1}
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <span
+                  className={`h-2 w-2 flex-none rounded-full ${
+                    m.disponible ? "bg-emerald-500" : "border border-muted/40"
+                  }`}
+                />
+                <span className="font-display text-[14.5px] font-semibold text-ink">
+                  {m.nombre}
+                </span>
               </span>
-              <span className="rounded bg-paper-2 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted">
-                Pronto
-              </span>
+              {!m.disponible && (
+                <span className="flex-none rounded bg-paper-2 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted">
+                  Pronto
+                </span>
+              )}
             </div>
-            <p className="mt-2 text-[13px] italic text-muted/70">En preparación</p>
           </div>
         ))}
       </section>

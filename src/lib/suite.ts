@@ -1,25 +1,35 @@
-// Estructura de la Suite RR.HH. (vista del Cliente Suite). Tomada de la
-// referencia de diseño. En el MVP solo están activos Marco Estratégico,
-// Diagnóstico e Informes; el resto queda en vista previa (gris). Fuente única
-// para el sidebar, el riel derecho y las páginas de dimensión.
+// Estructura de la Suite RR.HH. (vista del Cliente Suite). En el MVP solo está
+// activo el Marco Estratégico (riel derecho), junto con Diagnóstico e Informes.
+// Los módulos de las 8 dimensiones se muestran como referencia del producto:
+// `disponible: true` = punto verde; el resto = "Próximamente". Ninguno es
+// funcional todavía. Fuente única para el sidebar, el riel y las páginas.
 
+export interface Modulo {
+  nombre: string;
+  disponible?: boolean; // true = punto verde; else "Próximamente"
+}
 export interface Dimension {
   slug: string;
   numero: number;
   nombre: string;
-  nModulos: number;
+  modulos: Modulo[];
 }
 
-// Las 8 dimensiones del panel izquierdo (todas en vista previa por ahora).
+// Genera N módulos placeholder ("Módulo 1", …) para las dimensiones cuyos
+// nombres reales aún no tenemos.
+function placeholders(n: number): Modulo[] {
+  return Array.from({ length: n }, (_, i) => ({ nombre: `Módulo ${i + 1}` }));
+}
+
 export const DIMENSIONES: Dimension[] = [
-  { slug: "estructura-organizacional", numero: 1, nombre: "Estructura Organizacional", nModulos: 4 },
-  { slug: "compensaciones-beneficios", numero: 2, nombre: "Compensaciones y Beneficios", nModulos: 4 },
-  { slug: "desarrollo-organizacional", numero: 3, nombre: "Desarrollo Organizacional", nModulos: 7 },
-  { slug: "politicas-rrhh", numero: 4, nombre: "Políticas de RR.HH.", nModulos: 1 },
-  { slug: "relaciones-laborales", numero: 5, nombre: "Relaciones Laborales", nModulos: 2 },
-  { slug: "biblioteca-documental", numero: 6, nombre: "Biblioteca y Gestor Documental", nModulos: 2 },
-  { slug: "servicios-transitorios", numero: 7, nombre: "Servicios Transitorios", nModulos: 1 },
-  { slug: "cuadro-de-mando", numero: 8, nombre: "Cuadro de Mando / Indicadores", nModulos: 1 },
+  { slug: "estructura-organizacional", numero: 1, nombre: "Estructura Organizacional", modulos: placeholders(4) },
+  { slug: "compensaciones-beneficios", numero: 2, nombre: "Compensaciones y Beneficios", modulos: placeholders(4) },
+  { slug: "desarrollo-organizacional", numero: 3, nombre: "Desarrollo Organizacional", modulos: placeholders(7) },
+  { slug: "politicas-rrhh", numero: 4, nombre: "Políticas de RR.HH.", modulos: placeholders(1) },
+  { slug: "relaciones-laborales", numero: 5, nombre: "Relaciones Laborales", modulos: placeholders(2) },
+  { slug: "biblioteca-documental", numero: 6, nombre: "Biblioteca y Gestor Documental", modulos: placeholders(2) },
+  { slug: "servicios-transitorios", numero: 7, nombre: "Servicios Transitorios", modulos: placeholders(1) },
+  { slug: "cuadro-de-mando", numero: 8, nombre: "Cuadro de Mando / Indicadores", modulos: placeholders(1) },
 ];
 
 export function dimensionPorSlug(slug: string): Dimension | undefined {
