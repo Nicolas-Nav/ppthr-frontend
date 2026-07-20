@@ -1,60 +1,95 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { DIMENSIONES } from "@/lib/suite";
 
-// Panel izquierdo: las 8 dimensiones como tarjetas numeradas. Al pinchar una se
-// navega a su página, que muestra sus módulos. Todas en vista previa (MVP).
+// Panel izquierdo tipo acordeón (como el menú de la encuesta): cada dimensión
+// es una tarjeta; al pincharla se despliegan sus módulos debajo. En el MVP
+// ningún módulo de estas dimensiones es funcional todavía.
 export function SidebarSuite() {
-  const pathname = usePathname();
+  const [abiertas, setAbiertas] = useState<Set<string>>(
+    () => new Set([DIMENSIONES[0].slug]),
+  );
+
+  const toggle = (slug: string) =>
+    setAbiertas((prev) => {
+      const n = new Set(prev);
+      if (n.has(slug)) n.delete(slug);
+      else n.add(slug);
+      return n;
+    });
 
   return (
-    <aside className="w-64 flex-none space-y-1.5 overflow-y-auto px-3 py-6">
+    <aside className="w-72 flex-none space-y-2.5 overflow-y-auto px-4 py-6">
       <Link
         href="/portada"
-        className="mb-2 flex items-center gap-2 px-3 py-1.5 text-[13px] font-medium text-muted transition-colors hover:text-ink"
+        className="mb-1 flex items-center gap-2 px-2 py-1.5 text-[13px] font-medium text-muted transition-colors hover:text-ink"
       >
         ← Volver a la portada
       </Link>
 
-      <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
-        Módulos de RR.HH.
-      </p>
-
       {DIMENSIONES.map((d) => {
-        const activa = pathname === `/dimension/${d.slug}`;
+        const abierta = abiertas.has(d.slug);
         return (
-          <Link
+          <div
             key={d.slug}
-            href={`/dimension/${d.slug}`}
-            className={`group flex items-center gap-3 rounded-xl border px-3 py-2.5 transition-all ${
-              activa
-                ? "border-emerald-500 bg-navy-800"
-                : "border-transparent bg-navy-900 hover:border-white/10 hover:bg-navy-800"
+            className={`overflow-hidden rounded-2xl border bg-white transition-colors ${
+              abierta ? "border-emerald-400 shadow-sm" : "border-line"
             }`}
           >
-            <span
-              className={`flex h-7 w-7 flex-none items-center justify-center rounded-full text-[12px] font-bold transition-colors ${
-                activa
-                  ? "bg-emerald-500 text-navy-900"
-                  : "bg-white/10 text-ondark group-hover:bg-emerald-500 group-hover:text-navy-900"
-              }`}
+            <button
+              type="button"
+              onClick={() => toggle(d.slug)}
+              className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-paper-2/50"
             >
-              {d.numero}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[13px] font-semibold leading-tight text-ondark">
-                {d.nombre}
+              <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-emerald-600 text-[13px] font-bold text-white">
+                {d.numero}
               </span>
-              <span className="mt-0.5 block text-[11px] text-ondark-soft">
-                {d.nModulos} módulo{d.nModulos === 1 ? "" : "s"}
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13.5px] font-semibold leading-tight text-ink">
+                  {d.nombre}
+                </span>
+                <span className="mt-0.5 block text-[11px] text-muted">
+                  {d.modulos.length} módulo{d.modulos.length === 1 ? "" : "s"}
+                </span>
               </span>
-            </span>
-            <span className="flex-none text-[13px] text-ondark-soft/40 transition-colors group-hover:text-ondark-soft">
-              ›
-            </span>
-          </Link>
+              <span
+                className={`flex-none text-[10px] text-muted transition-transform ${abierta ? "rotate-180" : ""}`}
+              >
+                ▲
+              </span>
+            </button>
+
+            {abierta && (
+              <div className="space-y-0.5 border-t border-line px-2 py-2">
+                {d.modulos.map((m) => (
+                  <div
+                    key={m.nombre}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2"
+                  >
+                    {m.disponible ? (
+                      <span className="h-2 w-2 flex-none rounded-full bg-emerald-500" />
+                    ) : (
+                      <span className="h-2 w-2 flex-none rounded-full border border-muted/40" />
+                    )}
+                    <span
+                      className={`min-w-0 flex-1 text-[13px] leading-tight ${
+                        m.disponible ? "text-ink" : "text-copy"
+                      }`}
+                    >
+                      {m.nombre}
+                    </span>
+                    {!m.disponible && (
+                      <span className="flex-none rounded bg-paper-2 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted">
+                        Próximamente
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         );
       })}
     </aside>

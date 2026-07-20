@@ -33,7 +33,7 @@ export default function PortadaPage() {
               </span>
             </div>
             <p className="mt-2 flex items-center justify-between text-[12.5px] text-muted">
-              <span>{d.nModulos} módulo{d.nModulos === 1 ? "" : "s"}</span>
+              <span>{d.modulos.length} módulo{d.modulos.length === 1 ? "" : "s"}</span>
               <span className="rounded bg-paper-2 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted">
                 Vista previa
               </span>
