@@ -17,20 +17,23 @@ export function AuthGuard({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  // La sesión vive en localStorage (cliente): se evalúa una vez en el
-  // inicializador, con guarda de SSR. El efecto solo hace el redirect (efecto),
-  // no toca estado — así no hay setState dentro del efecto.
-  const [autorizado] = useState(() => {
-    if (typeof window === "undefined") return false;
-    const sesion = sesionActiva();
-    return !!sesion && sesion.rol === rol;
-  });
+  // La sesión vive en localStorage (solo cliente). Para no romper la hidratación
+  // (el server no ve localStorage), el server y el PRIMER render de cliente
+  // muestran lo mismo ("Verificando"); recién tras montar leemos la sesión.
+  const [montado, setMontado] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMontado(true);
+  }, []);
+
+  const sesion = montado ? sesionActiva() : null;
+  const autorizado = !!sesion && sesion.rol === rol;
 
   useEffect(() => {
-    if (!autorizado) router.replace("/login");
-  }, [autorizado, router]);
+    if (montado && !autorizado) router.replace("/login");
+  }, [montado, autorizado, router]);
 
-  if (!autorizado) {
+  if (!montado || !autorizado) {
     return (
       <div className="flex min-h-screen flex-1 items-center justify-center bg-paper">
         <p className="text-sm text-muted">Verificando sesión…</p>
