@@ -663,6 +663,30 @@ function comparterPalabra(a: string, b: string) {
   const A = new Set(tokens(a));
   return tokens(b).some((w) => A.has(w));
 }
+// Palabras clave por sector (del HTML), para marcar/ordenar "para tu rubro".
+const SECTORS_KW: Record<string, string[]> = {
+  "Comercio / Retail": ["retail", "comercio", "consumo"],
+  "Alimentos / Gastronomía": ["alimentos", "gastronomía", "consumo"],
+  "Producción / Manufactura": ["producción", "industrial"],
+  Construcción: ["construcción"],
+  "Logística / Transporte": ["logística", "transporte"],
+  "Servicios profesionales": ["servicios profesionales", "servicios", "técnicos"],
+  "Tecnología / Software": ["tecnología", "ingeniería"],
+  Salud: ["salud"],
+  Educación: ["educación"],
+  Consultoría: ["consultoría", "b2b"],
+  Otro: [],
+};
+function ejemploParaRubro(sector: string, rubro: string): boolean {
+  if (!sector || !rubro) return false;
+  const t = norm(rubro);
+  const kws = SECTORS_KW[sector] ?? [];
+  if (kws.some((k) => t.includes(norm(k)))) return true;
+  // Fallback si el sector viene con otro texto (ej. del formulario del cliente).
+  return norm(sector)
+    .split(/[^a-z0-9]+/)
+    .some((w) => w.length >= 4 && t.includes(w));
+}
 const TOPICS: Record<string, string[]> = {
   ventas: ["venta", "vender", "participacion", "ticket", "recompra", "canal"],
   margen: ["margen", "costo", "rentab", "merma", "flujo de caja", "cobranza", "precio"],
@@ -1294,6 +1318,7 @@ function CapaCampos({
             sub="en una frase"
             guia={GUIAS["foda.desafio"]}
             ejemplos={EJEMPLOS["foda.desafio"]}
+            sector={marco.empresa.sector}
             valor={marco.foda.desafio}
             onChange={(v) => setFoda({ desafio: v })}
           />
@@ -1309,6 +1334,7 @@ function CapaCampos({
             formula={FORMULAS["id.proposito"]}
             ejemplos={EJEMPLOS["id.proposito"]}
             palabras={PALABRAS.proposito}
+            sector={marco.empresa.sector}
             valor={marco.proposito}
             onChange={(v) => set({ proposito: v })}
           />
@@ -1319,6 +1345,7 @@ function CapaCampos({
             formula={FORMULAS["id.mision"]}
             ejemplos={EJEMPLOS["id.mision"]}
             palabras={PALABRAS.mision}
+            sector={marco.empresa.sector}
             validacion={validarCampo("mision", marco)}
             valor={marco.mision}
             onChange={(v) => set({ mision: v })}
@@ -1330,6 +1357,7 @@ function CapaCampos({
             formula={FORMULAS["id.vision"]}
             ejemplos={EJEMPLOS["id.vision"]}
             palabras={PALABRAS.vision}
+            sector={marco.empresa.sector}
             validacion={validarCampo("vision", marco)}
             valor={marco.vision}
             onChange={(v) => set({ vision: v })}
@@ -1349,6 +1377,7 @@ function CapaCampos({
           formula={FORMULAS.pv}
           ejemplos={EJEMPLOS.pv}
           palabras={PALABRAS.pv}
+          sector={marco.empresa.sector}
           validacion={validarCampo("pv", marco)}
           valor={marco.propuestaValor}
           onChange={(v) => set({ propuestaValor: v })}
@@ -1584,6 +1613,7 @@ function CampoTexto({
   formula,
   ejemplos,
   palabras,
+  sector,
   valor,
   validacion,
   onChange,
@@ -1592,8 +1622,9 @@ function CampoTexto({
   sub?: string;
   guia?: string;
   formula?: string;
-  ejemplos?: string[];
+  ejemplos?: [string, string][];
   palabras?: [string, string[]][];
+  sector?: string;
   valor: string;
   validacion?: string | null;
   onChange: (v: string) => void;
@@ -1607,9 +1638,13 @@ function CampoTexto({
     (palabras && palabras.length > 0)
   );
   const q = busca.trim().toLowerCase();
-  const ejemplosFiltrados = (ejemplos ?? []).filter(
-    (e) => !q || e.toLowerCase().includes(q),
-  );
+  const ejemplosFiltrados = (ejemplos ?? [])
+    .filter(([texto]) => !q || texto.toLowerCase().includes(q))
+    .sort(
+      (a, b) =>
+        (ejemploParaRubro(sector ?? "", b[1]) ? 1 : 0) -
+        (ejemploParaRubro(sector ?? "", a[1]) ? 1 : 0),
+    );
   const agregarPalabra = (w: string) =>
     onChange(valor.trim() ? `${valor.trim()} ${w}` : w);
   return (
@@ -1695,15 +1730,25 @@ function CampoTexto({
                     className="mt-2 w-full rounded-lg border border-line bg-white px-3 py-2 text-[13px] text-ink outline-none focus:border-emerald-500"
                   />
                   <div className="mt-2 flex flex-col gap-2">
-                    {ejemplosFiltrados.map((e) => (
-                      <button
-                        key={e}
-                        onClick={() => onChange(e)}
-                        className="rounded-xl border border-line bg-white px-3.5 py-2 text-left text-[13px] leading-relaxed text-copy transition-colors hover:border-emerald-300 hover:bg-emerald-50"
-                      >
-                        {e}
-                      </button>
-                    ))}
+                    {ejemplosFiltrados.map(([texto, rubro]) => {
+                      const match = !!sector && ejemploParaRubro(sector, rubro);
+                      return (
+                        <button
+                          key={texto}
+                          onClick={() => onChange(texto)}
+                          className={`rounded-xl border bg-white px-3.5 py-2 text-left text-[13px] leading-relaxed text-copy transition-colors hover:bg-emerald-50 ${
+                            match ? "border-emerald-300" : "border-line hover:border-emerald-300"
+                          }`}
+                        >
+                          {match && (
+                            <span className="mb-0.5 block text-[10.5px] font-semibold uppercase tracking-wide text-emerald-700">
+                              Para tu rubro
+                            </span>
+                          )}
+                          {texto}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}

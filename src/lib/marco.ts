@@ -297,43 +297,45 @@ export const OPCIONES: Record<string, string[]> = {
 };
 
 /** Ejemplos (chips) para los campos redactados; al tocar, rellenan el texto. */
-export const EJEMPLOS: Record<string, string[]> = {
+// Cada ejemplo es [texto, rubro]; el rubro se usa para marcar/ordenar "★ para
+// tu rubro" según el sector de la empresa.
+export const EJEMPLOS: Record<string, [string, string][]> = {
   "foda.desafio": [
-    "Crecer sin perder la cercanía con el cliente que nos hizo conocidos.",
-    "Ordenar y profesionalizar la gestión para poder escalar.",
-    "Dejar de depender de pocas personas clave.",
-    "Diferenciarnos por servicio para no competir solo por precio.",
-    "Digitalizar la operación y empezar a medir lo que hacemos.",
-    "Atraer y retener buen talento en un mercado competitivo.",
-    "Hacer que el negocio funcione sin depender del dueño.",
-    "Recuperar margen frente al alza de costos.",
+    ["Crecer sin perder la cercanía con el cliente que nos hizo conocidos.", "general"],
+    ["Ordenar y profesionalizar la gestión para poder escalar.", "general"],
+    ["Dejar de depender de pocas personas clave.", "general"],
+    ["Diferenciarnos por servicio para no competir solo por precio.", "servicios"],
+    ["Digitalizar la operación y empezar a medir lo que hacemos.", "tecnología"],
+    ["Atraer y retener buen talento en un mercado competitivo.", "general"],
+    ["Hacer que el negocio funcione sin depender del dueño.", "general"],
+    ["Recuperar margen frente al alza de costos.", "general"],
   ],
   "id.proposito": [
-    "Ayudar a que las pymes de nuestra zona crezcan de forma ordenada y sostenible.",
-    "Hacer que cada cliente resuelva su necesidad sin complicaciones.",
-    "Mejorar la vida cotidiana de las familias de nuestra comuna.",
-    "Impulsar a que las personas desarrollen su máximo potencial.",
+    ["Ayudar a que las pymes de nuestra zona crezcan de forma ordenada y sostenible.", "consultoría"],
+    ["Hacer que cada cliente resuelva su necesidad sin complicaciones.", "servicios"],
+    ["Mejorar la vida cotidiana de las familias de nuestra comuna.", "general"],
+    ["Impulsar a que las personas desarrollen su máximo potencial.", "educación"],
   ],
   "id.mision": [
-    "Fabricamos muebles a medida para hogares y oficinas, combinando diseño propio con la entrega más rápida del mercado.",
-    "Brindamos servicios contables y tributarios a pymes, con un trato cercano y respuestas claras en lenguaje simple.",
-    "Entregamos soluciones logísticas confiables a empresas de la región, cumpliendo siempre los plazos comprometidos.",
-    "Diseñamos y desarrollamos software a la medida de cada cliente, simplificando su día a día.",
-    "Asesoramos a empresas para que crezcan de forma ordenada y rentable.",
+    ["Fabricamos muebles a medida para hogares y oficinas, combinando diseño propio con la entrega más rápida del mercado.", "producción"],
+    ["Brindamos servicios contables y tributarios a pymes, con un trato cercano y respuestas claras en lenguaje simple.", "servicios profesionales"],
+    ["Entregamos soluciones logísticas confiables a empresas de la región, cumpliendo siempre los plazos comprometidos.", "logística"],
+    ["Diseñamos y desarrollamos software a la medida de cada cliente, simplificando su día a día.", "tecnología"],
+    ["Asesoramos a empresas para que crezcan de forma ordenada y rentable.", "consultoría"],
   ],
   "id.vision": [
-    "Hacia 2030, ser la pyme de muebles a medida preferida de la Región Metropolitana, reconocida por su diseño y cumplimiento.",
-    "Convertirnos en el estudio contable de referencia para pymes de la zona centro hacia 2028.",
-    "Liderar la venta de alimentos saludables en nuestra comuna, con 3 locales operando hacia 2030.",
-    "Duplicar nuestras ventas y ser el mejor lugar para trabajar del rubro hacia 2030.",
+    ["Hacia 2030, ser la pyme de muebles a medida preferida de la Región Metropolitana, reconocida por su diseño y cumplimiento.", "producción"],
+    ["Convertirnos en el estudio contable de referencia para pymes de la zona centro hacia 2028.", "servicios"],
+    ["Liderar la venta de alimentos saludables en nuestra comuna, con 3 locales operando hacia 2030.", "retail alimentos"],
+    ["Duplicar nuestras ventas y ser el mejor lugar para trabajar del rubro hacia 2030.", "general"],
   ],
   pv: [
-    "Calidad de empresa grande con el trato cercano y la flexibilidad de una pyme.",
-    "Entregamos en la mitad del tiempo que la competencia, sin subir el precio.",
-    "Atención personal: siempre hablas con la misma persona, que conoce tu caso.",
-    "Productos hechos a tu medida, no soluciones estándar.",
-    "Te acompañamos como un socio, no como un proveedor más.",
-    "Garantía real: si algo falla, lo resolvemos sin costo.",
+    ["Calidad de empresa grande con el trato cercano y la flexibilidad de una pyme.", "general"],
+    ["Entregamos en la mitad del tiempo que la competencia, sin subir el precio.", "producción logística"],
+    ["Atención personal: siempre hablas con la misma persona, que conoce tu caso.", "servicios"],
+    ["Productos hechos a tu medida, no soluciones estándar.", "producción"],
+    ["Te acompañamos como un socio, no como un proveedor más.", "consultoría servicios"],
+    ["Garantía real: si algo falla, lo resolvemos sin costo.", "general"],
   ],
 };
 
