@@ -1296,6 +1296,7 @@ function SelectorChips({
   onChange: (v: string[]) => void;
 }) {
   const [libre, setLibre] = useState("");
+  const [ayuda, setAyuda] = useState(false);
   const toggle = (o: string) =>
     onChange(
       seleccion.includes(o)
@@ -1308,6 +1309,8 @@ function SelectorChips({
     if (t && !seleccion.includes(t)) onChange([...seleccion, t]);
     setLibre("");
   };
+  const disponibles = opciones.filter((o) => !seleccion.includes(o));
+  const tieneAyuda = !!guia || disponibles.length > 0;
 
   return (
     <div className="rounded-2xl border border-line bg-paper/40 p-5">
@@ -1315,7 +1318,6 @@ function SelectorChips({
         {label}
         {sub && <span className="ml-2 text-[12px] font-normal text-muted">{sub}</span>}
       </h3>
-      {guia && <p className="mt-1 text-[13px] leading-relaxed text-muted">{guia}</p>}
 
       {seleccion.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-2">
@@ -1337,23 +1339,6 @@ function SelectorChips({
         </div>
       )}
 
-      <p className="mt-5 text-[12px] font-semibold uppercase tracking-wide text-muted">
-        Toca para agregar
-      </p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {opciones
-          .filter((o) => !seleccion.includes(o))
-          .map((o) => (
-            <button
-              key={o}
-              onClick={() => toggle(o)}
-              className="rounded-full border border-line bg-white px-3 py-1 text-[13px] text-copy transition-colors hover:border-emerald-300 hover:bg-emerald-50"
-            >
-              {o}
-            </button>
-          ))}
-      </div>
-
       <div className="mt-4 flex gap-2">
         <input
           value={libre}
@@ -1374,6 +1359,47 @@ function SelectorChips({
           Agregar
         </button>
       </div>
+
+      {tieneAyuda && (
+        <>
+          <button
+            onClick={() => setAyuda((v) => !v)}
+            className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-[13px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-50"
+          >
+            Ayúdame a construirla
+            <span
+              className={`text-[10px] transition-transform ${ayuda ? "rotate-180" : ""}`}
+            >
+              ▾
+            </span>
+          </button>
+          {ayuda && (
+            <div className="mt-3 space-y-3 rounded-xl border border-line bg-white p-3.5">
+              {guia && (
+                <p className="text-[13px] leading-relaxed text-muted">{guia}</p>
+              )}
+              {disponibles.length > 0 && (
+                <div>
+                  <p className="text-[12px] font-semibold uppercase tracking-wide text-muted">
+                    Toca para agregar
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {disponibles.map((o) => (
+                      <button
+                        key={o}
+                        onClick={() => toggle(o)}
+                        className="rounded-full border border-line bg-white px-3 py-1 text-[13px] text-copy transition-colors hover:border-emerald-300 hover:bg-emerald-50"
+                      >
+                        {o}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
@@ -1575,6 +1601,7 @@ function Puente({
     });
   const setEvp = (evp: string) =>
     setMarco((m) => (m ? { ...m, puenteRrhh: { ...m.puenteRrhh, evp } } : m));
+  const [ayudaEvp, setAyudaEvp] = useState(false);
 
   if (marco.objetivos.length === 0)
     return (
@@ -1669,19 +1696,37 @@ function Puente({
           placeholder="Ej: sueldo justo, desarrollo de carrera, buen ambiente…"
           className="mt-3 w-full resize-y rounded-xl border border-line bg-white px-4 py-2.5 text-[14px] text-ink outline-none focus:border-emerald-500"
         />
-        <div className="mt-3 flex flex-wrap gap-2">
-          {OPCIONES["rrhh.evp"].map((o) => (
-            <button
-              key={o}
-              onClick={() =>
-                setEvp(puente.evp ? `${puente.evp}, ${o.toLowerCase()}` : o)
-              }
-              className="rounded-full border border-line bg-white px-3 py-1 text-[13px] text-copy transition-colors hover:border-emerald-300 hover:bg-emerald-50"
-            >
-              {o}
-            </button>
-          ))}
-        </div>
+        <button
+          onClick={() => setAyudaEvp((v) => !v)}
+          className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-[13px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-50"
+        >
+          Ayúdame a construirla
+          <span
+            className={`text-[10px] transition-transform ${ayudaEvp ? "rotate-180" : ""}`}
+          >
+            ▾
+          </span>
+        </button>
+        {ayudaEvp && (
+          <div className="mt-3 rounded-xl border border-line bg-white p-3.5">
+            <p className="text-[12px] font-semibold uppercase tracking-wide text-muted">
+              Toca para agregar
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {OPCIONES["rrhh.evp"].map((o) => (
+                <button
+                  key={o}
+                  onClick={() =>
+                    setEvp(puente.evp ? `${puente.evp}, ${o.toLowerCase()}` : o)
+                  }
+                  className="rounded-full border border-line bg-white px-3 py-1 text-[13px] text-copy transition-colors hover:border-emerald-300 hover:bg-emerald-50"
+                >
+                  {o}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </>
   );
