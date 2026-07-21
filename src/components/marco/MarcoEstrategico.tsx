@@ -574,7 +574,7 @@ export function MarcoEstrategico({
                   <div className="rounded-b-2xl border border-t-0 border-line bg-white px-5 pb-6 pt-2 sm:px-7">
                     {orientado && (
                       <p className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-[12.5px] font-semibold text-emerald-700">
-                        ✨ Ejemplos orientados a{" "}
+                        Ejemplos orientados a{" "}
                         {marco.empresa.nombre || "tu empresa"}
                         {marco.empresa.sector ? ` · ${marco.empresa.sector}` : ""}
                       </p>
@@ -988,7 +988,7 @@ function ResumenMarco({
               {alerts.length ? (
                 alerts.map((a, i) => (
                   <li key={i} className="text-amber-700">
-                    ⚠️ {a}
+                    {a}
                   </li>
                 ))
               ) : (
@@ -1417,7 +1417,7 @@ function CampoTexto({
             onClick={() => setAyuda((v) => !v)}
             className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-[13px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-50"
           >
-            💡 Ayúdame a construirla
+            Ayúdame a construirla
             <span
               className={`text-[10px] transition-transform ${ayuda ? "rotate-180" : ""}`}
             >
@@ -1428,12 +1428,12 @@ function CampoTexto({
             <div className="mt-3 space-y-3 rounded-xl border border-line bg-white p-3.5">
               {formula && (
                 <p className="rounded-lg bg-paper-2/60 px-3 py-2 text-[12.5px] text-copy">
-                  <strong className="text-ink">📐 Fórmula:</strong> {formula}
+                  <strong className="text-ink">Fórmula:</strong> {formula}
                 </p>
               )}
               {guia && (
                 <p className="text-[13px] leading-relaxed text-muted">
-                  <strong className="text-ink">🧠 Ayuda-memoria:</strong> {guia}
+                  <strong className="text-ink">Ayuda-memoria:</strong> {guia}
                 </p>
               )}
               {ejemplos && ejemplos.length > 0 && (
