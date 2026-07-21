@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { api } from "@/lib/api";
 import { sesionActiva } from "@/lib/auth";
@@ -203,6 +203,53 @@ function capaLlena(c: Capa, m: Marco): boolean {
   }
 }
 
+// Visual "cómo se encadena — el mismo ejemplo, capa por capa": solo aparece en
+// las capas objetivos → estrategias → iniciativas → KPIs (como en el HTML).
+const CADENA = [
+  { k: "obj", lbl: "Objetivo", ex: "Subir ventas 20%" },
+  { k: "estr", lbl: "Estrategia", ex: "Abrir canal online" },
+  { k: "inic", lbl: "Iniciativa", ex: "Implementar un CRM" },
+  { k: "kpi", lbl: "Indicador", ex: "Ventas online / mes" },
+];
+
+function Cadena({ capaKey }: { capaKey: string }) {
+  if (!CADENA.some((c) => c.k === capaKey)) return null;
+  return (
+    <div className="mt-4 rounded-xl border border-line bg-paper-2/50 p-3.5">
+      <p className="text-[11.5px] font-semibold uppercase tracking-wide text-muted">
+        Cómo se encadena — el mismo ejemplo, capa por capa
+      </p>
+      <div className="mt-2.5 flex flex-wrap items-stretch gap-1.5">
+        {CADENA.map((c, i) => (
+          <Fragment key={c.k}>
+            <div
+              className={`min-w-[108px] flex-1 rounded-lg border px-2.5 py-2 ${
+                c.k === capaKey
+                  ? "border-emerald-400 bg-emerald-50"
+                  : "border-line bg-white"
+              }`}
+            >
+              <div
+                className={`text-[10px] font-bold uppercase tracking-wide ${
+                  c.k === capaKey ? "text-emerald-700" : "text-muted"
+                }`}
+              >
+                {c.lbl}
+              </div>
+              <div className="mt-0.5 text-[12.5px] leading-tight text-ink">
+                {c.ex}
+              </div>
+            </div>
+            {i < CADENA.length - 1 && (
+              <div className="self-center text-[13px] text-muted">→</div>
+            )}
+          </Fragment>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function MarcoEstrategico({
   embedded = false,
 }: {
@@ -348,6 +395,17 @@ export function MarcoEstrategico({
   const setEmpresa = (patch: Partial<EmpresaDatos>) =>
     setMarco((m) => (m ? { ...m, empresa: { ...m.empresa, ...patch } } : m));
 
+  // Abre una capa y hace scroll suave a ella (para el clic en la capa y para el
+  // botón "Siguiente capa").
+  const abrirCapa = (idx: number) => {
+    setAbierta(idx);
+    requestAnimationFrame(() =>
+      document
+        .getElementById(`capa-${CAPAS[idx].key}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
+  };
+
   return (
     <main className={embedded ? "bg-paper" : "min-h-screen bg-paper"}>
       {/* Topbar (solo en la página suelta; dentro de la Suite ya hay barra superior) */}
@@ -487,18 +545,7 @@ export function MarcoEstrategico({
               <div key={capa.key} className="scroll-mt-20">
                 <button
                   id={`capa-${capa.key}`}
-                  onClick={() => {
-                    const abrir = !activa;
-                    setAbierta(abrir ? i : -1);
-                    // Al abrir una capa, llevarla a la vista (sube o baja según
-                    // dónde esté). requestAnimationFrame: esperar al re-render.
-                    if (abrir)
-                      requestAnimationFrame(() =>
-                        document
-                          .getElementById(`capa-${capa.key}`)
-                          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
-                      );
-                  }}
+                  onClick={() => (activa ? setAbierta(-1) : abrirCapa(i))}
                   className={`relative w-full scroll-mt-24 border px-5 py-4 text-center transition-all ${gc.box} ${gc.borde} ${
                     activa ? "rounded-t-2xl border-2 shadow-sm" : "rounded-2xl hover:shadow-sm"
                   }`}
@@ -532,6 +579,7 @@ export function MarcoEstrategico({
                         {marco.empresa.sector ? ` · ${marco.empresa.sector}` : ""}
                       </p>
                     )}
+                    <Cadena capaKey={capa.key} />
                     <p className="mt-4 text-[14px] leading-relaxed text-copy">
                       {capa.intro}
                     </p>
@@ -553,6 +601,21 @@ export function MarcoEstrategico({
                         {llena ? "Guardado ✓" : "Se guarda solo"}
                       </span>
                       <span className="flex-1" />
+                      {i < CAPAS.length - 1 ? (
+                        <button
+                          onClick={() => abrirCapa(i + 1)}
+                          className="rounded-xl bg-emerald-600 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-700"
+                        >
+                          Siguiente capa ↓
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => setModo("resumen")}
+                          className="rounded-xl bg-navy-900 px-4 py-2 text-[13px] font-semibold text-ondark transition-colors hover:bg-navy-800"
+                        >
+                          Ver mi Marco completo →
+                        </button>
+                      )}
                     </div>
                   </div>
                 )}
@@ -1333,41 +1396,66 @@ function CampoTexto({
   valor: string;
   onChange: (v: string) => void;
 }) {
+  const [ayuda, setAyuda] = useState(false);
+  const tieneAyuda = !!(guia || formula || (ejemplos && ejemplos.length > 0));
   return (
     <div className="rounded-2xl border border-line bg-paper/40 p-5">
       <h3 className="font-display text-[15px] font-bold text-ink">
         {label}
         {sub && <span className="ml-2 text-[12px] font-normal text-muted">{sub}</span>}
       </h3>
-      {guia && <p className="mt-1 text-[13px] leading-relaxed text-muted">{guia}</p>}
-      {formula && (
-        <p className="mt-2 rounded-lg bg-white px-3 py-2 text-[12.5px] text-copy">
-          <strong className="text-ink">Fórmula:</strong> {formula}
-        </p>
-      )}
       <textarea
         value={valor}
         onChange={(e) => onChange(e.target.value)}
         rows={3}
-        placeholder="Escríbelo aquí, o toca un ejemplo para partir."
+        placeholder="Escríbelo aquí, o toca “Ayúdame a construirla” para ver fórmula y ejemplos."
         className="mt-3 w-full resize-y rounded-xl border border-line bg-white px-4 py-2.5 text-[14px] leading-relaxed text-ink outline-none focus:border-emerald-500"
       />
-      {ejemplos && ejemplos.length > 0 && (
+      {tieneAyuda && (
         <>
-          <p className="mt-4 text-[12px] font-semibold uppercase tracking-wide text-muted">
-            Ejemplos (toca para usar)
-          </p>
-          <div className="mt-2 flex flex-col gap-2">
-            {ejemplos.map((e) => (
-              <button
-                key={e}
-                onClick={() => onChange(e)}
-                className="rounded-xl border border-line bg-white px-3.5 py-2 text-left text-[13px] leading-relaxed text-copy transition-colors hover:border-emerald-300 hover:bg-emerald-50"
-              >
-                {e}
-              </button>
-            ))}
-          </div>
+          <button
+            onClick={() => setAyuda((v) => !v)}
+            className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-[13px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-50"
+          >
+            💡 Ayúdame a construirla
+            <span
+              className={`text-[10px] transition-transform ${ayuda ? "rotate-180" : ""}`}
+            >
+              ▾
+            </span>
+          </button>
+          {ayuda && (
+            <div className="mt-3 space-y-3 rounded-xl border border-line bg-white p-3.5">
+              {formula && (
+                <p className="rounded-lg bg-paper-2/60 px-3 py-2 text-[12.5px] text-copy">
+                  <strong className="text-ink">📐 Fórmula:</strong> {formula}
+                </p>
+              )}
+              {guia && (
+                <p className="text-[13px] leading-relaxed text-muted">
+                  <strong className="text-ink">🧠 Ayuda-memoria:</strong> {guia}
+                </p>
+              )}
+              {ejemplos && ejemplos.length > 0 && (
+                <div>
+                  <p className="text-[12px] font-semibold uppercase tracking-wide text-muted">
+                    Ejemplos (toca para usar)
+                  </p>
+                  <div className="mt-2 flex flex-col gap-2">
+                    {ejemplos.map((e) => (
+                      <button
+                        key={e}
+                        onClick={() => onChange(e)}
+                        className="rounded-xl border border-line bg-white px-3.5 py-2 text-left text-[13px] leading-relaxed text-copy transition-colors hover:border-emerald-300 hover:bg-emerald-50"
+                      >
+                        {e}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </>
       )}
     </div>
