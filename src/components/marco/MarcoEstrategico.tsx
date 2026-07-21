@@ -643,6 +643,136 @@ export function MarcoEstrategico({
   );
 }
 
+// ── Validadores en vivo por campo (paridad con el HTML) ──────────────────────
+const STOP_WORDS = new Set([
+  "para", "pymes", "nuestra", "nuestro", "nuestros", "nuestras", "clientes",
+  "cliente", "empresa", "empresas", "servicio", "servicios", "ofrecemos",
+  "entregamos", "brindamos", "todos", "todas", "mejor", "calidad", "forma",
+  "manera", "personas", "producto", "productos", "negocio", "trabajo",
+]);
+function norm(s: string) {
+  return (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+function tokens(s: string) {
+  return norm(s)
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 5 && !STOP_WORDS.has(w));
+}
+function comparterPalabra(a: string, b: string) {
+  const A = new Set(tokens(a));
+  return tokens(b).some((w) => A.has(w));
+}
+const TOPICS: Record<string, string[]> = {
+  ventas: ["venta", "vender", "participacion", "ticket", "recompra", "canal"],
+  margen: ["margen", "costo", "rentab", "merma", "flujo de caja", "cobranza", "precio"],
+  clientes: ["cliente", "satisfaccion", "nps", "fideliz", "reclamo", "devolucion", "retencion", "experiencia"],
+  personas: ["rotacion", "personal", "talento", "capacit", "equipo", "clima", "liderazgo", "ausentismo"],
+  procesos: ["proceso", "entrega", "digitaliz", "estandariz", "productividad", "inventario", "automatiz"],
+};
+const TOPIC_LABEL: Record<string, string> = {
+  ventas: "ventas",
+  margen: "rentabilidad/costos",
+  clientes: "clientes",
+  personas: "personas",
+  procesos: "procesos",
+};
+const TOPIC_KPI: Record<string, string> = {
+  ventas: "Ventas mensuales ($)",
+  margen: "Margen operacional (%)",
+  clientes: "Satisfacción del cliente (NPS / encuesta)",
+  personas: "Rotación de personal (%)",
+  procesos: "Cumplimiento de entregas a tiempo (%)",
+};
+function topicsOf(text: string): string[] {
+  const t = norm(text);
+  return Object.keys(TOPICS).filter((k) => TOPICS[k].some((w) => t.includes(w)));
+}
+
+// Devuelve un mensaje de advertencia para el campo, o null si está bien/vacío.
+function validarCampo(campo: string, m: Marco): string | null {
+  const act = m.empresa.actividad;
+  const conNegocio = (v: string) =>
+    !act || comparterPalabra(v, act) || comparterPalabra(v, m.empresa.sector);
+  if (campo === "mision") {
+    const v = m.mision;
+    if (!v.trim()) return null;
+    if (!/(cliente|para |familia|empresa|persona|pyme|hogar|comunidad|usuario|barrio|paciente|alumno)/.test(norm(v)))
+      return "¿Para quién? Tu misión debería decir a quién sirves (clientes, familias, empresas…).";
+    if (v.trim().split(/\s+/).length < 6)
+      return "Muy corta. Suma qué haces, para quién y qué te distingue.";
+    if (!conNegocio(v))
+      return "Ojo: tu misión no menciona nada de lo que hace la empresa. ¿Coincide con tu negocio?";
+    return null;
+  }
+  if (campo === "vision") {
+    const v = m.vision;
+    if (!v.trim()) return null;
+    if (!/(20\d\d|a[ñn]os?|d[eé]cada|plazo)/i.test(v))
+      return 'Falta el horizonte: agrega un año o plazo (ej. "hacia 2030").';
+    return null;
+  }
+  if (campo === "pv") {
+    const v = m.propuestaValor;
+    if (!v.trim()) return null;
+    if (v.trim().split(/\s+/).length < 4)
+      return "Muy corta. Di el beneficio que das + en qué eres distinto.";
+    if (!conNegocio(v))
+      return "Tu propuesta no se conecta con lo que hace la empresa. ¿Coincide?";
+    return null;
+  }
+  if (campo === "obj") {
+    if (!m.objetivos.length) return null;
+    const tmpl = m.objetivos.filter((l) => /__/.test(l));
+    if (tmpl.length)
+      return `Completa los números (__) en ${tmpl.length} objetivo(s): un objetivo necesita cifra y plazo.`;
+    if (m.objetivos.some((l) => !/\d/.test(l)))
+      return 'Algún objetivo no tiene número ni plazo. Ej: "subir ventas 20% en 12 meses".';
+    return null;
+  }
+  if (campo === "kpi") {
+    if (!m.objetivos.length) return null;
+    const ot = new Set<string>();
+    m.objetivos.forEach((o) => topicsOf(o).forEach((t) => ot.add(t)));
+    const kt = new Set<string>();
+    m.kpis.forEach((k) => topicsOf(k).forEach((t) => kt.add(t)));
+    const falta = [...ot].filter((t) => !kt.has(t));
+    if (falta.length)
+      return `Tienes un objetivo de ${TOPIC_LABEL[falta[0]]} pero ningún indicador que lo mida. Te sugerimos: "${TOPIC_KPI[falta[0]]}".`;
+    return null;
+  }
+  if (campo === "estr") {
+    if (!m.estrategias.length) return null;
+    if (!m.objetivos.length)
+      return "Marcaste estrategias, pero aún no defines objetivos. La estrategia es el camino hacia un objetivo — define primero a dónde vas.";
+    return null;
+  }
+  return null;
+}
+
+// Chips de palabras para armar la frase (modo "construir").
+const PALABRAS: Record<string, [string, string[]][]> = {
+  proposito: [
+    ["Para empezar", ["Existimos para", "Ayudar a", "Hacer que", "Que cada", "Mejorar la vida de", "Cuidar a", "Impulsar a", "Facilitar", "Acompañar a", "Conectar a"]],
+  ],
+  mision: [
+    ["Verbos (en presente)", ["Ofrecemos", "Entregamos", "Brindamos", "Fabricamos", "Producimos", "Comercializamos", "Diseñamos", "Vendemos", "Distribuimos", "Elaboramos", "Reparamos", "Creamos", "Acompañamos a", "Resolvemos", "Asesoramos a"]],
+    ["¿Para quién?", ["a las familias de nuestra comuna", "a las pymes de la región", "a empresas de todos los tamaños", "a nuestros clientes", "a hogares y oficinas", "a la industria local", "al comercio y al retail", "a personas y organizaciones"]],
+    ["¿Qué nos diferencia?", ["con un trato cercano y humano", "cumpliendo siempre los plazos", "con la mejor calidad del rubro", "a un precio justo", "con rapidez y flexibilidad", "con soluciones a la medida", "en un lenguaje simple y claro", "con la entrega más rápida del mercado"]],
+  ],
+  vision: [
+    ["Verbo (a futuro)", ["Ser el referente en", "Liderar", "Convertirnos en", "Posicionarnos como", "Consolidarnos como", "Ser reconocidos como", "Duplicar", "Expandirnos a"]],
+    ["Ámbito (dónde)", ["en nuestra comuna", "en la Región Metropolitana", "en la zona centro", "en la zona sur", "a nivel nacional", "en nuestro rubro", "en el sur de Santiago"]],
+    ["Logro concreto", ["con 3 locales operando", "duplicando nuestras ventas", "siendo el mejor lugar para trabajar del rubro", "con la mejor reputación del sector", "con presencia en todo Chile"]],
+    ["Horizonte (cuándo)", ["hacia 2028", "hacia 2030", "en los próximos 5 años", "antes de 2032"]],
+  ],
+  pv: [
+    ["Para empezar", ["Entregamos", "Somos la opción que", "A diferencia de la competencia", "Lo que nos hace únicos es", "Elegirnos significa", "Nadie más te da"]],
+    ["El beneficio que das", ["ahorras tiempo", "ahorras dinero", "te evitas problemas", "tienes todo en un solo lugar", "recibes atención personal", "tienes la mejor calidad", "tienes tranquilidad"]],
+    ["Diferenciadores", ["más rápido", "más cercano", "más confiable", "a tu medida", "sin sorpresas", "a un precio justo", "sin letra chica", "con garantía"]],
+  ],
+};
+
 // ── Vista de resumen (declaración del Marco) ─────────────────────────────────
 function alertasCoherencia(m: Marco): string[] {
   const out: string[] = [];
@@ -1178,6 +1308,7 @@ function CapaCampos({
             guia={GUIAS["id.proposito"]}
             formula={FORMULAS["id.proposito"]}
             ejemplos={EJEMPLOS["id.proposito"]}
+            palabras={PALABRAS.proposito}
             valor={marco.proposito}
             onChange={(v) => set({ proposito: v })}
           />
@@ -1187,6 +1318,8 @@ function CapaCampos({
             guia={GUIAS["id.mision"]}
             formula={FORMULAS["id.mision"]}
             ejemplos={EJEMPLOS["id.mision"]}
+            palabras={PALABRAS.mision}
+            validacion={validarCampo("mision", marco)}
             valor={marco.mision}
             onChange={(v) => set({ mision: v })}
           />
@@ -1196,6 +1329,8 @@ function CapaCampos({
             guia={GUIAS["id.vision"]}
             formula={FORMULAS["id.vision"]}
             ejemplos={EJEMPLOS["id.vision"]}
+            palabras={PALABRAS.vision}
+            validacion={validarCampo("vision", marco)}
             valor={marco.vision}
             onChange={(v) => set({ vision: v })}
           />
@@ -1213,6 +1348,8 @@ function CapaCampos({
           guia={GUIAS.pv}
           formula={FORMULAS.pv}
           ejemplos={EJEMPLOS.pv}
+          palabras={PALABRAS.pv}
+          validacion={validarCampo("pv", marco)}
           valor={marco.propuestaValor}
           onChange={(v) => set({ propuestaValor: v })}
         />
@@ -1225,6 +1362,7 @@ function CapaCampos({
           guia={GUIAS.obj}
           opciones={OPCIONES.obj}
           seleccion={marco.objetivos}
+          validacion={validarCampo("obj", marco)}
           onChange={(v) => set({ objetivos: v })}
         />
       );
@@ -1236,6 +1374,7 @@ function CapaCampos({
           guia={GUIAS.estr}
           opciones={OPCIONES.estr}
           seleccion={marco.estrategias}
+          validacion={validarCampo("estr", marco)}
           onChange={(v) => set({ estrategias: v })}
         />
       );
@@ -1258,6 +1397,7 @@ function CapaCampos({
           guia={GUIAS.kpi}
           opciones={OPCIONES.kpi}
           seleccion={marco.kpis}
+          validacion={validarCampo("kpi", marco)}
           onChange={(v) => set({ kpis: v })}
         />
       );
@@ -1286,6 +1426,7 @@ function SelectorChips({
   guia,
   opciones,
   seleccion,
+  validacion,
   onChange,
 }: {
   label: string;
@@ -1293,10 +1434,12 @@ function SelectorChips({
   guia?: string;
   opciones: string[];
   seleccion: string[];
+  validacion?: string | null;
   onChange: (v: string[]) => void;
 }) {
   const [libre, setLibre] = useState("");
   const [ayuda, setAyuda] = useState(false);
+  const [busca, setBusca] = useState("");
   const toggle = (o: string) =>
     onChange(
       seleccion.includes(o)
@@ -1310,6 +1453,9 @@ function SelectorChips({
     setLibre("");
   };
   const disponibles = opciones.filter((o) => !seleccion.includes(o));
+  const disponiblesFiltrados = disponibles.filter(
+    (o) => !busca.trim() || o.toLowerCase().includes(busca.trim().toLowerCase()),
+  );
   const tieneAyuda = !!guia || disponibles.length > 0;
 
   return (
@@ -1360,6 +1506,16 @@ function SelectorChips({
         </button>
       </div>
 
+      {validacion ? (
+        <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] leading-relaxed text-amber-800">
+          {validacion}
+        </p>
+      ) : seleccion.length > 0 ? (
+        <p className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12.5px] text-emerald-700">
+          Se ve bien.
+        </p>
+      ) : null}
+
       {tieneAyuda && (
         <>
           <button
@@ -1380,11 +1536,27 @@ function SelectorChips({
               )}
               {disponibles.length > 0 && (
                 <div>
-                  <p className="text-[12px] font-semibold uppercase tracking-wide text-muted">
-                    Toca para agregar
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[12px] font-semibold uppercase tracking-wide text-muted">
+                      Toca para agregar
+                    </p>
+                    {seleccion.length > 0 && (
+                      <button
+                        onClick={() => onChange([])}
+                        className="text-[12px] text-muted transition-colors hover:text-ink"
+                      >
+                        Limpiar
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    value={busca}
+                    onChange={(e) => setBusca(e.target.value)}
+                    placeholder="Buscar en las sugerencias…"
+                    className="mt-2 w-full rounded-lg border border-line bg-white px-3 py-2 text-[13px] text-ink outline-none focus:border-emerald-500"
+                  />
                   <div className="mt-2 flex flex-wrap gap-2">
-                    {disponibles.map((o) => (
+                    {disponiblesFiltrados.map((o) => (
                       <button
                         key={o}
                         onClick={() => toggle(o)}
@@ -1411,7 +1583,9 @@ function CampoTexto({
   guia,
   formula,
   ejemplos,
+  palabras,
   valor,
+  validacion,
   onChange,
 }: {
   label: string;
@@ -1419,11 +1593,25 @@ function CampoTexto({
   guia?: string;
   formula?: string;
   ejemplos?: string[];
+  palabras?: [string, string[]][];
   valor: string;
+  validacion?: string | null;
   onChange: (v: string) => void;
 }) {
   const [ayuda, setAyuda] = useState(false);
-  const tieneAyuda = !!(guia || formula || (ejemplos && ejemplos.length > 0));
+  const [busca, setBusca] = useState("");
+  const tieneAyuda = !!(
+    guia ||
+    formula ||
+    (ejemplos && ejemplos.length > 0) ||
+    (palabras && palabras.length > 0)
+  );
+  const q = busca.trim().toLowerCase();
+  const ejemplosFiltrados = (ejemplos ?? []).filter(
+    (e) => !q || e.toLowerCase().includes(q),
+  );
+  const agregarPalabra = (w: string) =>
+    onChange(valor.trim() ? `${valor.trim()} ${w}` : w);
   return (
     <div className="rounded-2xl border border-line bg-paper/40 p-5">
       <h3 className="font-display text-[15px] font-bold text-ink">
@@ -1437,6 +1625,15 @@ function CampoTexto({
         placeholder="Escríbelo aquí, o toca “Ayúdame a construirla” para ver fórmula y ejemplos."
         className="mt-3 w-full resize-y rounded-xl border border-line bg-white px-4 py-2.5 text-[14px] leading-relaxed text-ink outline-none focus:border-emerald-500"
       />
+      {validacion ? (
+        <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] leading-relaxed text-amber-800">
+          {validacion}
+        </p>
+      ) : valor.trim() ? (
+        <p className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12.5px] text-emerald-700">
+          Se ve bien.
+        </p>
+      ) : null}
       {tieneAyuda && (
         <>
           <button
@@ -1462,13 +1659,43 @@ function CampoTexto({
                   <strong className="text-ink">Ayuda-memoria:</strong> {guia}
                 </p>
               )}
+              {palabras?.map(([titulo, ws]) => (
+                <div key={titulo}>
+                  <p className="text-[12px] font-semibold text-muted">{titulo}</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {ws.map((w) => (
+                      <button
+                        key={w}
+                        onClick={() => agregarPalabra(w)}
+                        className="rounded-full border border-line bg-white px-2.5 py-1 text-[12.5px] text-copy transition-colors hover:border-emerald-300 hover:bg-emerald-50"
+                      >
+                        {w}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
               {ejemplos && ejemplos.length > 0 && (
                 <div>
-                  <p className="text-[12px] font-semibold uppercase tracking-wide text-muted">
-                    Ejemplos (toca para usar)
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[12px] font-semibold uppercase tracking-wide text-muted">
+                      Ejemplos (toca para usar)
+                    </p>
+                    <button
+                      onClick={() => onChange("")}
+                      className="text-[12px] text-muted transition-colors hover:text-ink"
+                    >
+                      Limpiar campo
+                    </button>
+                  </div>
+                  <input
+                    value={busca}
+                    onChange={(e) => setBusca(e.target.value)}
+                    placeholder="Buscar en los ejemplos…"
+                    className="mt-2 w-full rounded-lg border border-line bg-white px-3 py-2 text-[13px] text-ink outline-none focus:border-emerald-500"
+                  />
                   <div className="mt-2 flex flex-col gap-2">
-                    {ejemplos.map((e) => (
+                    {ejemplosFiltrados.map((e) => (
                       <button
                         key={e}
                         onClick={() => onChange(e)}
