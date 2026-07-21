@@ -250,6 +250,13 @@ function Cadena({ capaKey }: { capaKey: string }) {
   );
 }
 
+// Campos de contenido del Marco (para tomar solo estos del ClienteSuite y no
+// arrastrar id/clienteSuiteId/ultimaEdicion al estado).
+const CAMPOS_MARCO = [
+  "proposito", "mision", "vision", "propuestaValor", "foda", "valores",
+  "objetivos", "estrategias", "iniciativas", "kpis", "seguimiento", "puenteRrhh",
+] as const;
+
 export function MarcoEstrategico({
   embedded = false,
 }: {
@@ -271,6 +278,9 @@ export function MarcoEstrategico({
   const [modo, setModo] = useState<"crear" | "resumen">("crear");
   const [guardando, setGuardando] = useState(false);
   const [guardado, setGuardado] = useState(true);
+  const [guardarError, setGuardarError] = useState(false);
+  const [cargaError, setCargaError] = useState(false);
+  const [recarga, setRecarga] = useState(0); // fuerza recargar al reintentar
   const primera = useRef(true);
 
   // Al cambiar de vista (crear ↔ resumen), volver arriba.
@@ -296,13 +306,13 @@ export function MarcoEstrategico({
         }>(`/clientes-suite/${clienteSuiteId}`)
         .then((cs) => {
           if (!vivo) return;
-          const m = (cs.marcoEstrategico ?? {}) as Partial<Marco>;
-          const limpio = Object.fromEntries(
-            Object.entries(m).filter(([, v]) => v != null),
-          ) as Partial<Marco>;
+          const s = (cs.marcoEstrategico ?? {}) as Record<string, unknown>;
+          const limpio: Record<string, unknown> = {};
+          for (const k of CAMPOS_MARCO) if (s[k] != null) limpio[k] = s[k];
+          setCargaError(false);
           setMarco({
             ...VACIO,
-            ...limpio,
+            ...(limpio as Partial<Marco>),
             // Los datos de empresa vienen del ClienteSuite (no se editan aquí).
             empresa: {
               nombre: cs.empresa?.razonSocial ?? "",
@@ -313,7 +323,9 @@ export function MarcoEstrategico({
           });
         })
         .catch(() => {
-          if (vivo) setMarco(VACIO);
+          // No caemos a VACIO: un formulario vacío editable podría sobrescribir
+          // el Marco real al guardar. Mostramos error + reintentar.
+          if (vivo) setCargaError(true);
         });
       return () => {
         vivo = false;
@@ -336,7 +348,7 @@ export function MarcoEstrategico({
     return () => {
       vivo = false;
     };
-  }, [embedded, clienteSuiteId, token]);
+  }, [embedded, clienteSuiteId, token, recarga]);
 
   // Autosave (debounce): embebido → PUT por clienteSuiteId; libre → por token.
   useEffect(() => {
@@ -353,8 +365,11 @@ export function MarcoEstrategico({
         ? api.put(`/marco-estrategico/${clienteSuiteId}`, marco)
         : api.put(`/marco-estrategico/libre/${token}`, marco);
       req
-        .then(() => setGuardado(true))
-        .catch(() => {})
+        .then(() => {
+          setGuardado(true);
+          setGuardarError(false);
+        })
+        .catch(() => setGuardarError(true))
         .finally(() => setGuardando(false));
     }, 1000);
     return () => clearTimeout(t);
@@ -371,6 +386,24 @@ export function MarcoEstrategico({
         <p className="text-sm text-rose-600">
           No pudimos identificar tu empresa. Vuelve a iniciar sesión.
         </p>
+      </div>
+    );
+
+  if (embedded && cargaError && !marco)
+    return (
+      <div className="py-24 text-center">
+        <p className="text-sm text-rose-600">
+          No pudimos cargar tu Marco Estratégico.
+        </p>
+        <button
+          onClick={() => {
+            setCargaError(false);
+            setRecarga((n) => n + 1);
+          }}
+          className="mt-3 rounded-xl bg-navy-900 px-4 py-2 text-[13px] font-semibold text-ondark transition-colors hover:bg-navy-800"
+        >
+          Reintentar
+        </button>
       </div>
     );
 
@@ -413,8 +446,16 @@ export function MarcoEstrategico({
         <header className="sticky top-0 z-30 border-b border-line bg-navy-900 text-ondark">
           <div className="dg-shell flex items-center justify-between py-3.5">
             <Logo variant="light" height={30} />
-            <p className="text-[12px] text-ondark-soft">
-              {guardando ? "Guardando…" : guardado ? "Guardado ✓" : "…"}
+            <p
+              className={`text-[12px] ${guardarError ? "text-rose-300" : "text-ondark-soft"}`}
+            >
+              {guardando
+                ? "Guardando…"
+                : guardarError
+                  ? "No se pudo guardar"
+                  : guardado
+                    ? "Guardado ✓"
+                    : "…"}
             </p>
           </div>
         </header>
@@ -422,8 +463,16 @@ export function MarcoEstrategico({
 
       <div className="dg-shell py-10">
         {embedded && (
-          <p className="mb-1 text-right text-[12px] text-muted">
-            {guardando ? "Guardando…" : guardado ? "Guardado ✓" : ""}
+          <p
+            className={`mb-1 text-right text-[12px] ${guardarError ? "text-rose-600" : "text-muted"}`}
+          >
+            {guardando
+              ? "Guardando…"
+              : guardarError
+                ? "No se pudo guardar — reintenta editando"
+                : guardado
+                  ? "Guardado ✓"
+                  : ""}
           </p>
         )}
         {/* Hero */}
