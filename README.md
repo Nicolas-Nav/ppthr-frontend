@@ -41,7 +41,7 @@ src/
   app/
     (public)/          rutas sin cuenta: / (→ /diagnostico), /diagnostico, /encuesta/[id], /resultados/[id], /privacidad
     (admin)/           panel admin (guard rol ADMIN): /empresas, /informes, /reportes
-    (empresa)/         reservado para rutas con login de empresa (guard rol EMPRESA)
+    (empresa)/         Suite del cliente (guard rol EMPRESA): /portada, /dimension/[slug], /mi-diagnostico, /mis-informes, /marco
     marco-estrategico/ Marco Estratégico — página libre (sin login)
     login/             login (JWT)
     layout.tsx         layout raíz
@@ -50,7 +50,8 @@ src/
     encuesta/       módulos, preguntas y controles del diagnóstico
     resultados/     dashboard de resultados (dona, niveles, brechas, planes)
     marco/          editor del Marco Estratégico (embudo de 9 capas + resumen)
-    admin/          tabla de empresas, panel de informes, encabezados
+    empresa/        Suite del cliente (barra superior, sidebar de dimensiones, riel)
+    admin/          tabla de empresas, panel de informes, reportes, encabezados
     auth/           AuthGuard (guard de rol) + botón de cerrar sesión
     brand/          Logo, RadarDiagnostico, DimensionIcon
     layout/         Sidebar del panel admin
@@ -89,12 +90,14 @@ npm run lint    # lint
 - ✅ **Auth** (`/login`): login JWT, guards de rol por layout (`AuthGuard`), cerrar sesión.
 - ✅ **Admin — Empresas** (`/empresas`): tabla con estado y madurez, paginación, botón a Informes.
 - ✅ **Admin — Informes** (`/informes`): generar / activar / descargar los 3 entregables por diagnóstico.
-- ✅ **Marco Estratégico** (`/marco-estrategico`, **libre/sin login**): creación (embudo de 9 capas) + resumen/declaración con revisión IA y exportar; borrador al backend por token.
-- ⏳ **Admin — Reportes** (`/reportes`): pendiente (depende de endpoints agregados del backend).
-- ⏳ **Admin — detalle de empresa** y acciones (convertir a ClienteSuite, editar, borrar).
+- ✅ **Marco Estratégico** (`/marco-estrategico` libre + `/marco` en la Suite): embudo de 9 capas con paridad HTML (validadores en vivo, chips de palabras, buscador, ejemplos por rubro, encadenamiento, "Ayúdame a construirla"), resumen con revisión IA y export Word/PDF/.txt/.json. **Conectado al ClienteSuite** cuando el cliente entra logueado (prellena la empresa read-only); libre por token si no.
+- ✅ **Suite Cliente** (`/portada`, rol EMPRESA): barra superior + 8 dimensiones (acordeón, en vista previa) + riel con Marco/Diagnóstico/Informes; el login EMPRESA entra acá.
+- ✅ **Admin — Reportes** (`/reportes`): familias A/B/F (cartera, madurez agregada, conversión) anonimizadas.
+- ✅ **Admin — detalle de empresa** (`/empresas/[id]`): ficha, indicadores, diagnósticos, solicitudes + acciones (editar / convertir a ClienteSuite / eliminar).
+- ⏳ **Suite Cliente — Diagnóstico e Informes** del cliente: aún por conectar a sus propios datos (hoy son placeholders).
 
 ## Pendiente conocido
 
-- El borrador libre de Marco Estratégico se guarda por token de navegador (`marco_libre`); falta **conectarlo** al `MarcoEstrategico` real cuando el cliente tenga cuenta.
+- ✅ El Marco embebido en la Suite ya se conecta al `MarcoEstrategico` del `ClienteSuite` (carga/guarda por `clienteSuiteId`, prellena la empresa); la página pública libre sigue por token (`marco_libre`).
 - ✅ Consentimiento Ley 21.719: el backend ya persiste `aceptoPrivacidad`/`versionPolitica`/`fechaConsentimiento` en `Empresa` y exige la aceptación.
 - La sesión es client-side (localStorage); si se quiere guard sin "flash" o SSR, migrar el token a cookie + middleware. La seguridad real ya la hace el backend (verifica la firma del JWT en cada request).
