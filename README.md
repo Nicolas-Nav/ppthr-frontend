@@ -94,7 +94,7 @@ npm run lint    # lint
 - ✅ **Suite Cliente** (`/portada`, rol EMPRESA): barra superior + 8 dimensiones (acordeón, en vista previa) + riel con Marco/Diagnóstico/Informes; el login EMPRESA entra acá.
 - ✅ **Admin — Reportes** (`/reportes`): familias A/B/F (cartera, madurez agregada, conversión) anonimizadas.
 - ✅ **Admin — detalle de empresa** (`/empresas/[id]`): ficha, indicadores, diagnósticos, solicitudes + acciones (editar / convertir a ClienteSuite / eliminar).
-- ⏳ **Suite Cliente — Diagnóstico e Informes** del cliente: aún por conectar a sus propios datos (hoy son placeholders).
+- ✅ **Suite Cliente — Diagnóstico e Informes** conectados a los datos del cliente: `/mi-diagnostico` (`MiDiagnostico`) muestra la madurez/nivel del último diagnóstico completado con link a resultados, ofrece continuar el que está en curso, o **crear uno nuevo** (`POST /encuestas/iniciar`) si no hay; `/mis-informes` (`MisInformes`) lista los informes del cliente con descarga.
 
 ## Pendiente conocido
 
