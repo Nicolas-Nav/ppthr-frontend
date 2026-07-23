@@ -21,6 +21,7 @@ interface InformeItem {
 interface DiagnosticoCli {
   id: number;
   estado: "FORMULARIO" | "INICIADO" | "COMPLETADO";
+  tokenContinuacion: string;
   fecha: string;
 }
 interface ClienteSuiteResp {
@@ -32,9 +33,12 @@ export function MisInformes() {
     typeof window === "undefined" ? null : (sesionActiva()?.clienteSuiteId ?? null),
   );
   const [diagId, setDiagId] = useState<number | null | undefined>(undefined);
+  const [diagToken, setDiagToken] = useState<string | null>(null);
   const [informes, setInformes] = useState<InformeItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<number | null>(null);
+  const [solicitando, setSolicitando] = useState(false);
+  const [solicitado, setSolicitado] = useState(false);
 
   // Paso 1: obtener el diagnóstico completado del cliente.
   useEffect(() => {
@@ -48,6 +52,7 @@ export function MisInformes() {
           .filter((x) => x.estado === "COMPLETADO")
           .sort((a, b) => b.fecha.localeCompare(a.fecha))[0];
         setDiagId(comp ? comp.id : null);
+        setDiagToken(comp ? comp.tokenContinuacion : null);
       })
       .catch(() => {
         if (vivo) setError("No pudimos cargar tus informes.");
@@ -104,6 +109,25 @@ export function MisInformes() {
     }
   };
 
+  // Solicita el Plan de acción (desbloquea Hoja de Ruta + Carta Gantt). Reusa el
+  // endpoint público con el token del diagnóstico del propio cliente.
+  const solicitarPlan = async () => {
+    if (!diagToken) return;
+    setSolicitando(true);
+    setError(null);
+    try {
+      await api.post("/solicitudes/publica", {
+        token: diagToken,
+        tipoServicio: "PLAN_ACCION",
+      });
+      setSolicitado(true);
+    } catch {
+      setError("No pudimos registrar tu solicitud. Intenta de nuevo.");
+    } finally {
+      setSolicitando(false);
+    }
+  };
+
   return (
     <div className="px-4">
       <p className="text-[12.5px] text-muted">
@@ -131,27 +155,28 @@ export function MisInformes() {
       {diagId && !informes && !error && (
         <p className="mt-6 text-sm text-muted">Cargando informes…</p>
       )}
-      {diagId && informes && informes.length === 0 && (
-        <p className="mt-6 text-sm text-muted">
-          Tus informes se están preparando. Te avisaremos por correo cuando estén
-          listos.
-        </p>
-      )}
 
-      {informes && informes.length > 0 && (
+      {diagId && informes && (
         <div className="mt-6 grid gap-4 lg:grid-cols-3">
           {TIPOS.map((t) => {
             const inf = informes.find((i) => i.tipo === t.tipo);
-            if (!inf) return null;
-            const descargable = t.tipo === "EJECUTIVO" || inf.estado === "ACTIVADO";
+            const esPago = t.tipo !== "EJECUTIVO";
+            const descargable = !!inf && (!esPago || inf.estado === "ACTIVADO");
             return (
               <div
                 key={t.tipo}
                 className="flex flex-col rounded-2xl border border-line bg-white p-5"
               >
-                <h3 className="font-display text-[15px] font-bold text-ink">
-                  {t.nombre}
-                </h3>
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="font-display text-[15px] font-bold text-ink">
+                    {t.nombre}
+                  </h3>
+                  {esPago && !descargable && (
+                    <span className="shrink-0 rounded-full bg-paper-2 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
+                      Plan · 1 UF
+                    </span>
+                  )}
+                </div>
                 <p className="mt-1.5 flex-1 text-[12.5px] leading-relaxed text-muted">
                   {t.desc}
                 </p>
@@ -159,16 +184,35 @@ export function MisInformes() {
                   {descargable ? (
                     <button
                       type="button"
-                      onClick={() => descargar(inf, t.ext)}
-                      disabled={ocupado === inf.id}
+                      onClick={() => descargar(inf!, t.ext)}
+                      disabled={ocupado === inf!.id}
                       className="rounded-lg bg-emerald-600 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
                     >
-                      {ocupado === inf.id ? "Descargando…" : "Descargar"}
+                      {ocupado === inf!.id ? "Descargando…" : "Descargar"}
                     </button>
-                  ) : (
+                  ) : t.tipo === "EJECUTIVO" ? (
                     <span className="text-[12.5px] text-muted">
-                      Disponible al contratar el plan.
+                      Se está preparando. Te avisaremos por correo.
                     </span>
+                  ) : solicitado ? (
+                    <span className="text-[12.5px] font-medium text-emerald-700">
+                      Solicitud enviada. Te contactaremos para coordinar.
+                    </span>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={solicitarPlan}
+                        disabled={solicitando || !diagToken}
+                        className="rounded-lg border border-navy-700 px-4 py-2 text-[13px] font-semibold text-navy-800 transition-colors hover:bg-navy-900 hover:text-white disabled:opacity-50"
+                      >
+                        {solicitando ? "Enviando…" : "Solicitar plan"}
+                      </button>
+                      <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
+                        Se desbloquea al contratar el Plan de acción (incluye Hoja
+                        de Ruta y Carta Gantt).
+                      </p>
+                    </>
                   )}
                 </div>
               </div>
