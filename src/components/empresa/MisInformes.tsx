@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { leerToken, sesionActiva } from "@/lib/auth";
+import { sesionActiva } from "@/lib/auth";
+import { descargarArchivo } from "@/lib/descargarArchivo";
 import { useToast } from "@/components/ui/Toast";
 import type { TipoInforme, EstadoInforme } from "@/types";
 
@@ -83,29 +84,13 @@ export function MisInformes() {
 
   const descargar = async (inf: InformeItem, ext: string) => {
     setOcupado(inf.id);
-    setError(null);
     try {
-      const base = process.env.NEXT_PUBLIC_API_URL ?? "/api";
-      const token = leerToken();
-      const res = await fetch(`${base}/informes/${inf.id}/descargar`, {
-        method: "POST",
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          "ngrok-skip-browser-warning": "true",
-        },
-      });
-      if (!res.ok) throw new Error();
-      const blob = await res.blob();
-      const cd = res.headers.get("Content-Disposition") ?? "";
-      const nombre = cd.match(/filename="?([^"]+)"?/)?.[1] ?? `${inf.tipo}.${ext}`;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = nombre;
-      a.click();
-      URL.revokeObjectURL(url);
+      await descargarArchivo(
+        `/informes/${inf.id}/descargar`,
+        `${inf.tipo}.${ext}`,
+      );
     } catch {
-      setError("No se pudo descargar el informe (¿está activado?).");
+      toast.error("No se pudo descargar el informe.");
     } finally {
       setOcupado(null);
     }
