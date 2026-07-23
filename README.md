@@ -86,18 +86,19 @@ npm run lint    # lint
 
 - ✅ **Captación** (`/diagnostico`): formulario de empresa con validación (RUT con dígito verificador, correo, teléfono) → crea empresa e inicia diagnóstico.
 - ✅ **Encuesta** (`/encuesta/[id]`): 9 dimensiones, gates, escala/cumplimiento/factual, guía por tamaño y contador de exposición a multa en vivo.
-- ✅ **Resultados** (`/resultados/[id]`): fiel al HTML — dona + nivel HRBP, barras de niveles, top brechas, madurez por categoría, exposición a multas, fortalezas/brechas y planes.
+- ✅ **Resultados** (`/resultados/[id]`): fiel al HTML — dona + nivel HRBP, barras de niveles, top brechas, madurez por categoría, exposición a multas, fortalezas/brechas y planes (**1 UF / 4 UF**). Los botones "Solicitar plan"/"Acompañamiento" crean la solicitud real (**A1**, `POST /solicitudes/publica`).
 - ✅ **Auth** (`/login`): login JWT, guards de rol por layout (`AuthGuard`), cerrar sesión.
+- ✅ **Activar cuenta** (`/activar/[token]`, público): **A2** — el cliente invitado define su contraseña (`ActivarCuenta`); luego entra a la Suite.
 - ✅ **Admin — Empresas** (`/empresas`): tabla con estado y madurez, paginación, botón a Informes.
 - ✅ **Admin — Informes** (`/informes`): generar / activar / descargar los 3 entregables por diagnóstico.
-- ✅ **Marco Estratégico** (`/marco-estrategico` libre + `/marco` en la Suite): embudo de 9 capas con paridad HTML (validadores en vivo, chips de palabras, buscador, ejemplos por rubro, encadenamiento, "Ayúdame a construirla"), resumen con revisión IA y export Word/PDF/.txt/.json. **Conectado al ClienteSuite** cuando el cliente entra logueado (prellena la empresa read-only); libre por token si no.
-- ✅ **Suite Cliente** (`/portada`, rol EMPRESA): barra superior + 8 dimensiones (acordeón, en vista previa) + riel con Marco/Diagnóstico/Informes; el login EMPRESA entra acá.
+- ✅ **Marco Estratégico** (`/marco` en la Suite, con login): embudo de 9 capas con paridad HTML (validadores, chips, buscador, ejemplos por rubro, encadenamiento, "Ayúdame a construirla"), resumen con revisión IA y export Word/PDF/.txt/.json. Carga/guarda por `clienteSuiteId`. La página pública `/marco-estrategico` **fue retirada**.
+- ✅ **Suite Cliente** (`/portada`, rol EMPRESA): `SuiteTopbar` (nombre real de la empresa) + 8 dimensiones + riel con Marco/Diagnóstico/Informes.
 - ✅ **Admin — Reportes** (`/reportes`): familias A/B/F (cartera, madurez agregada, conversión) anonimizadas.
-- ✅ **Admin — detalle de empresa** (`/empresas/[id]`): ficha, indicadores, diagnósticos, solicitudes + acciones (editar / convertir a ClienteSuite / eliminar).
-- ✅ **Suite Cliente — Diagnóstico e Informes** conectados a los datos del cliente: `/mi-diagnostico` (`MiDiagnostico`) muestra la madurez/nivel del último diagnóstico completado con link a resultados, ofrece continuar el que está en curso, o **crear uno nuevo** (`POST /encuestas/iniciar`) si no hay; `/mis-informes` (`MisInformes`) lista los informes del cliente con descarga.
+- ✅ **Admin — detalle de empresa** (`/empresas/[id]`): ficha, indicadores, diagnósticos, solicitudes + acciones (editar / convertir a ClienteSuite / **enviar invitación** / eliminar).
+- ✅ **Suite Cliente — Diagnóstico** (`/mi-diagnostico`): madurez/nivel del último completado con link a resultados, continuar el en curso, o **crear uno nuevo**. **Mis Informes** (`/mis-informes`, **A3**): muestra los 3 informes; Hoja de Ruta y Carta Gantt como vitrina bloqueada con botón **Solicitar plan**; Ejecutivo descargable.
 
 ## Pendiente conocido
 
-- ✅ El Marco embebido en la Suite ya se conecta al `MarcoEstrategico` del `ClienteSuite` (carga/guarda por `clienteSuiteId`, prellena la empresa); la página pública libre sigue por token (`marco_libre`).
+- ✅ El Marco vive en la Suite conectado al `MarcoEstrategico` del `ClienteSuite` (carga/guarda por `clienteSuiteId`); la página pública libre se retiró.
 - ✅ Consentimiento Ley 21.719: el backend ya persiste `aceptoPrivacidad`/`versionPolitica`/`fechaConsentimiento` en `Empresa` y exige la aceptación.
 - La sesión es client-side (localStorage); si se quiere guard sin "flash" o SSR, migrar el token a cookie + middleware. La seguridad real ya la hace el backend (verifica la firma del JWT en cada request).
