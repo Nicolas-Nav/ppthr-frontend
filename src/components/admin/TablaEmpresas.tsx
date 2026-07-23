@@ -127,10 +127,11 @@ export function TablaEmpresas() {
               <th className="px-4 py-3 font-semibold">Tamaño</th>
               <th className="px-4 py-3 font-semibold">Sector</th>
               <th className="px-4 py-3 font-semibold">Contacto</th>
-              <th className="px-4 py-3 font-semibold">Estado</th>
+              <th className="px-4 py-3 text-center font-semibold">Estado</th>
               <th className="px-4 py-3 text-right font-semibold">Madurez</th>
               <th className="px-4 py-3 font-semibold">Fecha</th>
-              <th className="px-4 py-3 font-semibold">Informes</th>
+              <th className="px-4 py-3 text-center font-semibold">Informes</th>
+              <th className="px-4 py-3 text-center font-semibold">Ficha</th>
             </tr>
           </thead>
           <tbody>
@@ -158,7 +159,7 @@ export function TablaEmpresas() {
                     <div className="text-copy">{e.contacto}</div>
                     <div className="text-[12px] text-muted">{e.correo}</div>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-3 text-center">
                     <span
                       className={`inline-block rounded-full px-2.5 py-1 text-[12px] font-semibold ${TONO_CHIP[estado.tono]}`}
                     >
@@ -171,7 +172,7 @@ export function TablaEmpresas() {
                   <td className="px-4 py-3 text-[12px] tabular-nums text-muted">
                     {fecha(e.createdAt)}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-3 text-center">
                     {completadoId ? (
                       <Link
                         href={`/informes?diagnostico=${completadoId}&empresa=${encodeURIComponent(e.razonSocial)}`}
@@ -182,6 +183,29 @@ export function TablaEmpresas() {
                     ) : (
                       <span className="text-[12px] text-muted">—</span>
                     )}
+                  </td>
+                  <td className="px-4 py-3 text-center">
+                    <Link
+                      href={`/empresas/${e.id}`}
+                      title="Ver ficha y datos de la empresa"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-[12px] font-semibold text-ink transition-colors hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={1.7}
+                        className="h-4 w-4"
+                        aria-hidden="true"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Zm6-10.125a1.875 1.875 0 1 1-3.75 0 1.875 1.875 0 0 1 3.75 0ZM10.5 15.75a3 3 0 0 0-6 0v.75h6v-.75Z"
+                        />
+                      </svg>
+                      Ver ficha
+                    </Link>
                   </td>
                 </tr>
               );
