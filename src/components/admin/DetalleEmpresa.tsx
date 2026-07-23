@@ -128,6 +128,7 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
   const [guardando, setGuardando] = useState(false);
   const [accion, setAccion] = useState<string | null>(null);
   const [accionError, setAccionError] = useState<string | null>(null);
+  const [invitando, setInvitando] = useState(false);
 
   function cargar() {
     return api
@@ -225,6 +226,25 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
       setAccion("Empresa convertida en Cliente Suite.");
     } catch (e: unknown) {
       setAccionError(e instanceof Error ? e.message : "No se pudo convertir.");
+    }
+  }
+
+  async function invitar() {
+    if (!empresa?.clienteSuite) return;
+    setInvitando(true);
+    setAccion(null);
+    setAccionError(null);
+    try {
+      await api.post("/usuarios/invitar", {
+        clienteSuiteId: empresa.clienteSuite.id,
+      });
+      setAccion("Invitación enviada al correo de la empresa.");
+    } catch (e: unknown) {
+      setAccionError(
+        e instanceof Error ? e.message : "No se pudo enviar la invitación.",
+      );
+    } finally {
+      setInvitando(false);
     }
   }
 
@@ -504,6 +524,17 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
             className="rounded-lg bg-navy-900 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-navy-800"
           >
             Convertir en Cliente Suite
+          </button>
+        )}
+        {esCliente && (
+          <button
+            type="button"
+            onClick={invitar}
+            disabled={invitando}
+            title="Envía al correo de la empresa un link para que cree su contraseña"
+            className="rounded-lg bg-emerald-600 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
+          >
+            {invitando ? "Enviando…" : "Enviar invitación de cuenta"}
           </button>
         )}
         <button
