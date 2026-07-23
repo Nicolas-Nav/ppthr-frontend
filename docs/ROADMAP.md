@@ -15,14 +15,27 @@ a `desarrollo`).
 | Encuesta | público | ✅ `EncuestaModulos` (gates, spn/cumplimiento/factual, progreso, guía por tamaño) |
 | Resultados | público | ✅ `DashboardResultados` fiel al HTML (nivel, brechas, multa, categorías, planes) |
 | Auth / login | transversal | ✅ login JWT + guards de rol (`/login`, `AuthGuard`, token en localStorage) |
-| Marco Estratégico | libre + cliente | ✅ embudo 9 capas con **paridad HTML** (validadores en vivo, chips de palabras, buscador, ejemplos ordenados por rubro, encadenamiento obj→estr→inic→kpi, botón "Siguiente capa", "Ayúdame a construirla" en todos los campos) + resumen/declaración con revisión IA; exporta Word/PDF/.txt/.json. **Conectado al ClienteSuite** cuando el cliente entra logueado (carga/guarda por `clienteSuiteId`, prellena la empresa read-only); la página pública libre sigue por token. Carga robusta (no sobrescribe si falla) |
-| Suite Cliente (empresa) | empresa | ✅ `SuiteTopbar` + `SidebarSuite` (acordeón de 8 dimensiones, módulos en vista previa) + `RielSuite` + `/portada`. Login EMPRESA entra a `/portada`. **Marco, Diagnóstico e Informes conectados a la cuenta:** `/mi-diagnostico` (resumen de madurez + link a resultados, o **crear diagnóstico** si no hay) y `/mis-informes` (lista con descarga). Resto de módulos "Próximamente" |
-| Empresas — panel | admin | ✅ `TablaEmpresas` (lista) + `DetalleEmpresa` (`/empresas/[id]`): ficha, indicadores (madurez, conversión), diagnósticos, solicitudes y acciones (editar / convertir a ClienteSuite / eliminar) |
-| Reportes internos agregados | admin | ✅ **Familias A, B y F completas** (`PanelReportes` + `GET /reportes/resumen`, anonimizado): Cartera (nº, tamaño, sector, rubro, región, servicios), Madurez (global, por nivel, por dimensión, por sector/tamaño, evolución en el tiempo) y Conversión (finalización, % a servicio, ingresos UF). Faltan C/D/E/G (brechas, benchmarking, cumplimiento agregado, uso → volumen/instrumentación) y MRR/retención (→ facturación recurrente) |
-| Informes | admin | ⚠️ `PanelInformes`: generar/activar/descargar los 3 por diagnóstico (entrada desde Empresas) |
-| Correos (backend) | transversal | ✅ 3 correos con plantilla HTML de marca (empresa nueva → admin, link de continuación y encuesta completada → cliente); SMTP Gmail configurado y probado (falta remitente `@ppthr.cl` para prod) |
-| Seguridad (backend) | transversal | ✅ SEG-02/03/04/06 del MVP: JWT_SECRET obligatorio, helmet+HSTS, auditoría append-only, retención documentada. **Rate limiting** (`@nestjs/throttler`): global 100/min por IP + estricto en login (10/min), revisar-ia (5/min, costo de IA) y crear empresa (5/min). Inyección SQL cubierta por Prisma (sin queries raw). SEG-01/05 diferidos (aún no hay datos de trabajadores); respaldos+región Chile = decisión de infra |
+| Marco Estratégico | libre + cliente | ✅ embudo 9 capas con **paridad HTML** (validadores en vivo, chips de palabras, buscador, ejemplos ordenados por rubro, encadenamiento obj→estr→inic→kpi, botón "Siguiente capa", "Ayúdame a construirla" en todos los campos) + resumen/declaración con revisión IA; exporta Word/PDF/.txt/.json. **Vive solo en la Suite (con login)**, carga/guarda por `clienteSuiteId` y prellena la empresa read-only. La página pública `/marco-estrategico` **fue retirada** (los endpoints `marco_libre` del backend siguen existiendo, pero ya no se exponen sin login). Carga robusta (no sobrescribe si falla) |
+| Suite Cliente (empresa) | empresa | ✅ `SuiteTopbar` (nombre real de la empresa desde la cuenta) + `SidebarSuite` + `RielSuite` + `/portada`. **Marco, Diagnóstico e Informes conectados:** `/mi-diagnostico` (madurez + link a resultados, o **crear diagnóstico**) y `/mis-informes` (**A3**: muestra los 3 informes; Hoja de Ruta y Gantt como **vitrina bloqueada** con botón **Solicitar plan**; Ejecutivo descargable). Resto de módulos "Próximamente" |
+| Cuenta por invitación (A2) | admin → empresa | ✅ Botón "Enviar invitación" en `DetalleEmpresa` → correo con link → el cliente define su clave en `/activar/[token]` (backend: `Usuario.passwordHash` opcional + token; login rechaza cuenta no activada). Verificado e2e |
+| Empresas — panel | admin | ✅ `TablaEmpresas` (lista) + `DetalleEmpresa` (`/empresas/[id]`): ficha, indicadores, diagnósticos, solicitudes y acciones (editar / convertir a ClienteSuite / **enviar invitación** / eliminar) |
+| Reportes internos agregados | admin | ✅ **Familias A, B y F completas** (`PanelReportes` + `GET /reportes/resumen`, anonimizado). Faltan C/D/E/G (brechas, benchmarking, cumplimiento agregado, uso) y MRR/retención |
+| Informes | admin + empresa | ✅ **Los 3 informes fieles al entregable real de Patricio (v2):** Ejecutivo (PDF, con foto+trayectoria del fundador, pasos a seguir, contexto de mercado, "¿cómo avanzamos?"), Hoja de Ruta (PPTX, 8 slides **SMART** + mapa de calor + método 6R), Carta Gantt (XLSX, **2 hojas**: Cuadro de Mando con fórmulas + tabla con paso a paso, Estado/%Avance y cronograma). Generar/activar/descargar desde el panel. La IA se llama **1 vez al generar**; descargar es gratis |
+| Solicitar plan (A1) | público + empresa | ✅ `POST /solicitudes/publica` (token del diagnóstico como credencial, monto fijo por servicio, correo al admin, rate-limit 5/min). Botones cableados en Resultados y en Mis Informes. **Precios (A4):** Plan de acción 1 UF (incluye Hoja de Ruta + Gantt), Acompañamiento 4 UF/mes |
+| Correos (backend) | transversal | ✅ 4 correos con plantilla HTML de marca (empresa nueva, link de continuación, encuesta completada, **invitación de cuenta**, **aviso de solicitud**). SMTP Gmail probado. **Destino decidido: contacto@ppthr.cl** (config + remitente propio con Google Workspace = pendiente) |
+| Seguridad (backend) | transversal | ✅ SEG-02/03/04/06 del MVP + **rate limiting** (`@nestjs/throttler`): global 100/min, login 10/min, revisar-ia 5/min, crear empresa/solicitud 5/min. El **flujo de responder la encuesta va exento** (`@SkipThrottle`, protegido por token) — antes se cortaba con 429 a mitad de las ~194 preguntas. Inyección SQL cubierta por Prisma. SEG-01/05 diferidos; respaldos+región Chile = infra |
 | UI base | admin | ✅ `Sidebar` navy de marca + encabezados; queda `ui/Button` del starter (sin uso activo) |
+
+## Cómo vamos y qué sigue
+
+**Cómo vamos (jul-2026):** el flujo completo está cerrado punta a punta —captación → diagnóstico → resultados → solicitud → cuenta por invitación → Suite del cliente— y los **3 informes** quedaron fieles a los entregables reales de Patricio. Las 4 decisiones de producto de Patricio (A1 solicitar, A2 cuenta, A3 informes, A4 precios) están implementadas y verificadas con e2e.
+
+**Qué sigue (orden sugerido):**
+
+1. **Config del correo** — apuntar `ADMIN_EMAIL` a `contacto@ppthr.cl` y, para el remitente propio, activar Google Workspace del dominio.
+2. **Retención (Ley 21.719)** — decisión de Patricio: ¿borrado automático de datos vencidos (24m/5a) o proceso manual? Luego implementarlo o documentarlo.
+3. **Infra a Chile (antes de producción)** — migrar la BD de Aiven a **GCP Santiago** (Cloud SQL + Cloud Run). Es lo que vuelve verdadera la Política de Privacidad. Configurar respaldos cifrados. Cargar saldo en Claude cerca de la fecha de operar.
+4. **Opcionales / menores** — tabla condicional "Punto de atención · DS 44" en el Ejecutivo (solo si hay brechas de SST); Reportes C/D/E/G + MRR; migrar el borrador libre del Marco a la cuenta; fix de `parseMultaUtm` para la multa de valor único "150".
 
 ## P0 — Encuesta (`EncuestaModulos`)
 
@@ -40,10 +53,10 @@ a `desarrollo`).
 
 1. ✅ **Resultados del diagnóstico** (`/resultados/[id]`, `DashboardResultados`).
    - Consume `GET /encuestas/:token` (estado + `madurezGlobalPct` + `nivelGlobal` + `DimensionResultado`) y `GET /encuestas/:token/progreso` (para chips implementados/en desarrollo/brechas, top brechas y multa — computados en el cliente como `globalScore`/`scoreOf`/`dtMultaTotal` del HTML).
-   - Bloques fieles al HTML: dona + nivel (HRBP), barras de los 5 niveles con "TÚ", acordeón de niveles, top brechas prioritarias, madurez por categoría (semáforo), exposición a multas, Fortalezas y Brechas, y la sección "Del diagnóstico a la solución" (planes Gratis / 1 UF / 5 UF).
+   - Bloques fieles al HTML: dona + nivel (HRBP), barras de los 5 niveles con "TÚ", acordeón de niveles, top brechas prioritarias, madurez por categoría (semáforo), exposición a multas, Fortalezas y Brechas, y la sección "Del diagnóstico a la solución" (planes **Gratis / 1 UF / 4 UF**).
    - **El Informe Ejecutivo se entrega por CORREO** (como el HTML), no hay botón de descarga → esto elimina el bloqueo del `JwtAuthGuard` de `/informes`.
    - Si el diagnóstico no está `COMPLETADO`, redirige a `/encuesta/:token`.
-   - Pendiente backend (P3): endpoint **público** para crear `Solicitud` desde los botones "Solicitar plan"/"Quiero acompañamiento" (hoy `solicitudes` es solo ADMIN → los botones muestran confirmación local).
+   - ✅ **A1 resuelto**: los botones "Solicitar plan"/"Quiero acompañamiento" crean la solicitud real (`POST /solicitudes/publica`, público con el token del diagnóstico); cada tarjeta recuerda su confirmación por separado.
    - ✅ Backend: `finalizar` ahora **valida completitud** — rechaza (400 con `faltan`/`porDimension`) si quedan preguntas visibles sin responder (defensa en profundidad, ya no depende solo del candado del front).
 
 2. ✅ **`/` → `/diagnostico`**. No hay landing: el punto de entrada del flujo es `/diagnostico`. La raíz redirige ahí con `redirect()` en `(public)/page.tsx`.
