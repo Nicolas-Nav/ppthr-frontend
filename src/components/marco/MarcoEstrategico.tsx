@@ -75,21 +75,6 @@ const VACIO: Marco = {
   puenteRrhh: { map: {}, evp: "" },
 };
 
-// Página libre (sin login): cada navegador tiene su propio borrador guardado en
-// el backend, identificado por un token que vive en localStorage. Más adelante
-// se "conecta" migrando este borrador al ClienteSuite real del cliente.
-const CLAVE_TOKEN = "ppt_marco_token";
-function obtenerToken(): string {
-  let t = localStorage.getItem(CLAVE_TOKEN);
-  if (!t) {
-    t =
-      typeof crypto !== "undefined" && crypto.randomUUID
-        ? crypto.randomUUID()
-        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    localStorage.setItem(CLAVE_TOKEN, t);
-  }
-  return t;
-}
 
 // Capas "esenciales" vs "para profundizar" (como el HTML).
 const ESENCIALES = new Set(["diag", "idmvv", "pv", "obj", "rrhh"]);
@@ -262,14 +247,10 @@ export function MarcoEstrategico({
 }: {
   embedded?: boolean;
 } = {}) {
-  // Inicializador perezoso (SSR-safe): en el servidor no hay localStorage.
-  const [token] = useState<string | null>(() =>
-    typeof window === "undefined" ? null : obtenerToken(),
-  );
-  // Embebido en la Suite: se identifica por el clienteSuiteId de la sesión (el
-  // marco se guarda contra el ClienteSuite, no contra un token de navegador).
+  // El Marco es solo para un Cliente Suite con sesión: se identifica por el
+  // clienteSuiteId de la sesión y se guarda contra su ClienteSuite.
   const [clienteSuiteId] = useState<number | null>(() =>
-    !embedded || typeof window === "undefined"
+    typeof window === "undefined"
       ? null
       : (sesionActiva()?.clienteSuiteId ?? null),
   );
@@ -288,83 +269,60 @@ export function MarcoEstrategico({
     window.scrollTo({ top: 0 });
   }, [modo]);
 
-  // Carga: embebido → por clienteSuiteId (una sola llamada trae empresa +
-  // marco); libre → por token de navegador.
+  // Carga: una sola llamada por clienteSuiteId trae empresa + marco.
   useEffect(() => {
+    if (!clienteSuiteId) return; // sin sesión válida: lo maneja el render
     let vivo = true;
-    if (embedded) {
-      if (!clienteSuiteId) return; // sin sesión válida: lo maneja el render
-      api
-        .get<{
-          empresa?: {
-            razonSocial?: string;
-            tamano?: string;
-            sector?: string;
-            rubro?: string;
-          } | null;
-          marcoEstrategico?: Partial<Marco> | null;
-        }>(`/clientes-suite/${clienteSuiteId}`)
-        .then((cs) => {
-          if (!vivo) return;
-          const s = (cs.marcoEstrategico ?? {}) as Record<string, unknown>;
-          const limpio: Record<string, unknown> = {};
-          for (const k of CAMPOS_MARCO) if (s[k] != null) limpio[k] = s[k];
-          setCargaError(false);
-          setMarco({
-            ...VACIO,
-            ...(limpio as Partial<Marco>),
-            // Los datos de empresa vienen del ClienteSuite (no se editan aquí).
-            empresa: {
-              nombre: cs.empresa?.razonSocial ?? "",
-              tamano: cs.empresa?.tamano ?? "",
-              sector: cs.empresa?.sector ?? "",
-              actividad: cs.empresa?.rubro ?? "",
-            },
-          });
-        })
-        .catch(() => {
-          // No caemos a VACIO: un formulario vacío editable podría sobrescribir
-          // el Marco real al guardar. Mostramos error + reintentar.
-          if (vivo) setCargaError(true);
-        });
-      return () => {
-        vivo = false;
-      };
-    }
-    if (!token) return;
     api
-      .get<Partial<Marco> | null>(`/marco-estrategico/libre/${token}`)
-      .then((d) => {
-        if (vivo)
-          setMarco(
-            d
-              ? { ...VACIO, ...d, empresa: { ...VACIO.empresa, ...d.empresa } }
-              : VACIO,
-          );
+      .get<{
+        empresa?: {
+          razonSocial?: string;
+          tamano?: string;
+          sector?: string;
+          rubro?: string;
+        } | null;
+        marcoEstrategico?: Partial<Marco> | null;
+      }>(`/clientes-suite/${clienteSuiteId}`)
+      .then((cs) => {
+        if (!vivo) return;
+        const s = (cs.marcoEstrategico ?? {}) as Record<string, unknown>;
+        const limpio: Record<string, unknown> = {};
+        for (const k of CAMPOS_MARCO) if (s[k] != null) limpio[k] = s[k];
+        setCargaError(false);
+        setMarco({
+          ...VACIO,
+          ...(limpio as Partial<Marco>),
+          // Los datos de empresa vienen del ClienteSuite (no se editan aquí).
+          empresa: {
+            nombre: cs.empresa?.razonSocial ?? "",
+            tamano: cs.empresa?.tamano ?? "",
+            sector: cs.empresa?.sector ?? "",
+            actividad: cs.empresa?.rubro ?? "",
+          },
+        });
       })
       .catch(() => {
-        if (vivo) setMarco(VACIO);
+        // No caemos a VACIO: un formulario vacío editable podría sobrescribir
+        // el Marco real al guardar. Mostramos error + reintentar.
+        if (vivo) setCargaError(true);
       });
     return () => {
       vivo = false;
     };
-  }, [embedded, clienteSuiteId, token, recarga]);
+  }, [clienteSuiteId, recarga]);
 
-  // Autosave (debounce): embebido → PUT por clienteSuiteId; libre → por token.
+  // Autosave (debounce): PUT por clienteSuiteId.
   useEffect(() => {
-    if (!marco) return;
+    if (!marco || !clienteSuiteId) return;
     if (primera.current) {
       primera.current = false;
       return;
     }
-    if (embedded ? !clienteSuiteId : !token) return;
     const t = setTimeout(() => {
       setGuardado(false);
       setGuardando(true);
-      const req = embedded
-        ? api.put(`/marco-estrategico/${clienteSuiteId}`, marco)
-        : api.put(`/marco-estrategico/libre/${token}`, marco);
-      req
+      api
+        .put(`/marco-estrategico/${clienteSuiteId}`, marco)
         .then(() => {
           setGuardado(true);
           setGuardarError(false);
@@ -373,14 +331,14 @@ export function MarcoEstrategico({
         .finally(() => setGuardando(false));
     }, 1000);
     return () => clearTimeout(t);
-  }, [marco, embedded, clienteSuiteId, token]);
+  }, [marco, clienteSuiteId]);
 
   const completas = useMemo(
     () => (marco ? CAPAS.filter((c) => capaLlena(c, marco)).length : 0),
     [marco],
   );
 
-  if (embedded && !clienteSuiteId)
+  if (!clienteSuiteId)
     return (
       <div className="py-24 text-center">
         <p className="text-sm text-rose-600">
@@ -389,7 +347,7 @@ export function MarcoEstrategico({
       </div>
     );
 
-  if (embedded && cargaError && !marco)
+  if (cargaError && !marco)
     return (
       <div className="py-24 text-center">
         <p className="text-sm text-rose-600">
