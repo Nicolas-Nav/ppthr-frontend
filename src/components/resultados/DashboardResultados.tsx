@@ -286,9 +286,11 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
   const [progreso, setProgreso] = useState<Progreso | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [solicitado, setSolicitado] = useState<null | "plan" | "acompanamiento">(
-    null,
-  );
+  // Cada servicio recuerda su confirmación por separado: pedir uno no borra el
+  // mensaje del otro (un cliente puede solicitar ambos).
+  const [solicitados, setSolicitados] = useState<
+    Set<"plan" | "acompanamiento">
+  >(new Set());
   const [catAbiertas, setCatAbiertas] = useState<Set<string>>(new Set());
   const [reiniciando, setReiniciando] = useState(false);
   const [enviandoSolicitud, setEnviandoSolicitud] = useState<
@@ -309,7 +311,7 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
           token: diagnosticoId,
           tipoServicio: tipo === "plan" ? "PLAN_ACCION" : "ACOMPANAMIENTO",
         });
-        setSolicitado(tipo);
+        setSolicitados((prev) => new Set(prev).add(tipo));
       } catch {
         setErrorSolicitud(tipo);
       } finally {
@@ -662,7 +664,7 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
                 "El qué, en qué orden y cuándo",
               ]}
             >
-              {solicitado === "plan" ? (
+              {solicitados.has("plan") ? (
                 <p className="text-[12.5px] leading-relaxed text-emerald-700">
                   Registramos tu interés. Te contactaremos al correo que
                   indicaste para coordinar.
@@ -700,7 +702,7 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
                 "Apoyo experto, mes a mes",
               ]}
             >
-              {solicitado === "acompanamiento" ? (
+              {solicitados.has("acompanamiento") ? (
                 <p className="text-[12.5px] leading-relaxed text-emerald-700">
                   Registramos tu interés. Te contactaremos al correo que
                   indicaste para coordinar.
