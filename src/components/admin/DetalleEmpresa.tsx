@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { AdminHeader } from "@/components/admin/AdminHeader";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 interface DiagnosticoDet {
   id: number;
@@ -129,6 +130,10 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
   const [accion, setAccion] = useState<string | null>(null);
   const [accionError, setAccionError] = useState<string | null>(null);
   const [invitando, setInvitando] = useState(false);
+  const [confirmacion, setConfirmacion] = useState<
+    null | "convertir" | "eliminar"
+  >(null);
+  const [procesando, setProcesando] = useState(false);
 
   function cargar() {
     return api
@@ -218,14 +223,17 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
   }
 
   async function convertir() {
-    if (!window.confirm("¿Convertir esta empresa en Cliente Suite? Es irreversible.")) return;
+    setProcesando(true);
     setAccionError(null);
     try {
       await api.post("/clientes-suite", { empresaId });
+      setConfirmacion(null);
       await cargar();
       setAccion("Empresa convertida en Cliente Suite.");
     } catch (e: unknown) {
       setAccionError(e instanceof Error ? e.message : "No se pudo convertir.");
+    } finally {
+      setProcesando(false);
     }
   }
 
@@ -249,18 +257,14 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
   }
 
   async function eliminar() {
-    if (
-      !window.confirm(
-        `¿Eliminar "${empresa?.razonSocial}"? Se borran sus diagnósticos, respuestas, informes y solicitudes. No se puede deshacer.`,
-      )
-    )
-      return;
+    setProcesando(true);
     setAccionError(null);
     try {
       await api.del(`/empresas/${empresaId}`);
       router.push("/empresas");
     } catch (e: unknown) {
       setAccionError(e instanceof Error ? e.message : "No se pudo eliminar.");
+      setProcesando(false);
     }
   }
 
@@ -520,7 +524,7 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
         {!esCliente && (
           <button
             type="button"
-            onClick={convertir}
+            onClick={() => setConfirmacion("convertir")}
             className="rounded-lg bg-navy-900 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-navy-800"
           >
             Convertir en Cliente Suite
@@ -539,7 +543,7 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
         )}
         <button
           type="button"
-          onClick={eliminar}
+          onClick={() => setConfirmacion("eliminar")}
           disabled={esCliente}
           title={
             esCliente
@@ -551,6 +555,34 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
           Eliminar empresa
         </button>
       </section>
+
+      <ConfirmDialog
+        abierto={confirmacion === "convertir"}
+        tono="emerald"
+        titulo="Convertir en Cliente Suite"
+        mensaje={
+          <>
+            <strong>{empresa.razonSocial}</strong> pasará a ser Cliente Suite y
+            podrá acceder a su plataforma. Después podrás enviarle la invitación
+            de cuenta. Esta acción es irreversible.
+          </>
+        }
+        confirmarLabel="Convertir"
+        procesando={procesando}
+        onConfirmar={convertir}
+        onCancelar={() => setConfirmacion(null)}
+      />
+
+      <ConfirmDialog
+        abierto={confirmacion === "eliminar"}
+        tono="rose"
+        titulo={`Eliminar "${empresa.razonSocial}"`}
+        mensaje="Se borran sus diagnósticos, respuestas, informes y solicitudes. No se puede deshacer."
+        confirmarLabel="Eliminar"
+        procesando={procesando}
+        onConfirmar={eliminar}
+        onCancelar={() => setConfirmacion(null)}
+      />
     </main>
   );
 }
