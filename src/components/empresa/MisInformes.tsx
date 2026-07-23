@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { leerToken, sesionActiva } from "@/lib/auth";
+import { useToast } from "@/components/ui/Toast";
 import type { TipoInforme, EstadoInforme } from "@/types";
 
 const TIPOS: { tipo: TipoInforme; nombre: string; desc: string; ext: string }[] = [
@@ -39,6 +40,7 @@ export function MisInformes() {
   const [ocupado, setOcupado] = useState<number | null>(null);
   const [solicitando, setSolicitando] = useState(false);
   const [solicitado, setSolicitado] = useState(false);
+  const toast = useToast();
 
   // Paso 1: obtener el diagnóstico completado del cliente.
   useEffect(() => {
@@ -121,8 +123,9 @@ export function MisInformes() {
         tipoServicio: "PLAN_ACCION",
       });
       setSolicitado(true);
+      toast.exito("Solicitud enviada. Te contactaremos para coordinar el Plan de acción.");
     } catch {
-      setError("No pudimos registrar tu solicitud. Intenta de nuevo.");
+      toast.error("No pudimos registrar tu solicitud. Intenta de nuevo.");
     } finally {
       setSolicitando(false);
     }

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { useToast } from "@/components/ui/Toast";
 
 interface DiagnosticoDet {
   id: number;
@@ -127,9 +128,8 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
     nTrabajadores: "",
   });
   const [guardando, setGuardando] = useState(false);
-  const [accion, setAccion] = useState<string | null>(null);
-  const [accionError, setAccionError] = useState<string | null>(null);
   const [invitando, setInvitando] = useState(false);
+  const toast = useToast();
   const [confirmacion, setConfirmacion] = useState<
     null | "convertir" | "eliminar"
   >(null);
@@ -196,14 +196,11 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
       region: empresa.region,
       nTrabajadores: String(empresa.nTrabajadores),
     });
-    setAccion(null);
-    setAccionError(null);
     setEditando(true);
   }
 
   async function guardar() {
     setGuardando(true);
-    setAccionError(null);
     try {
       await api.patch(`/empresas/${empresaId}`, {
         contacto: form.contacto,
@@ -214,9 +211,9 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
       });
       await cargar();
       setEditando(false);
-      setAccion("Datos actualizados.");
+      toast.exito("Datos de la empresa actualizados.");
     } catch (e: unknown) {
-      setAccionError(e instanceof Error ? e.message : "No se pudo guardar.");
+      toast.error(e instanceof Error ? e.message : "No se pudo guardar.");
     } finally {
       setGuardando(false);
     }
@@ -224,14 +221,15 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
 
   async function convertir() {
     setProcesando(true);
-    setAccionError(null);
     try {
       await api.post("/clientes-suite", { empresaId });
       setConfirmacion(null);
       await cargar();
-      setAccion("Empresa convertida en Cliente Suite.");
+      toast.exito(
+        `${empresa?.razonSocial ?? "La empresa"} ya es Cliente Suite. Ahora puedes enviarle la invitación de cuenta.`,
+      );
     } catch (e: unknown) {
-      setAccionError(e instanceof Error ? e.message : "No se pudo convertir.");
+      toast.error(e instanceof Error ? e.message : "No se pudo convertir.");
     } finally {
       setProcesando(false);
     }
@@ -240,15 +238,15 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
   async function invitar() {
     if (!empresa?.clienteSuite) return;
     setInvitando(true);
-    setAccion(null);
-    setAccionError(null);
     try {
       await api.post("/usuarios/invitar", {
         clienteSuiteId: empresa.clienteSuite.id,
       });
-      setAccion("Invitación enviada al correo de la empresa.");
+      toast.exito(
+        `Invitación enviada a ${empresa.correo}. La empresa recibirá un correo con el link para crear su contraseña y entrar a su Suite.`,
+      );
     } catch (e: unknown) {
-      setAccionError(
+      toast.error(
         e instanceof Error ? e.message : "No se pudo enviar la invitación.",
       );
     } finally {
@@ -258,12 +256,11 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
 
   async function eliminar() {
     setProcesando(true);
-    setAccionError(null);
     try {
       await api.del(`/empresas/${empresaId}`);
       router.push("/empresas");
     } catch (e: unknown) {
-      setAccionError(e instanceof Error ? e.message : "No se pudo eliminar.");
+      toast.error(e instanceof Error ? e.message : "No se pudo eliminar.");
       setProcesando(false);
     }
   }
@@ -308,13 +305,6 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
         />
       </section>
 
-      {(accion || accionError) && (
-        <p
-          className={`mt-4 text-[13px] ${accionError ? "text-rose-600" : "text-emerald-700"}`}
-        >
-          {accionError ?? accion}
-        </p>
-      )}
 
       {/* Ficha */}
       <section className="mt-6 rounded-2xl border border-line bg-white p-5">
