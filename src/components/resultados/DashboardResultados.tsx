@@ -6,6 +6,7 @@ import { Logo } from "@/components/brand/Logo";
 import { RadarDiagnostico } from "@/components/brand/RadarDiagnostico";
 import { DimensionIcon } from "@/components/brand/DimensionIcon";
 import { api } from "@/lib/api";
+import { useToast } from "@/components/ui/Toast";
 import { metaDe, ordenDe } from "@/lib/modulos";
 import type { Dimension } from "@/lib/dimensiones";
 import type { Progreso, PreguntaProgreso } from "@/types/encuesta";
@@ -282,6 +283,7 @@ const prioColor: Record<Prioridad, Semaforo> = {
 
 export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }) {
   const router = useRouter();
+  const toast = useToast();
   const [diag, setDiag] = useState<DiagnosticoResultadoApi | null>(null);
   const [progreso, setProgreso] = useState<Progreso | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -312,13 +314,19 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
           tipoServicio: tipo === "plan" ? "PLAN_ACCION" : "ACOMPANAMIENTO",
         });
         setSolicitados((prev) => new Set(prev).add(tipo));
+        toast.exito(
+          tipo === "plan"
+            ? "Solicitud enviada. Te contactaremos para coordinar tu Plan de acción."
+            : "Solicitud enviada. Te contactaremos para coordinar el Acompañamiento.",
+        );
       } catch {
         setErrorSolicitud(tipo);
+        toast.error("No pudimos registrar tu solicitud. Intenta de nuevo.");
       } finally {
         setEnviandoSolicitud(null);
       }
     },
-    [diagnosticoId],
+    [diagnosticoId, toast],
   );
 
   useEffect(() => {

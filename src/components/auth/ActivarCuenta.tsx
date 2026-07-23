@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import { api } from "@/lib/api";
+import { useToast } from "@/components/ui/Toast";
 
 interface DatosActivacion {
   nombre: string;
@@ -13,6 +14,7 @@ interface DatosActivacion {
 
 export function ActivarCuenta({ token }: { token: string }) {
   const router = useRouter();
+  const toast = useToast();
   const [datos, setDatos] = useState<DatosActivacion | null>(null);
   const [cargando, setCargando] = useState(true);
   const [tokenValido, setTokenValido] = useState(true);
@@ -55,6 +57,7 @@ export function ActivarCuenta({ token }: { token: string }) {
     try {
       await api.post("/usuarios/activar", { token, password });
       setListo(true);
+      toast.exito("¡Cuenta activada! Ya puedes iniciar sesión.");
       setTimeout(() => router.push("/login"), 1800);
     } catch (err: unknown) {
       setError(
