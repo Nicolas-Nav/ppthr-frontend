@@ -40,7 +40,7 @@ Abre [http://localhost:3000](http://localhost:3000).
 src/
   app/
     (public)/          rutas sin cuenta: / (→ /diagnostico), /diagnostico, /encuesta/[id], /resultados/[id], /privacidad
-    (admin)/           panel admin (guard rol ADMIN): /empresas, /informes, /reportes
+    (admin)/           panel admin (guard rol ADMIN): /empresas, /reportes
     (empresa)/         Suite del cliente (guard rol EMPRESA): /portada, /dimension/[slug], /mi-diagnostico, /mis-informes, /marco
     marco-estrategico/ Marco Estratégico — página libre (sin login)
     login/             login (JWT)
@@ -90,7 +90,8 @@ npm run lint    # lint
 - ✅ **Auth** (`/login`): login JWT, guards de rol por layout (`AuthGuard`), cerrar sesión.
 - ✅ **Activar cuenta** (`/activar/[token]`, público): **A2** — el cliente invitado define su contraseña (`ActivarCuenta`); luego entra a la Suite.
 - ✅ **Admin — Empresas** (`/empresas`): tabla con estado y madurez, paginación, botón a Informes.
-- ✅ **Admin — Informes** (`/informes`): generar / activar / descargar los 3 entregables por diagnóstico.
+- ✅ **Admin — Informes en la ficha** (`InformesEmpresa`, dentro de `/empresas/[id]`; ya no hay página `/informes`): generar/regenerar (con confirmación) / activar / descargar. Empresa normal ve solo el Ejecutivo (gratis); Cliente Suite ve los 3. Feedback por **toast**.
+- ✅ **Toasts + confirmaciones de marca**: `ToastProvider`/`useToast` (montado global) y `ConfirmDialog` reemplazan el `window.confirm`/mensajes inline; helper `lib/descargarArchivo` centraliza la descarga de binarios.
 - ✅ **Marco Estratégico** (`/marco` en la Suite, con login): embudo de 9 capas con paridad HTML (validadores, chips, buscador, ejemplos por rubro, encadenamiento, "Ayúdame a construirla"), resumen con revisión IA y export Word/PDF/.txt/.json. Carga/guarda por `clienteSuiteId`. La página pública `/marco-estrategico` **fue retirada**.
 - ✅ **Suite Cliente** (`/portada`, rol EMPRESA): `SuiteTopbar` (nombre real de la empresa) + 8 dimensiones + riel con Marco/Diagnóstico/Informes.
 - ✅ **Admin — Reportes** (`/reportes`): familias A/B/F (cartera, madurez agregada, conversión) anonimizadas.
