@@ -1020,29 +1020,12 @@ function ResumenMarco({
   onVolver: () => void;
   embedded?: boolean;
 }) {
-  const [revisando, setRevisando] = useState(false);
-  const [review, setReview] = useState<string | null>(null);
   const alerts = alertasCoherencia(marco);
   const valores = marco.valores.filter((v) => v.nombre.trim());
   const nombreArchivo =
     (marco.empresa.nombre || "Marco_Estrategico")
       .replace(/[^a-zA-Z0-9]+/g, "_")
       .replace(/^_+|_+$/g, "") || "Marco_Estrategico";
-
-  const revisarIA = async () => {
-    setRevisando(true);
-    try {
-      const r = await api.post<{ review: string }>(
-        "/marco-estrategico/revisar-ia",
-        marco,
-      );
-      setReview(r.review);
-    } catch {
-      setReview("No pudimos hacer la revisión ahora. Intenta más tarde.");
-    } finally {
-      setRevisando(false);
-    }
-  };
 
   const foda = marco.foda;
   const cuadrante = (titulo: string, color: string, items: string[]) => (
@@ -1158,22 +1141,6 @@ function ResumenMarco({
                 </li>
               )}
             </ul>
-            <div className="mt-4">
-              <button
-                onClick={revisarIA}
-                disabled={revisando}
-                className="rounded-xl border border-navy-700 px-4 py-2 text-[13px] font-semibold text-navy-800 transition-colors hover:bg-navy-900 hover:text-ondark disabled:opacity-50"
-              >
-                {revisando
-                  ? "Revisando…"
-                  : "Revisar coherencia con IA (avanzado)"}
-              </button>
-              {review && (
-                <p className="mt-3 whitespace-pre-line rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 text-[13.5px] leading-relaxed text-copy">
-                  {review}
-                </p>
-              )}
-            </div>
           </section>
 
           {marco.empresa.actividad && (
