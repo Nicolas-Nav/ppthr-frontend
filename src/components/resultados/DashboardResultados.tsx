@@ -291,6 +291,33 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
   );
   const [catAbiertas, setCatAbiertas] = useState<Set<string>>(new Set());
   const [reiniciando, setReiniciando] = useState(false);
+  const [enviandoSolicitud, setEnviandoSolicitud] = useState<
+    null | "plan" | "acompanamiento"
+  >(null);
+  const [errorSolicitud, setErrorSolicitud] = useState<
+    null | "plan" | "acompanamiento"
+  >(null);
+
+  // Registra la solicitud en el sistema (queda en "Solicitado" y le avisa al
+  // admin por correo). El monto lo fija el backend; acá solo va el tipo.
+  const solicitar = useCallback(
+    async (tipo: "plan" | "acompanamiento") => {
+      setEnviandoSolicitud(tipo);
+      setErrorSolicitud(null);
+      try {
+        await api.post("/solicitudes/publica", {
+          token: diagnosticoId,
+          tipoServicio: tipo === "plan" ? "PLAN_ACCION" : "ACOMPANAMIENTO",
+        });
+        setSolicitado(tipo);
+      } catch {
+        setErrorSolicitud(tipo);
+      } finally {
+        setEnviandoSolicitud(null);
+      }
+    },
+    [diagnosticoId],
+  );
 
   useEffect(() => {
     let vivo = true;
@@ -643,11 +670,17 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
               ) : (
                 <>
                   <button
-                    onClick={() => setSolicitado("plan")}
-                    className="w-full rounded-xl border border-navy-700 px-5 py-2.5 text-sm font-semibold text-navy-800 transition-colors hover:bg-navy-900 hover:text-ondark"
+                    onClick={() => solicitar("plan")}
+                    disabled={enviandoSolicitud === "plan"}
+                    className="w-full rounded-xl border border-navy-700 px-5 py-2.5 text-sm font-semibold text-navy-800 transition-colors hover:bg-navy-900 hover:text-ondark disabled:opacity-50"
                   >
-                    Solicitar plan
+                    {enviandoSolicitud === "plan" ? "Enviando…" : "Solicitar plan"}
                   </button>
+                  {errorSolicitud === "plan" && (
+                    <p className="mt-2 text-center text-[12px] text-rose-600">
+                      No pudimos registrar tu solicitud. Intenta de nuevo.
+                    </p>
+                  )}
                   <p className="mt-2 text-center text-[12px] text-muted">
                     o escríbenos por correo
                   </p>
@@ -659,7 +692,7 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
               estado="bloqueado"
               paso="Paso 3 · Opcional"
               titulo="Acompañamiento"
-              precio="5 UF"
+              precio="4 UF"
               precioSuffix="/ mes"
               bullets={[
                 "Asesoría durante la ejecución",
@@ -675,11 +708,19 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
               ) : (
                 <>
                   <button
-                    onClick={() => setSolicitado("acompanamiento")}
-                    className="w-full rounded-xl border border-navy-700 px-5 py-2.5 text-sm font-semibold text-navy-800 transition-colors hover:bg-navy-900 hover:text-ondark"
+                    onClick={() => solicitar("acompanamiento")}
+                    disabled={enviandoSolicitud === "acompanamiento"}
+                    className="w-full rounded-xl border border-navy-700 px-5 py-2.5 text-sm font-semibold text-navy-800 transition-colors hover:bg-navy-900 hover:text-ondark disabled:opacity-50"
                   >
-                    Quiero acompañamiento
+                    {enviandoSolicitud === "acompanamiento"
+                      ? "Enviando…"
+                      : "Quiero acompañamiento"}
                   </button>
+                  {errorSolicitud === "acompanamiento" && (
+                    <p className="mt-2 text-center text-[12px] text-rose-600">
+                      No pudimos registrar tu solicitud. Intenta de nuevo.
+                    </p>
+                  )}
                   <p className="mt-2 text-center text-[12px] text-muted">
                     o escríbenos por correo
                   </p>
