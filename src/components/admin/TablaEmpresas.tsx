@@ -58,15 +58,6 @@ function ultimaMadurez(diagnosticos: DiagnosticoAdmin[]): number | null {
     : null;
 }
 
-// Id del último diagnóstico COMPLETADO (los informes se generan sobre uno
-// completado); null si la empresa aún no completó ninguno.
-function ultimoCompletadoId(diagnosticos: DiagnosticoAdmin[]): number | null {
-  const completados = diagnosticos
-    .filter((d) => d.estado === "COMPLETADO")
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return completados.length ? completados[0].id : null;
-}
-
 function fecha(iso: string): string {
   return new Date(iso).toLocaleDateString("es-CL", {
     day: "2-digit",
@@ -130,7 +121,6 @@ export function TablaEmpresas() {
               <th className="px-4 py-3 text-center font-semibold">Estado</th>
               <th className="px-4 py-3 text-right font-semibold">Madurez</th>
               <th className="px-4 py-3 font-semibold">Fecha</th>
-              <th className="px-4 py-3 text-center font-semibold">Informes</th>
               <th className="px-4 py-3 text-center font-semibold">Ficha</th>
             </tr>
           </thead>
@@ -138,7 +128,6 @@ export function TablaEmpresas() {
             {visibles.map((e) => {
               const estado = estadoDe(e.diagnosticos);
               const madurez = ultimaMadurez(e.diagnosticos);
-              const completadoId = ultimoCompletadoId(e.diagnosticos);
               return (
                 <tr
                   key={e.id}
@@ -171,18 +160,6 @@ export function TablaEmpresas() {
                   </td>
                   <td className="px-4 py-3 text-[12px] tabular-nums text-muted">
                     {fecha(e.createdAt)}
-                  </td>
-                  <td className="px-4 py-3 text-center">
-                    {completadoId ? (
-                      <Link
-                        href={`/informes?diagnostico=${completadoId}&empresa=${encodeURIComponent(e.razonSocial)}`}
-                        className="inline-flex rounded-lg bg-emerald-50 px-3 py-1.5 text-[12px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-100"
-                      >
-                        Informes
-                      </Link>
-                    ) : (
-                      <span className="text-[12px] text-muted">—</span>
-                    )}
                   </td>
                   <td className="px-4 py-3 text-center">
                     <Link

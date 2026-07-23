@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { AdminHeader } from "@/components/admin/AdminHeader";
+import { InformesEmpresa } from "@/components/admin/InformesEmpresa";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
 
@@ -441,20 +442,12 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
                       <td className="py-2">
                         <div className="flex gap-2">
                           {d.estado === "COMPLETADO" && (
-                            <>
-                              <Link
-                                href={`/resultados/${d.tokenContinuacion}`}
-                                className="rounded-lg bg-paper-2 px-2.5 py-1 text-[12px] font-medium text-ink hover:bg-line"
-                              >
-                                Resultados
-                              </Link>
-                              <Link
-                                href={`/informes?diagnostico=${d.id}&empresa=${encodeURIComponent(empresa.razonSocial)}`}
-                                className="rounded-lg bg-emerald-50 px-2.5 py-1 text-[12px] font-semibold text-emerald-700 hover:bg-emerald-100"
-                              >
-                                Informes
-                              </Link>
-                            </>
+                            <Link
+                              href={`/resultados/${d.tokenContinuacion}`}
+                              className="rounded-lg bg-paper-2 px-2.5 py-1 text-[12px] font-medium text-ink hover:bg-line"
+                            >
+                              Resultados
+                            </Link>
                           )}
                         </div>
                       </td>
@@ -465,6 +458,15 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
           </div>
         )}
       </section>
+
+      {/* Informes (del último diagnóstico completado) */}
+      {completado && (
+        <InformesEmpresa
+          diagnosticoId={completado.id}
+          empresaNombre={empresa.razonSocial}
+          esCliente={esCliente}
+        />
+      )}
 
       {/* Solicitudes */}
       {empresa.solicitudes.length > 0 && (

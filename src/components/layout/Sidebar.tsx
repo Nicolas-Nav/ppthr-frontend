@@ -7,7 +7,6 @@ import { LogoutButton } from "@/components/auth/LogoutButton";
 
 const ITEMS = [
   { href: "/empresas", label: "Empresas" },
-  { href: "/informes", label: "Informes" },
   { href: "/reportes", label: "Reportes" },
 ];
 
