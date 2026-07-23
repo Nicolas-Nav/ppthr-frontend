@@ -40,7 +40,39 @@ interface Resumen {
     conversionServicioPct: number | null;
     solicitudes: number;
     ingresosUf: number;
+    mrrUf: number;
+    arrUf: number;
   };
+  brechas: {
+    top: Conteo[];
+    porDimension: Conteo[];
+    porSector: Conteo[];
+    porTamano: Conteo[];
+    costoDesordenClp: number;
+  };
+  benchmarking: {
+    madurezPorSector: Promedio[];
+    madurezPorTamano: Promedio[];
+    percentilesPorDimension: {
+      dimension: string;
+      p25: number;
+      p50: number;
+      p75: number;
+    }[];
+  };
+  cumplimiento: {
+    pctConBrechasLegales: number | null;
+    temasLegales: Conteo[];
+    costoLegalClp: number;
+  };
+  uso: {
+    tiempoPromedioMin: number | null;
+  };
+}
+
+// Formatea CLP abreviado a millones ("$25,1M"), como en los informes.
+function clpM(n: number): string {
+  return "$" + (n / 1_000_000).toFixed(1).replace(".", ",") + "M";
 }
 
 function StatTile({
@@ -162,7 +194,8 @@ export function PanelReportes() {
   if (error) return <p className="mt-8 text-sm text-rose-600">{error}</p>;
   if (!data) return <p className="mt-8 text-sm text-muted">Cargando reportes…</p>;
 
-  const { cartera, madurez, conversion } = data;
+  const { cartera, madurez, conversion, brechas, benchmarking, cumplimiento, uso } =
+    data;
 
   if (cartera.totalEmpresas === 0)
     return (
@@ -296,11 +329,131 @@ export function PanelReportes() {
             valor={`${conversion.ingresosUf} UF`}
             sub={`${conversion.solicitudes} solicitud${conversion.solicitudes === 1 ? "" : "es"}`}
           />
+          <StatTile
+            label="MRR (Acompañamiento)"
+            valor={`${conversion.mrrUf} UF`}
+            sub="ingreso recurrente mensual"
+          />
+          <StatTile
+            label="ARR (proyección 12m)"
+            valor={`${conversion.arrUf} UF`}
+            sub="anual = MRR × 12"
+          />
+        </div>
+      </div>
+
+      {/* C. Brechas más frecuentes */}
+      <div>
+        <p className="dg-eyebrow mb-3 text-emerald-600">
+          C · Brechas más frecuentes
+        </p>
+        <div className="grid gap-4 lg:grid-cols-3">
+          <StatTile
+            label="Costo del desorden (cartera)"
+            valor={clpM(brechas.costoDesordenClp)}
+            sub="exposición legal + rotación estimada"
+          />
+          <div className="lg:col-span-2">
+            <Card titulo="Top brechas transversales">
+              <BarrasConteo items={brechas.top} />
+            </Card>
+          </div>
+          <Card titulo="Brechas por dimensión">
+            <BarrasConteo items={brechas.porDimension} />
+          </Card>
+          <Card titulo="Brechas por industria (sector)">
+            <BarrasConteo items={brechas.porSector} />
+          </Card>
+          <Card titulo="Brechas por tamaño">
+            <BarrasConteo items={brechas.porTamano} />
+          </Card>
+        </div>
+      </div>
+
+      {/* D. Benchmarking */}
+      <div>
+        <p className="dg-eyebrow mb-3 text-emerald-600">D · Benchmarking</p>
+        <Card titulo="Percentiles de madurez por dimensión (P25 · P50 · P75)">
+          {benchmarking.percentilesPorDimension.length === 0 ? (
+            <p className="text-[13px] text-muted">Sin datos.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[420px] text-sm">
+                <thead>
+                  <tr className="border-b border-line text-left text-[11px] uppercase tracking-wide text-muted">
+                    <th className="py-2 pr-4 font-semibold">Dimensión</th>
+                    <th className="py-2 pr-4 text-right font-semibold">P25</th>
+                    <th className="py-2 pr-4 text-right font-semibold">P50</th>
+                    <th className="py-2 text-right font-semibold">P75</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {benchmarking.percentilesPorDimension.map((d) => (
+                    <tr key={d.dimension} className="border-b border-line last:border-0">
+                      <td className="py-2 pr-4 text-[13px] text-copy">{d.dimension}</td>
+                      <td className="py-2 pr-4 text-right tabular-nums text-ink">{d.p25}%</td>
+                      <td className="py-2 pr-4 text-right tabular-nums text-ink">{d.p50}%</td>
+                      <td className="py-2 text-right tabular-nums text-ink">{d.p75}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="mt-3 text-[12px] text-muted">
+            Dónde está una empresa respecto al 25/50/75% de la cartera en cada
+            dimensión. Confiable con más datos por industria y tamaño.
+          </p>
+        </Card>
+      </div>
+
+      {/* E. Cumplimiento legal */}
+      <div>
+        <p className="dg-eyebrow mb-3 text-emerald-600">
+          E · Cumplimiento y orden legal
+        </p>
+        <div className="grid gap-4 lg:grid-cols-3">
+          <StatTile
+            label="Empresas con brechas legales"
+            valor={
+              cumplimiento.pctConBrechasLegales != null
+                ? `${cumplimiento.pctConBrechasLegales}%`
+                : "—"
+            }
+            sub="de las que completaron el diagnóstico"
+          />
+          <StatTile
+            label="Costo del desorden legal"
+            valor={clpM(cumplimiento.costoLegalClp)}
+            sub="exposición a multas DT (agregado)"
+          />
+          <div className="lg:col-span-3">
+            <Card titulo="Temas legales más recurrentes">
+              <BarrasConteo items={cumplimiento.temasLegales} />
+            </Card>
+          </div>
+        </div>
+      </div>
+
+      {/* G. Uso del producto */}
+      <div>
+        <p className="dg-eyebrow mb-3 text-emerald-600">G · Uso del producto</p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <StatTile
+            label="Tiempo promedio del diagnóstico"
+            valor={
+              uso.tiempoPromedioMin != null ? `${uso.tiempoPromedioMin} min` : "—"
+            }
+            sub="desde que se inicia hasta finalizar"
+          />
         </div>
       </div>
 
       <p className="text-[12px] text-muted">
-        Pendientes: brechas frecuentes (C), benchmarking (D), cumplimiento legal agregado (E) y uso del producto (G) — necesitan volumen o instrumentación de eventos. Ingreso recurrente (MRR) y retención en Acompañamiento quedan para cuando se modele la facturación recurrente.
+        Del uso del producto (G) falta el detalle por módulo y los puntos de
+        abandono por pregunta: requieren instrumentación de eventos que aún no
+        existe. El benchmarking (D) y las brechas (C) ganan confiabilidad con más
+        volumen de cartera.
       </p>
     </div>
   );
