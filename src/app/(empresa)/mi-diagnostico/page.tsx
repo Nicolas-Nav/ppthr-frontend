@@ -1,5 +1,11 @@
 import { MiDiagnostico } from "@/components/empresa/MiDiagnostico";
+import RegistrarUso from "@/components/suite/RegistrarUso";
 
 export default function MiDiagnosticoPage() {
-  return <MiDiagnostico />;
+  return (
+    <>
+      <RegistrarUso modulo="mi-diagnostico" />
+      <MiDiagnostico />
+    </>
+  );
 }

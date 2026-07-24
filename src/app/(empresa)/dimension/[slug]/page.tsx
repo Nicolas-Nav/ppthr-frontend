@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { dimensionPorSlug } from "@/lib/suite";
+import RegistrarUso from "@/components/suite/RegistrarUso";
 
 // En Next 16 params es una Promise.
 export default async function DimensionPage({
@@ -22,6 +23,7 @@ export default async function DimensionPage({
 
   return (
     <div className="px-4">
+      <RegistrarUso modulo="dimension" />
       <p className="text-[12.5px] text-muted">
         <Link href="/portada" className="hover:underline">
           Portada

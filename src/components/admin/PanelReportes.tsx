@@ -67,6 +67,11 @@ interface Resumen {
   };
   uso: {
     tiempoPromedioMin: number | null;
+    abandono: {
+      sinResponder: number;
+      porDimension: { dimension: string; cantidad: number }[];
+    };
+    porModulo: { modulo: string; etiqueta: string; aperturas: number }[];
   };
 }
 
@@ -438,7 +443,7 @@ export function PanelReportes() {
       {/* G. Uso del producto */}
       <div>
         <p className="dg-eyebrow mb-3 text-emerald-600">G · Uso del producto</p>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 lg:grid-cols-3">
           <StatTile
             label="Tiempo promedio del diagnóstico"
             valor={
@@ -446,14 +451,39 @@ export function PanelReportes() {
             }
             sub="desde que se inicia hasta finalizar"
           />
+          <StatTile
+            label="Diagnósticos abandonados"
+            valor={String(
+              uso.abandono.sinResponder +
+                uso.abandono.porDimension.reduce((s, d) => s + d.cantidad, 0),
+            )}
+            sub={`${uso.abandono.sinResponder} sin ninguna respuesta`}
+          />
+          <div className="lg:col-span-3 grid gap-3 lg:grid-cols-2">
+            <Card titulo="Abandono por dimensión (última respondida)">
+              <BarrasConteo
+                items={uso.abandono.porDimension.map((d) => ({
+                  label: d.dimension,
+                  n: d.cantidad,
+                }))}
+              />
+            </Card>
+            <Card titulo="Aperturas por módulo de la Suite">
+              <BarrasConteo
+                items={uso.porModulo.map((m) => ({
+                  label: m.etiqueta,
+                  n: m.aperturas,
+                }))}
+              />
+            </Card>
+          </div>
         </div>
       </div>
 
       <p className="text-[12px] text-muted">
-        Del uso del producto (G) falta el detalle por módulo y los puntos de
-        abandono por pregunta: requieren instrumentación de eventos que aún no
-        existe. El benchmarking (D) y las brechas (C) ganan confiabilidad con más
-        volumen de cartera.
+        El benchmarking (D) y las brechas (C) ganan confiabilidad con más volumen
+        de cartera. El uso por módulo (G) se registra desde que un cliente Suite
+        abre cada sección, así que se irá poblando con la actividad real.
       </p>
     </div>
   );
