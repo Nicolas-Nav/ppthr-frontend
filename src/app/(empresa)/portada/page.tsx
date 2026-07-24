@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { DIMENSIONES } from "@/lib/suite";
+import RegistrarUso from "@/components/suite/RegistrarUso";
 
 export default function PortadaPage() {
   return (
     <div className="px-4">
+      <RegistrarUso modulo="portada" />
       <header className="dg-fade-up">
         <p className="dg-eyebrow text-emerald-600">Suite RR.HH.</p>
         <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink">
