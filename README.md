@@ -42,7 +42,6 @@ src/
     (public)/          rutas sin cuenta: / (→ /diagnostico), /diagnostico, /encuesta/[id], /resultados/[id], /privacidad
     (admin)/           panel admin (guard rol ADMIN): /empresas, /reportes
     (empresa)/         Suite del cliente (guard rol EMPRESA): /portada, /dimension/[slug], /mi-diagnostico, /mis-informes, /marco
-    marco-estrategico/ Marco Estratégico — página libre (sin login)
     login/             login (JWT)
     layout.tsx         layout raíz
   components/
@@ -92,9 +91,9 @@ npm run lint    # lint
 - ✅ **Admin — Empresas** (`/empresas`): tabla con estado y madurez, paginación, botón a Informes.
 - ✅ **Admin — Informes en la ficha** (`InformesEmpresa`, dentro de `/empresas/[id]`; ya no hay página `/informes`): generar/regenerar (con confirmación) / activar / descargar. Empresa normal ve solo el Ejecutivo (gratis); Cliente Suite ve los 3. Feedback por **toast**.
 - ✅ **Toasts + confirmaciones de marca**: `ToastProvider`/`useToast` (montado global) y `ConfirmDialog` reemplazan el `window.confirm`/mensajes inline; helper `lib/descargarArchivo` centraliza la descarga de binarios.
-- ✅ **Marco Estratégico** (`/marco` en la Suite, con login): embudo de 9 capas con paridad HTML (validadores, chips, buscador, ejemplos por rubro, encadenamiento, "Ayúdame a construirla"), resumen con revisión IA y export Word/PDF/.txt/.json. Carga/guarda por `clienteSuiteId`. La página pública `/marco-estrategico` **fue retirada**.
+- ✅ **Marco Estratégico** (`/marco` en la Suite, **solo con login**): embudo de 9 capas con paridad HTML (validadores, chips, buscador, ejemplos por rubro, encadenamiento, "Ayúdame a construirla"), resumen con alertas de coherencia locales y export Word/PDF/.txt/.json. Carga/guarda por `clienteSuiteId`. Se retiró el modo libre y el botón de revisión con IA.
 - ✅ **Suite Cliente** (`/portada`, rol EMPRESA): `SuiteTopbar` (nombre real de la empresa) + 8 dimensiones + riel con Marco/Diagnóstico/Informes.
-- ✅ **Admin — Reportes** (`/reportes`): familias A/B/F (cartera, madurez agregada, conversión) anonimizadas.
+- ✅ **Admin — Reportes** (`/reportes`): familias **A–G + MRR** anonimizadas (cartera, madurez, brechas frecuentes, benchmarking por percentiles, cumplimiento legal, conversión + MRR/ARR, tiempo del diagnóstico).
 - ✅ **Admin — detalle de empresa** (`/empresas/[id]`): ficha, indicadores, diagnósticos, solicitudes + acciones (editar / convertir a ClienteSuite / **enviar invitación** / eliminar).
 - ✅ **Suite Cliente — Diagnóstico** (`/mi-diagnostico`): madurez/nivel del último completado con link a resultados, continuar el en curso, o **crear uno nuevo**. **Mis Informes** (`/mis-informes`, **A3**): muestra los 3 informes; Hoja de Ruta y Carta Gantt como vitrina bloqueada con botón **Solicitar plan**; Ejecutivo descargable.
 

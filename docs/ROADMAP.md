@@ -15,11 +15,11 @@ a `desarrollo`).
 | Encuesta | público | ✅ `EncuestaModulos` (gates, spn/cumplimiento/factual, progreso, guía por tamaño) |
 | Resultados | público | ✅ `DashboardResultados` fiel al HTML (nivel, brechas, multa, categorías, planes) |
 | Auth / login | transversal | ✅ login JWT + guards de rol (`/login`, `AuthGuard`, token en localStorage) |
-| Marco Estratégico | libre + cliente | ✅ embudo 9 capas con **paridad HTML** (validadores en vivo, chips de palabras, buscador, ejemplos ordenados por rubro, encadenamiento obj→estr→inic→kpi, botón "Siguiente capa", "Ayúdame a construirla" en todos los campos) + resumen/declaración con revisión IA; exporta Word/PDF/.txt/.json. **Vive solo en la Suite (con login)**, carga/guarda por `clienteSuiteId` y prellena la empresa read-only. La página pública `/marco-estrategico` **fue retirada** (los endpoints `marco_libre` del backend siguen existiendo, pero ya no se exponen sin login). Carga robusta (no sobrescribe si falla) |
+| Marco Estratégico | solo Suite | ✅ embudo 9 capas con **paridad HTML** (validadores en vivo, chips de palabras, buscador, ejemplos por rubro, encadenamiento obj→estr→inic→kpi, "Siguiente capa", "Ayúdame a construirla") + resumen/declaración con alertas de coherencia locales; exporta Word/PDF/.txt/.json. **Solo para Cliente Suite con sesión** (todo el controller exige login): carga/guarda por `clienteSuiteId`, prellena la empresa read-only. Se retiró el **modo libre** (endpoints + tabla `marco_libre`) y el botón de **revisión con IA**. Carga robusta (no sobrescribe si falla) |
 | Suite Cliente (empresa) | empresa | ✅ `SuiteTopbar` (nombre real de la empresa desde la cuenta) + `SidebarSuite` + `RielSuite` + `/portada`. **Marco, Diagnóstico e Informes conectados:** `/mi-diagnostico` (madurez + link a resultados, o **crear diagnóstico**) y `/mis-informes` (**A3**: muestra los 3 informes; Hoja de Ruta y Gantt como **vitrina bloqueada** con botón **Solicitar plan**; Ejecutivo descargable). Resto de módulos "Próximamente" |
 | Cuenta por invitación (A2) | admin → empresa | ✅ Botón "Enviar invitación" en `DetalleEmpresa` → correo con link → el cliente define su clave en `/activar/[token]` (backend: `Usuario.passwordHash` opcional + token; login rechaza cuenta no activada). Verificado e2e |
 | Empresas — panel | admin | ✅ `TablaEmpresas` (lista) + `DetalleEmpresa` (`/empresas/[id]`): ficha, indicadores, diagnósticos, solicitudes y acciones (editar / convertir a ClienteSuite / **enviar invitación** / eliminar) |
-| Reportes internos agregados | admin | ✅ **Familias A, B y F completas** (`PanelReportes` + `GET /reportes/resumen`, anonimizado). Faltan C/D/E/G (brechas, benchmarking, cumplimiento agregado, uso) y MRR/retención |
+| Reportes internos agregados | admin | ✅ **Familias A–G + MRR** (`PanelReportes` + `GET /reportes/resumen`, anonimizado, cache 60s): cartera (A), madurez (B), **brechas frecuentes (C** + costo del desorden), **benchmarking (D**, percentiles P25/P50/P75 por dimensión), **cumplimiento legal (E)**, conversión + **MRR/ARR (F)** y **tiempo del diagnóstico (G)**. Solo falta de G el uso por módulo / abandono por pregunta (requiere instrumentación de eventos) |
 | Informes | admin + empresa | ✅ **Los 3 informes fieles al entregable real de Patricio (v2):** Ejecutivo (PDF, con foto+trayectoria del fundador, pasos a seguir, contexto de mercado, "¿cómo avanzamos?"), Hoja de Ruta (PPTX, 8 slides **SMART** + mapa de calor + método 6R), Carta Gantt (XLSX, **2 hojas**: Cuadro de Mando con fórmulas + tabla con paso a paso, Estado/%Avance y cronograma). **Se generan/descargan desde la ficha de la empresa** (`InformesEmpresa`, ya no hay menú "Informes"): empresa normal ve solo el Ejecutivo (gratis), Cliente Suite ve los 3. Generar/Regenerar pide **confirmación** y todo da **toast**. La IA se llama **1 vez al generar**; descargar es gratis |
 | UX / feedback | transversal | ✅ **Toasts de marca** (`ToastProvider`/`useToast`, navy/emerald/rose) en invitación, convertir, eliminar, guardar, solicitudes, activación e informes · **`ConfirmDialog`** de marca (reemplaza el `window.confirm`) para convertir/eliminar/generar · botón "Ver ficha" en la tabla de empresas · helper `lib/descargarArchivo` (descarga DRY) |
 | Solicitar plan (A1) | público + empresa | ✅ `POST /solicitudes/publica` (token del diagnóstico como credencial, monto fijo por servicio, correo al admin, rate-limit 5/min). Botones cableados en Resultados y en Mis Informes. **Precios (A4):** Plan de acción 1 UF (incluye Hoja de Ruta + Gantt), Acompañamiento 4 UF/mes |
@@ -29,14 +29,14 @@ a `desarrollo`).
 
 ## Cómo vamos y qué sigue
 
-**Cómo vamos (jul-2026):** el flujo completo está cerrado punta a punta —captación → diagnóstico → resultados → solicitud → cuenta por invitación → Suite del cliente— y los **3 informes** quedaron fieles a los entregables reales de Patricio. Las 4 decisiones de producto de Patricio (A1 solicitar, A2 cuenta, A3 informes, A4 precios) están implementadas y verificadas con e2e. Últimas rondas: **informes movidos a la ficha**, **toasts + ConfirmDialog** de marca, **cache** de preguntas/reportes (menos hits a Aiven), y limpieza de deuda técnica (helper de descarga DRY, borrado de la página `/informes` huérfana, split del archivo de renderers). **Suite e2e: 8/8 · 61 tests verdes.**
+**Cómo vamos (jul-2026):** el flujo completo está cerrado punta a punta —captación → diagnóstico → resultados → solicitud → cuenta por invitación → Suite del cliente— y los **3 informes** quedaron fieles a los entregables reales de Patricio. Las 4 decisiones de producto de Patricio (A1 solicitar, A2 cuenta, A3 informes, A4 precios) están implementadas y verificadas con e2e. Últimas rondas: **informes movidos a la ficha**, **toasts + ConfirmDialog** de marca, **cache** de preguntas/reportes, limpieza de deuda técnica (descarga DRY, borrado de `/informes` huérfano, split de renderers), **Marco solo-Suite** (sin modo libre ni revisión IA), **DS 44** condicional en el Ejecutivo, **Reportes C/D/E/G + MRR**, y fix de `parseMultaUtm` (multa de valor único). **Suite e2e: 8/8 · 59 tests verdes.**
 
 **Qué sigue (orden sugerido):**
 
 1. **Config del correo** — apuntar `ADMIN_EMAIL` a `contacto@ppthr.cl` y, para el remitente propio, activar Google Workspace del dominio.
 2. **Retención (Ley 21.719)** — decisión de Patricio: ¿borrado automático de datos vencidos (24m/5a) o proceso manual? Luego implementarlo o documentarlo.
 3. **Infra a Chile (antes de producción)** — migrar la BD de Aiven a **GCP Santiago** (Cloud SQL + Cloud Run). Es lo que vuelve verdadera la Política de Privacidad. Configurar respaldos cifrados. Cargar saldo en Claude cerca de la fecha de operar.
-4. **Opcionales / menores** — sesión en cookie httpOnly + middleware (guard SSR sin "flash"); tabla condicional "Punto de atención · DS 44" en el Ejecutivo; Reportes C/D/E/G + MRR; migrar el borrador libre del Marco a la cuenta; fix de `parseMultaUtm` para la multa de valor único "150".
+4. **Opcionales / menores** — sesión en **cookie httpOnly + middleware** (guard SSR sin "flash", más resistente a XSS); y el **uso por módulo / abandono por pregunta** de Reportes-G (requiere instrumentación de eventos).
 
 ## P0 — Encuesta (`EncuestaModulos`)
 
@@ -78,12 +78,11 @@ a `desarrollo`).
 
 7. **Informes (admin)** (`/informes`). Listar por diagnóstico (`GET /informes/diagnostico/:id`), **activar** Hoja de Ruta / Carta Gantt (`PATCH /informes/:id/activar` — el desbloqueo pago) y **descargar** los 3 (`POST /informes/:id/descargar`).
 
-8. ✅ **Marco Estratégico** (`/marco-estrategico`) — **página libre (sin login)**, no bajo `(empresa)`. Porté el HTML de referencia (`Marco-estrategico_v10.html`) como embudo/acordeón de 9 capas: se rellenan las capas y "Ver mi Marco completo →" arma la declaración (vista resumen). El resumen trae alertas de coherencia (cliente), botón "Revisar con IA" (`POST /marco-estrategico/revisar-ia`) y exportar (.txt / .json / imprimir / PDF). Persiste el borrador en el backend por token de navegador (`GET/PUT /marco-estrategico/libre/:token`, tabla `marco_libre`) sin login.
-   - Pendiente: **conectar** ese borrador libre al `MarcoEstrategico` real (1:1 con ClienteSuite) cuando el cliente tenga cuenta, y un "Ya lo tengo — cargarlo" para pegar/importar un marco existente.
+8. ✅ **Marco Estratégico** (`/marco` en la Suite, **solo con login**). Embudo/acordeón de 9 capas (porteado de `Marco-estrategico_v10.html`); "Ver mi Marco completo →" arma la declaración (vista resumen) con alertas de coherencia locales y exportar (.txt / .json / imprimir / PDF). Carga/guarda por `clienteSuiteId` (1:1 con ClienteSuite). Se **retiró** el modo libre por token (`marco_libre`) y el botón de revisión con IA.
 
 ## P4 — Cuando haya volumen
 
-9. **Reportes internos (admin)** (`/reportes`). Panel agregado y anonimizado (doc "Reportes_Internos_Indicadores_Administrador"). Depende de que el backend exponga esos endpoints agregados (aún no existen).
+9. ✅ **Reportes internos (admin)** (`/reportes`). Panel agregado y anonimizado (doc "Reportes_Internos_Indicadores_Administrador"): familias A–G + MRR desde `GET /reportes/resumen` (cacheado 60s). Solo queda el uso por módulo / abandono por pregunta (G), que necesita instrumentación de eventos.
 
 ## Seguridad — Ley 21.719 (spec del cliente, SEG-01…06)
 
@@ -102,7 +101,6 @@ Requisitos de seguridad para la certificación (entra en vigencia dic-2026). Lo 
 - ✅ Lints del React Compiler de Next 16 limpiados (memoización no preservable, comillas sin escapar, mutación de variable en render, `setState` en efecto) en `EncuestaModulos`, `ControlPregunta`, `AuthGuard` y `PanelInformes`. `npm run lint` pasa sin errores.
 - ✅ Consentimiento Ley 21.719: el backend ya **persiste** `aceptoPrivacidad` + `versionPolitica` + `fechaConsentimiento` (estampada en el servidor) en `Empresa`, y **exige** la aceptación (`@Equals(true)` → 400 sin ella). El formulario ya los enviaba.
 - ✅ `lib/api.ts` ya maneja auth: agrega `Authorization: Bearer`, en 401 borra el token y redirige a `/login`, y expone el mensaje de error del backend.
-- Multas sin rango (backend, diferido — el cliente confirmará montos): `parseMultaUtm`
-  solo parsea `N-M`, así que la multa de valor único `"150"` (notificación de
-  accidentes graves/fatales, la más alta) queda `null` y el contador la trata como
-  variable en vez de sumarla. Las 6 `"variable"` sí deben quedar como `+`.
+- ✅ Multa de valor único: `parseMultaUtm` ahora también acepta un número solo
+  (ej. `"150"`, accidentes graves/fatales) además de los rangos `N-M`; las
+  `"variable"` siguen sin sumar. La pregunta afectada quedó actualizada en la BD.
