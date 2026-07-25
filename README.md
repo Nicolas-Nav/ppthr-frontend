@@ -34,6 +34,13 @@ npm run dev
 
 Abre [http://localhost:3000](http://localhost:3000).
 
+## Despliegue (GCP)
+
+El `Dockerfile` para producción vive en este repo. La infraestructura completa
+(Terraform, arquitectura y costos) está documentada en el backend:
+**`ppthr-backend/infra/DEPLOY.md`**. En prod, `NEXT_PUBLIC_API_URL` apunta al
+dominio real de la API (se hornea en el build).
+
 ## Estructura del proyecto
 
 ```
