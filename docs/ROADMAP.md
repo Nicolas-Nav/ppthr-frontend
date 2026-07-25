@@ -19,24 +19,24 @@ a `desarrollo`).
 | Suite Cliente (empresa) | empresa | ✅ `SuiteTopbar` (nombre real de la empresa desde la cuenta) + `SidebarSuite` + `RielSuite` + `/portada`. **Marco, Diagnóstico e Informes conectados:** `/mi-diagnostico` (madurez + link a resultados, o **crear diagnóstico**) y `/mis-informes` (**A3**: muestra los 3 informes; Hoja de Ruta y Gantt como **vitrina bloqueada** con botón **Solicitar plan**; Ejecutivo descargable). Resto de módulos "Próximamente" |
 | Cuenta por invitación (A2) | admin → empresa | ✅ Botón "Enviar invitación" en `DetalleEmpresa` → correo con link → el cliente define su clave en `/activar/[token]` (backend: `Usuario.passwordHash` opcional + token; login rechaza cuenta no activada). Verificado e2e |
 | Empresas — panel | admin | ✅ `TablaEmpresas` (lista) + `DetalleEmpresa` (`/empresas/[id]`): ficha, indicadores, diagnósticos, solicitudes y acciones (editar / convertir a ClienteSuite / **enviar invitación** / eliminar) |
-| Reportes internos agregados | admin | ✅ **Familias A–G + MRR** (`PanelReportes` + `GET /reportes/resumen`, anonimizado, cache 60s): cartera (A), madurez (B), **brechas frecuentes (C** + costo del desorden), **benchmarking (D**, percentiles P25/P50/P75 por dimensión), **cumplimiento legal (E)**, conversión + **MRR/ARR (F)** y **tiempo del diagnóstico (G)**. Solo falta de G el uso por módulo / abandono por pregunta (requiere instrumentación de eventos) |
+| Reportes internos agregados | admin | ✅ **Familias A–G + MRR** (`PanelReportes` + `GET /reportes/resumen`, anonimizado, cache 60s): cartera (A), madurez (B), **brechas frecuentes (C** + costo del desorden), **benchmarking (D**, percentiles P25/P50/P75 por dimensión), **cumplimiento legal (E)**, conversión + **MRR/ARR (F)** y **uso (G)**: tiempo del diagnóstico, **abandono por dimensión** y **aperturas por módulo** (vía `EventoUso` + `RegistrarUso` en las páginas de la Suite) |
 | Informes | admin + empresa | ✅ **Los 3 informes fieles al entregable real de Patricio (v2):** Ejecutivo (PDF, con foto+trayectoria del fundador, pasos a seguir, contexto de mercado, "¿cómo avanzamos?"), Hoja de Ruta (PPTX, 8 slides **SMART** + mapa de calor + método 6R), Carta Gantt (XLSX, **2 hojas**: Cuadro de Mando con fórmulas + tabla con paso a paso, Estado/%Avance y cronograma). **Se generan/descargan desde la ficha de la empresa** (`InformesEmpresa`, ya no hay menú "Informes"): empresa normal ve solo el Ejecutivo (gratis), Cliente Suite ve los 3. Generar/Regenerar pide **confirmación** y todo da **toast**. La IA se llama **1 vez al generar**; descargar es gratis |
 | UX / feedback | transversal | ✅ **Toasts de marca** (`ToastProvider`/`useToast`, navy/emerald/rose) en invitación, convertir, eliminar, guardar, solicitudes, activación e informes · **`ConfirmDialog`** de marca (reemplaza el `window.confirm`) para convertir/eliminar/generar · botón "Ver ficha" en la tabla de empresas · helper `lib/descargarArchivo` (descarga DRY) |
 | Solicitar plan (A1) | público + empresa | ✅ `POST /solicitudes/publica` (token del diagnóstico como credencial, monto fijo por servicio, correo al admin, rate-limit 5/min). Botones cableados en Resultados y en Mis Informes. **Precios (A4):** Plan de acción 1 UF (incluye Hoja de Ruta + Gantt), Acompañamiento 4 UF/mes |
 | Correos (backend) | transversal | ✅ 4 correos con plantilla HTML de marca (empresa nueva, link de continuación, encuesta completada, **invitación de cuenta**, **aviso de solicitud**). SMTP Gmail probado. **Destino decidido: contacto@ppthr.cl** (config + remitente propio con Google Workspace = pendiente) |
-| Seguridad (backend) | transversal | ✅ SEG-02/03/04/06 del MVP + **rate limiting** (`@nestjs/throttler`): global 100/min, login 10/min, revisar-ia 5/min, crear empresa/solicitud 5/min. El **flujo de responder la encuesta va exento** (`@SkipThrottle`, protegido por token) — antes se cortaba con 429 a mitad de las ~194 preguntas. Inyección SQL cubierta por Prisma. SEG-01/05 diferidos; respaldos+región Chile = infra |
+| Seguridad (backend) | transversal | ✅ SEG-02/03/04/06 del MVP + **rate limiting** (`@nestjs/throttler`): global 100/min, login 10/min, crear empresa/solicitud 5/min. El **flujo de responder la encuesta va exento** (`@SkipThrottle`, protegido por token) — antes se cortaba con 429 a mitad de las ~194 preguntas. Inyección SQL cubierta por Prisma. SEG-01/05 diferidos; respaldos+región Chile = infra |
 | UI base | admin | ✅ `Sidebar` navy de marca + encabezados; queda `ui/Button` del starter (sin uso activo) |
 
 ## Cómo vamos y qué sigue
 
-**Cómo vamos (jul-2026):** el flujo completo está cerrado punta a punta —captación → diagnóstico → resultados → solicitud → cuenta por invitación → Suite del cliente— y los **3 informes** quedaron fieles a los entregables reales de Patricio. Las 4 decisiones de producto de Patricio (A1 solicitar, A2 cuenta, A3 informes, A4 precios) están implementadas y verificadas con e2e. Últimas rondas: **informes movidos a la ficha**, **toasts + ConfirmDialog** de marca, **cache** de preguntas/reportes, limpieza de deuda técnica (descarga DRY, borrado de `/informes` huérfano, split de renderers), **Marco solo-Suite** (sin modo libre ni revisión IA), **DS 44** condicional en el Ejecutivo, **Reportes C/D/E/G + MRR**, y fix de `parseMultaUtm` (multa de valor único). **Suite e2e: 8/8 · 59 tests verdes.**
+**Cómo vamos (jul-2026):** el flujo completo está cerrado punta a punta —captación → diagnóstico → resultados → solicitud → cuenta por invitación → Suite del cliente— y los **3 informes** quedaron fieles a los entregables reales de Patricio. Las 4 decisiones de producto de Patricio (A1 solicitar, A2 cuenta, A3 informes, A4 precios) están implementadas y verificadas con e2e. Últimas rondas: **informes movidos a la ficha**, **toasts + ConfirmDialog** de marca, **cache** de preguntas/reportes, limpieza de deuda técnica (descarga DRY, borrado de `/informes` huérfano, split de renderers), **Marco solo-Suite** (sin modo libre ni revisión IA), **DS 44** condicional en el Ejecutivo, **Reportes C/D/E/G + MRR**, y fix de `parseMultaUtm` (multa de valor único). **Suite e2e: 8/8 · 59 tests verdes.** Últimos cierres: **Reportes-G completo** (abandono por dimensión + aperturas por módulo con `EventoUso`/`RegistrarUso`) y la **infraestructura GCP como código** (`ppthr-backend/infra/`: Dockerfiles verificados con build real + Terraform Santiago + runbook con 3 versiones de precio).
 
 **Qué sigue (orden sugerido):**
 
 1. **Config del correo** — apuntar `ADMIN_EMAIL` a `contacto@ppthr.cl` y, para el remitente propio, activar Google Workspace del dominio.
 2. **Retención (Ley 21.719)** — decisión de Patricio: ¿borrado automático de datos vencidos (24m/5a) o proceso manual? Luego implementarlo o documentarlo.
-3. **Infra a Chile (antes de producción)** — migrar la BD de Aiven a **GCP Santiago** (Cloud SQL + Cloud Run). Es lo que vuelve verdadera la Política de Privacidad. Configurar respaldos cifrados. Cargar saldo en Claude cerca de la fecha de operar.
-4. **Opcionales / menores** — sesión en **cookie httpOnly + middleware** (guard SSR sin "flash", más resistente a XSS); y el **uso por módulo / abandono por pregunta** de Reportes-G (requiere instrumentación de eventos).
+3. **Infra a Chile (antes de producción)** — la infraestructura ya está **como código** en `ppthr-backend/infra/` (Dockerfiles + Terraform + runbook `DEPLOY.md`); **falta ejecutarla**: crear el proyecto GCP, `terraform apply` y migrar la BD de Aiven a **GCP Santiago**. Es lo que vuelve verdadera la Política de Privacidad. Configurar respaldos. Cargar saldo en Claude cerca de la fecha de operar.
+4. **Opcionales / menores** — sesión en **cookie httpOnly + middleware** (guard SSR sin "flash", más resistente a XSS).
 
 ## P0 — Encuesta (`EncuestaModulos`)
 
@@ -66,7 +66,7 @@ a `desarrollo`).
 
 ## P2 — Auth (desbloquea todo lo de admin y empresa) ✅
 
-4. ✅ **Login + token**. Página `/login` (`POST /auth/login`) guarda el `accessToken` (JWT) en localStorage (`lib/auth.ts`); `lib/api.ts` manda `Authorization: Bearer` y en 401 borra el token y redirige a `/login`. Redirige por rol tras entrar (ADMIN → `/empresas`, EMPRESA → `/marco-estrategico`).
+4. ✅ **Login + token**. Página `/login` (`POST /auth/login`) guarda el `accessToken` (JWT) en localStorage (`lib/auth.ts`); `lib/api.ts` manda `Authorization: Bearer` y en 401 borra el token y redirige a `/login`. Redirige por rol tras entrar (ADMIN → `/empresas`, EMPRESA → `/portada`).
 
 5. ✅ **Guards de layout**. `AuthGuard` (client) exige el rol: `(admin)/layout.tsx` = ADMIN, `(empresa)/layout.tsx` = EMPRESA; sin sesión o rol distinto → `/login`. Botón "Cerrar sesión" en el Sidebar.
 
@@ -74,15 +74,15 @@ a `desarrollo`).
 
 ## P3 — Módulos con login
 
-6. **Panel de Empresas (admin)** (`TablaEmpresas`). Listar (`GET /empresas`), ver detalle (`GET /empresas/:id` con diagnósticos/solicitudes/clienteSuite), estados (interesado / encuesta completa / incompleta — ya marcado como TODO en el componente), y las acciones `PATCH`/`DELETE` que agregamos en el backend. Botón "convertir en ClienteSuite" (`POST /clientes-suite`).
+6. ✅ **Panel de Empresas (admin)** (`TablaEmpresas` + `DetalleEmpresa`). Listar (`GET /empresas`), ver detalle (`GET /empresas/:id` con diagnósticos/solicitudes/clienteSuite), estados, acciones `PATCH`/`DELETE` y botón "convertir en ClienteSuite" (`POST /clientes-suite`).
 
-7. **Informes (admin)** (`/informes`). Listar por diagnóstico (`GET /informes/diagnostico/:id`), **activar** Hoja de Ruta / Carta Gantt (`PATCH /informes/:id/activar` — el desbloqueo pago) y **descargar** los 3 (`POST /informes/:id/descargar`).
+7. ✅ **Informes (admin)** — **se generan/activan/descargan desde la ficha de la empresa** (`InformesEmpresa` dentro de `/empresas/[id]`; **ya no hay ruta `/informes`**). Listar por diagnóstico (`GET /informes/diagnostico/:id`), **activar** Hoja de Ruta / Carta Gantt (`PATCH /informes/:id/activar`) y **descargar** (`POST /informes/:id/descargar`).
 
 8. ✅ **Marco Estratégico** (`/marco` en la Suite, **solo con login**). Embudo/acordeón de 9 capas (porteado de `Marco-estrategico_v10.html`); "Ver mi Marco completo →" arma la declaración (vista resumen) con alertas de coherencia locales y exportar (.txt / .json / imprimir / PDF). Carga/guarda por `clienteSuiteId` (1:1 con ClienteSuite). Se **retiró** el modo libre por token (`marco_libre`) y el botón de revisión con IA.
 
 ## P4 — Cuando haya volumen
 
-9. ✅ **Reportes internos (admin)** (`/reportes`). Panel agregado y anonimizado (doc "Reportes_Internos_Indicadores_Administrador"): familias A–G + MRR desde `GET /reportes/resumen` (cacheado 60s). Solo queda el uso por módulo / abandono por pregunta (G), que necesita instrumentación de eventos.
+9. ✅ **Reportes internos (admin)** (`/reportes`). Panel agregado y anonimizado (doc "Reportes_Internos_Indicadores_Administrador"): familias **A–G completas** + MRR desde `GET /reportes/resumen` (cacheado 60s). G incluye tiempo del diagnóstico, **abandono por dimensión** y **aperturas por módulo** (instrumentadas con `EventoUso` + el componente `RegistrarUso` en las páginas de la Suite).
 
 ## Seguridad — Ley 21.719 (spec del cliente, SEG-01…06)
 
