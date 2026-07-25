@@ -46,7 +46,7 @@ dominio real de la API (se hornea en el build).
 ```
 src/
   app/
-    (public)/          rutas sin cuenta: / (→ /diagnostico), /diagnostico, /encuesta/[id], /resultados/[id], /privacidad
+    (public)/          rutas sin cuenta: / (→ /diagnostico), /diagnostico, /diagnostico/datos, /encuesta/[id], /resultados/[id], /activar/[token], /privacidad
     (admin)/           panel admin (guard rol ADMIN): /empresas, /reportes
     (empresa)/         Suite del cliente (guard rol EMPRESA): /portada, /dimension/[slug], /mi-diagnostico, /mis-informes, /marco
     login/             login (JWT)
@@ -57,7 +57,8 @@ src/
     resultados/     dashboard de resultados (dona, niveles, brechas, planes)
     marco/          editor del Marco Estratégico (embudo de 9 capas + resumen)
     empresa/        Suite del cliente (barra superior, sidebar de dimensiones, riel)
-    admin/          tabla de empresas, panel de informes, reportes, encabezados
+    suite/          RegistrarUso (registra apertura de módulos para el reporte de uso)
+    admin/          tabla de empresas, informes en la ficha (InformesEmpresa), reportes, encabezados
     auth/           AuthGuard (guard de rol) + botón de cerrar sesión
     brand/          Logo, RadarDiagnostico, DimensionIcon
     layout/         Sidebar del panel admin
@@ -95,12 +96,12 @@ npm run lint    # lint
 - ✅ **Resultados** (`/resultados/[id]`): fiel al HTML — dona + nivel HRBP, barras de niveles, top brechas, madurez por categoría, exposición a multas, fortalezas/brechas y planes (**1 UF / 4 UF**). Los botones "Solicitar plan"/"Acompañamiento" crean la solicitud real (**A1**, `POST /solicitudes/publica`).
 - ✅ **Auth** (`/login`): login JWT, guards de rol por layout (`AuthGuard`), cerrar sesión.
 - ✅ **Activar cuenta** (`/activar/[token]`, público): **A2** — el cliente invitado define su contraseña (`ActivarCuenta`); luego entra a la Suite.
-- ✅ **Admin — Empresas** (`/empresas`): tabla con estado y madurez, paginación, botón a Informes.
+- ✅ **Admin — Empresas** (`/empresas`): tabla con estado y madurez, paginación, botón **Ver ficha** (ícono) para entrar al detalle.
 - ✅ **Admin — Informes en la ficha** (`InformesEmpresa`, dentro de `/empresas/[id]`; ya no hay página `/informes`): generar/regenerar (con confirmación) / activar / descargar. Empresa normal ve solo el Ejecutivo (gratis); Cliente Suite ve los 3. Feedback por **toast**.
 - ✅ **Toasts + confirmaciones de marca**: `ToastProvider`/`useToast` (montado global) y `ConfirmDialog` reemplazan el `window.confirm`/mensajes inline; helper `lib/descargarArchivo` centraliza la descarga de binarios.
 - ✅ **Marco Estratégico** (`/marco` en la Suite, **solo con login**): embudo de 9 capas con paridad HTML (validadores, chips, buscador, ejemplos por rubro, encadenamiento, "Ayúdame a construirla"), resumen con alertas de coherencia locales y export Word/PDF/.txt/.json. Carga/guarda por `clienteSuiteId`. Se retiró el modo libre y el botón de revisión con IA.
 - ✅ **Suite Cliente** (`/portada`, rol EMPRESA): `SuiteTopbar` (nombre real de la empresa) + 8 dimensiones + riel con Marco/Diagnóstico/Informes.
-- ✅ **Admin — Reportes** (`/reportes`): familias **A–G + MRR** anonimizadas (cartera, madurez, brechas frecuentes, benchmarking por percentiles, cumplimiento legal, conversión + MRR/ARR, tiempo del diagnóstico).
+- ✅ **Admin — Reportes** (`/reportes`): familias **A–G + MRR** anonimizadas (cartera, madurez, brechas frecuentes, benchmarking por percentiles, cumplimiento legal, conversión + MRR/ARR, y uso: tiempo del diagnóstico + **abandono por dimensión** + **aperturas por módulo** vía `RegistrarUso`).
 - ✅ **Admin — detalle de empresa** (`/empresas/[id]`): ficha, indicadores, diagnósticos, solicitudes + acciones (editar / convertir a ClienteSuite / **enviar invitación** / eliminar).
 - ✅ **Suite Cliente — Diagnóstico** (`/mi-diagnostico`): madurez/nivel del último completado con link a resultados, continuar el en curso, o **crear uno nuevo**. **Mis Informes** (`/mis-informes`, **A3**): muestra los 3 informes; Hoja de Ruta y Carta Gantt como vitrina bloqueada con botón **Solicitar plan**; Ejecutivo descargable.
 
