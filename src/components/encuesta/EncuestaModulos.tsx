@@ -60,7 +60,10 @@ function estaRespondida(r: Respuesta | undefined): boolean {
  * de un <span>). Lo separamos: la pregunta limpia por un lado y, si hay una
  * aclaración, su texto plano por otro, para renderizarla como subtítulo.
  */
-function limpiarTexto(texto: string): { pregunta: string; extra: string | null } {
+function limpiarTexto(texto: string): {
+  pregunta: string;
+  extra: string | null;
+} {
   const i = texto.search(/<[a-z/!]/i);
   if (i === -1) return { pregunta: texto, extra: null };
   const pregunta = texto.slice(0, i).trim();
