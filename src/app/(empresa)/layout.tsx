@@ -14,7 +14,7 @@ export default function EmpresaLayout({
         <SuiteTopbar />
         <div className="flex flex-1">
           <SidebarSuite />
-          <main className="min-w-0 flex-1 px-2 py-6">{children}</main>
+          <main className="min-w-0 flex-1 px-6 py-8 sm:px-8">{children}</main>
           <RielSuite />
         </div>
       </div>

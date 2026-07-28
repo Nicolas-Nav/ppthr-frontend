@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { DIMENSIONES } from "@/lib/suite";
+import { DIMENSIONES, tonoNavy } from "@/lib/suite";
+import { IconoSuite } from "@/components/empresa/IconoSuite";
 
-// Panel izquierdo tipo acordeón (como el menú de la encuesta): cada dimensión
-// es una tarjeta; al pincharla se despliegan sus módulos debajo. En el MVP
-// ningún módulo de estas dimensiones es funcional todavía.
+// Panel izquierdo: las 8 dimensiones como acordeón, en una escala tonal navy de
+// mayor (arriba, más oscuro) a menor (abajo, más claro). Cada una lleva su
+// ícono; al abrir se despliegan sus módulos. En el MVP los módulos son
+// referencia (aún no funcionales).
 export function SidebarSuite() {
   const [abiertas, setAbiertas] = useState<Set<string>>(
     () => new Set([DIMENSIONES[0].slug]),
@@ -21,68 +23,98 @@ export function SidebarSuite() {
     });
 
   return (
-    <aside className="w-72 flex-none space-y-2.5 overflow-y-auto px-4 py-6">
+    <aside className="w-72 flex-none space-y-2 overflow-y-auto border-r border-line px-4 py-6">
       <Link
         href="/portada"
-        className="mb-1 flex items-center gap-2 px-2 py-1.5 text-[13px] font-medium text-muted transition-colors hover:text-ink"
+        className="mb-3 flex items-center gap-2 px-2 text-[12.5px] font-semibold text-muted transition-colors hover:text-ink"
       >
-        ← Volver a la portada
+        <svg
+          className="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+        >
+          <path d="M19 12H5M11 18l-6-6 6-6" />
+        </svg>
+        Portada
       </Link>
 
-      {DIMENSIONES.map((d) => {
+      <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+        Dimensiones
+      </p>
+
+      {DIMENSIONES.map((d, i) => {
         const abierta = abiertas.has(d.slug);
         return (
           <div
             key={d.slug}
-            className={`overflow-hidden rounded-2xl border bg-white transition-colors ${
-              abierta ? "border-emerald-400 shadow-sm" : "border-line"
+            style={{ backgroundColor: tonoNavy(i, DIMENSIONES.length) }}
+            className={`overflow-hidden rounded-2xl text-ondark shadow-[0_4px_14px_rgba(12,26,51,0.14)] ring-1 transition-shadow ${
+              abierta
+                ? "shadow-[0_10px_28px_rgba(12,26,51,0.22)] ring-emerald-400/60"
+                : "ring-white/5"
             }`}
           >
             <button
               type="button"
               onClick={() => toggle(d.slug)}
-              className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-paper-2/50"
+              className="flex w-full items-center gap-3 px-3.5 py-3 text-left"
             >
-              <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-emerald-600 text-[13px] font-bold text-white">
-                {d.numero}
+              <span
+                className={`flex h-10 w-10 flex-none items-center justify-center rounded-xl ${
+                  abierta
+                    ? "bg-emerald-500/25 text-emerald-300"
+                    : "bg-white/10 text-white"
+                }`}
+              >
+                <IconoSuite nombre={d.icono} className="h-[22px] w-[22px]" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[13.5px] font-semibold leading-tight text-ink">
+                <span className="block text-[13.5px] font-semibold leading-tight text-ondark">
                   {d.nombre}
                 </span>
-                <span className="mt-0.5 block text-[11px] text-muted">
+                <span className="mt-0.5 block text-[11px] text-white/60">
                   {d.modulos.length} módulo{d.modulos.length === 1 ? "" : "s"}
                 </span>
               </span>
-              <span
-                className={`flex-none text-[10px] text-muted transition-transform ${abierta ? "rotate-180" : ""}`}
+              <svg
+                className={`h-4 w-4 flex-none transition-transform ${
+                  abierta ? "rotate-180 text-emerald-300" : "text-white/60"
+                }`}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
               >
-                ▲
-              </span>
+                <path d="m6 9 6 6 6-6" />
+              </svg>
             </button>
 
             {abierta && (
-              <div className="space-y-0.5 border-t border-line px-2 py-2">
+              <div className="space-y-0.5 border-t border-white/10 px-2 pb-2 pt-1.5">
                 {d.modulos.map((m) => (
                   <div
                     key={m.nombre}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2"
+                    className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5"
                   >
-                    {m.disponible ? (
-                      <span className="h-2 w-2 flex-none rounded-full bg-emerald-500" />
-                    ) : (
-                      <span className="h-2 w-2 flex-none rounded-full border border-muted/40" />
-                    )}
                     <span
-                      className={`min-w-0 flex-1 text-[13px] leading-tight ${
-                        m.disponible ? "text-ink" : "text-copy"
+                      className={`h-1.5 w-1.5 flex-none rounded-full ${
+                        m.disponible ? "bg-emerald-400" : "bg-white/30"
                       }`}
-                    >
+                    />
+                    <span className="min-w-0 flex-1 text-[12.5px] leading-tight text-white/85">
                       {m.nombre}
                     </span>
                     {!m.disponible && (
-                      <span className="flex-none rounded bg-paper-2 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted">
-                        Próximamente
+                      <span className="flex-none rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white/55">
+                        Pronto
                       </span>
                     )}
                   </div>
