@@ -11,6 +11,8 @@ export interface SesionPayload {
   sub: number;
   rol: Rol;
   clienteSuiteId: number | null;
+  nombre: string;
+  correo: string;
   exp?: number;
 }
 
