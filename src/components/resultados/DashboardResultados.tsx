@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { Logo } from "@/components/brand/Logo";
 import { RadarDiagnostico } from "@/components/brand/RadarDiagnostico";
 import { DimensionIcon } from "@/components/brand/DimensionIcon";
+import { GuiaTamano } from "@/components/encuesta/GuiaTamano";
 import { api } from "@/lib/api";
+import { descargarArchivo } from "@/lib/descargarArchivo";
 import { useToast } from "@/components/ui/Toast";
 import { metaDe, ordenDe } from "@/lib/modulos";
 import type { Dimension } from "@/lib/dimensiones";
@@ -108,7 +110,12 @@ function calcMulta(dimensiones: Progreso["dimensiones"]) {
 }
 
 // ── Semáforo por %, igual que col()/heat del HTML ────────────────────────────
-type Semaforo = { texto: string; barra: string; chipBg: string; chipTxt: string };
+type Semaforo = {
+  texto: string;
+  barra: string;
+  chipBg: string;
+  chipTxt: string;
+};
 function semaforo(pct: number): Semaforo {
   if (pct >= 70)
     return {
@@ -139,7 +146,11 @@ function tramoDe(tamano: string | null): number {
   if (t.includes("micro")) return 0;
   if (t.includes("pequeñ") || t.includes("pequen")) return 1;
   if (t.includes("median")) return 2;
-  if (t.includes("grande") || t.includes("corporativ") || t.includes("enterprise"))
+  if (
+    t.includes("grande") ||
+    t.includes("corporativ") ||
+    t.includes("enterprise")
+  )
     return 3;
   return 1; // por defecto, pyme
 }
@@ -261,7 +272,11 @@ function topBrechas(dimensiones: Progreso["dimensiones"]): Brecha[] {
       if (p.valorCumplimiento === "NO_CUMPLE") prioridad = "Crítico";
       else if (p.valorEscala != null && p.valorEscala <= 2)
         prioridad =
-          p.valorEscala === 1 ? "Crítico" : p.valorEscala === 2 ? "Alto" : "Medio";
+          p.valorEscala === 1
+            ? "Crítico"
+            : p.valorEscala === 2
+              ? "Alto"
+              : "Medio";
       if (!prioridad) continue;
       brechas.push({
         texto: p.texto,
@@ -281,7 +296,11 @@ const prioColor: Record<Prioridad, Semaforo> = {
   Medio: semaforo(55),
 };
 
-export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }) {
+export function DashboardResultados({
+  diagnosticoId,
+}: {
+  diagnosticoId: string;
+}) {
   const router = useRouter();
   const toast = useToast();
   const [diag, setDiag] = useState<DiagnosticoResultadoApi | null>(null);
@@ -294,7 +313,11 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
     Set<"plan" | "acompanamiento">
   >(new Set());
   const [catAbiertas, setCatAbiertas] = useState<Set<string>>(new Set());
+  const [catMenuAbierto, setCatMenuAbierto] = useState(true);
+  // Vista "Guía por tamaño" dentro de la misma página (como en la encuesta).
+  const [vistaGuia, setVistaGuia] = useState(false);
   const [reiniciando, setReiniciando] = useState(false);
+  const [descargandoInforme, setDescargandoInforme] = useState(false);
   const [enviandoSolicitud, setEnviandoSolicitud] = useState<
     null | "plan" | "acompanamiento"
   >(null);
@@ -363,6 +386,36 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   }, []);
 
+  // Desde el sidebar: sale de la guía (si estaba), abre esa categoría y hace
+  // scroll a su tarjeta (en el frame siguiente, ya renderizados los resultados).
+  const irACategoria = useCallback((dimension: string, slug: string) => {
+    setVistaGuia(false);
+    setCatAbiertas((prev) => new Set(prev).add(dimension));
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`cat-${slug}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }, []);
+
+  // Descarga el Informe Ejecutivo (PDF) desde el endpoint público por token.
+  const descargarInforme = async () => {
+    setDescargandoInforme(true);
+    try {
+      await descargarArchivo(
+        `/encuestas/${diagnosticoId}/informe-ejecutivo`,
+        "Informe_Ejecutivo.pdf",
+        "GET",
+      );
+    } catch {
+      toast.error(
+        "Tu Informe Ejecutivo aún se está preparando. Reintenta en un momento o revisa tu correo.",
+      );
+    } finally {
+      setDescargandoInforme(false);
+    }
+  };
+
   // Rehacer el diagnóstico para la MISMA empresa: crea uno nuevo (en blanco) y
   // lleva a la encuesta, para volver a medir el avance.
   const nuevoDiagnostico = useCallback(async () => {
@@ -381,7 +434,9 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
   if (cargando) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-paper">
-        <p className="dg-fade-up text-sm text-muted">Cargando tus resultados…</p>
+        <p className="dg-fade-up text-sm text-muted">
+          Cargando tus resultados…
+        </p>
       </main>
     );
   }
@@ -453,7 +508,7 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
           tone="dark"
           className="pointer-events-none absolute -right-16 -top-10 hidden w-[420px] opacity-40 lg:block"
         />
-        <div className="dg-shell relative py-10">
+        <div className="relative mx-auto w-full max-w-[1600px] px-5 py-10 sm:px-10">
           <div className="flex items-center justify-between gap-4">
             <Logo variant="light" height={38} />
           </div>
@@ -471,584 +526,818 @@ export function DashboardResultados({ diagnosticoId }: { diagnosticoId: string }
         </div>
       </header>
 
-      <div className="dg-shell space-y-10 py-10">
-        {/* ② Banner de puntaje: dona + nivel + chips */}
-        <section className="dg-fade-up rounded-2xl border border-line bg-white p-6 sm:p-8">
-          <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
-            <div className="relative flex-none">
-              <svg viewBox="0 0 80 80" className="h-28 w-28 -rotate-90">
-                <circle
-                  cx="40"
-                  cy="40"
-                  r={R}
-                  fill="none"
-                  stroke="var(--color-paper-2)"
-                  strokeWidth="6"
-                />
-                <circle
-                  cx="40"
-                  cy="40"
-                  r={R}
-                  fill="none"
-                  stroke="currentColor"
-                  className={sem.texto}
-                  strokeWidth="6"
-                  strokeDasharray={CIRC}
-                  strokeDashoffset={dashOffset}
-                  strokeLinecap="round"
-                  style={{ transition: "stroke-dashoffset .8s ease" }}
-                />
-              </svg>
-              <span className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="font-display text-2xl font-bold tabular-nums text-ink">
-                  {pct}%
-                </span>
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">
-                  Madurez
-                </span>
-              </span>
-            </div>
-            <div className="min-w-0 flex-1 text-center sm:text-left">
-              <h2 className="font-display text-2xl font-bold text-ink">
-                {nivel.label}
-              </h2>
-              <p className="mt-1 text-[15px] leading-relaxed text-copy">
-                {nivel.desc}
-              </p>
-              <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
-                <Chip valor={chips.si} tono="emerald" label="implementados" />
-                <Chip valor={chips.par} tono="amber" label="en desarrollo" />
-                <Chip valor={chips.no} tono="rose" label="brechas" />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ③ Barras de niveles + acordeón */}
-        <section className="dg-fade-up grid gap-6 lg:grid-cols-[minmax(0,360px)_1fr]">
-          <div className="rounded-2xl border border-line bg-white p-6">
-            <div className="flex h-64 justify-between gap-2.5">
-              {NIVELES.map((n, i) => {
-                const activo = i === iNivel;
-                const altura = 20 + i * 20; // 20,40,60,80,100 (menor a mayor)
-                const opacidad = activo ? 1 : i < iNivel ? 0.5 : 0.25;
-                return (
-                  <div
-                    key={n.num}
-                    className="flex min-w-0 flex-1 flex-col items-center"
-                  >
-                    <div className="flex w-full flex-1 flex-col items-center justify-end gap-1">
-                      <span
-                        className="text-[11px] font-extrabold tabular-nums"
-                        style={{
-                          color: COLORES_NIVEL[i],
-                          opacity: activo ? 1 : 0.55,
-                        }}
-                      >
-                        {i + 1}
-                      </span>
-                      <div
-                        className="relative w-full rounded-md transition-all"
-                        style={{
-                          height: `${altura}%`,
-                          background: COLORES_NIVEL[i],
-                          opacity: opacidad,
-                          border: activo
-                            ? "2px solid var(--color-navy-900)"
-                            : undefined,
-                        }}
-                      >
-                        {activo && (
-                          <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-[10px] font-extrabold text-white">
-                            TÚ
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <span
-                      className={`mt-2 w-full break-words text-center text-[10px] leading-tight ${
-                        activo ? "font-bold text-ink" : "font-semibold text-muted"
-                      }`}
-                    >
-                      {n.label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            {[...NIVELES].reverse().map((n) => {
-              const idx = NIVELES.indexOf(n);
-              const activo = idx === iNivel;
-              const sobre = idx > iNivel;
-              return (
-                <div
-                  key={n.num}
-                  style={{
-                    borderLeftWidth: "5px",
-                    borderLeftColor: COLORES_NIVEL[idx],
+      <div className="mx-auto w-full max-w-[1600px] px-5 py-10 sm:px-10">
+        <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
+          {/* Sidebar estilo encuesta: Inicio + las 8 categorías */}
+          <aside className="hidden lg:block">
+            <div className="lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+              {diag.empresa?.razonSocial && (
+                <div className="mb-5 px-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-700">
+                    Empresa
+                  </p>
+                  <p className="mt-0.5 font-display text-xl font-bold leading-tight text-ink">
+                    {diag.empresa.razonSocial}
+                  </p>
+                </div>
+              )}
+              <nav className="flex flex-col gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVistaGuia(false);
+                    irA("top");
                   }}
-                  className={`rounded-2xl border p-5 transition-colors ${
-                    activo
-                      ? "border-emerald-300 bg-emerald-50/50"
-                      : sobre
-                        ? "border-line bg-white opacity-70"
-                        : "border-line bg-white"
+                  className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                    vistaGuia
+                      ? "border-transparent hover:bg-white hover:shadow-sm"
+                      : "border-emerald-300 bg-white shadow-sm"
                   }`}
                 >
-                  <div className="flex flex-wrap items-center gap-2">
-                    {activo && (
-                      <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-[11px] font-bold text-white">
-                        Tu nivel actual
+                  <span
+                    className={`flex h-9 w-9 flex-none items-center justify-center rounded-lg ${
+                      vistaGuia
+                        ? "bg-paper-2 text-navy-700"
+                        : "bg-emerald-500 text-white"
+                    }`}
+                  >
+                    <svg
+                      className="h-5 w-5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden
+                    >
+                      <path d="m3 10.5 9-7 9 7" />
+                      <path d="M5 9.5V21h5v-6h4v6h5V9.5" />
+                    </svg>
+                  </span>
+                  <span className="text-[13px] font-semibold text-ink">
+                    Inicio
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVistaGuia(true);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                    vistaGuia
+                      ? "border-emerald-300 bg-white shadow-sm"
+                      : "border-transparent hover:bg-white hover:shadow-sm"
+                  }`}
+                >
+                  <span
+                    className={`flex h-9 w-9 flex-none items-center justify-center rounded-lg ${
+                      vistaGuia
+                        ? "bg-emerald-500 text-white"
+                        : "bg-paper-2 text-navy-700"
+                    }`}
+                  >
+                    <svg
+                      className="h-5 w-5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden
+                    >
+                      <rect x="4" y="4" width="16" height="16" rx="2" />
+                      <path d="M4 9h4M4 13h4M4 17h4" />
+                    </svg>
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-semibold text-ink">
+                      Guía por tamaño
+                    </span>
+                    <span className="block text-[11px] text-muted">
+                      Nivel esperado a tu tamaño
+                    </span>
+                  </span>
+                </button>
+
+                <div className="my-1.5 h-px bg-line" />
+                <button
+                  type="button"
+                  onClick={() => setCatMenuAbierto((v) => !v)}
+                  className="flex items-center justify-between px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted transition-colors hover:text-ink"
+                >
+                  Categorías
+                  <svg
+                    className={`h-3.5 w-3.5 transition-transform ${
+                      catMenuAbierto ? "" : "-rotate-90"
+                    }`}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.5}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+
+                {catMenuAbierto &&
+                  categorias.map((c) => {
+                    const s = semaforo(c.pct);
+                    return (
+                      <button
+                        key={c.meta.dimension}
+                        type="button"
+                        onClick={() =>
+                          irACategoria(c.meta.dimension, c.meta.slug)
+                        }
+                        className="flex items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-left transition-colors hover:bg-white hover:shadow-sm"
+                      >
+                        <span className="flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-paper-2 text-navy-700">
+                          <DimensionIcon
+                            slug={c.meta.slug}
+                            className="h-5 w-5"
+                          />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[13px] font-semibold text-ink">
+                            {c.meta.nombre}
+                          </span>
+                          <span className="mt-1 flex items-center gap-2">
+                            <span className="h-1 flex-1 overflow-hidden rounded-full bg-paper-2">
+                              <span
+                                className={`block h-full rounded-full ${s.barra}`}
+                                style={{ width: `${Math.max(c.pct, 2)}%` }}
+                              />
+                            </span>
+                            <span
+                              className={`text-[11px] font-bold tabular-nums ${s.texto}`}
+                            >
+                              {c.pct}%
+                            </span>
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+              </nav>
+            </div>
+          </aside>
+
+          <div className="min-w-0">
+            {vistaGuia && (
+              <GuiaTamano
+                empresa={diag.empresa?.razonSocial ?? null}
+                tamano={diag.empresa?.tamano ?? null}
+              />
+            )}
+            <div className={vistaGuia ? "hidden" : "space-y-10"}>
+              {/* ② Banner de puntaje: dona + nivel + chips */}
+              <section className="dg-fade-up rounded-2xl border border-line bg-white p-6 sm:p-8">
+                <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
+                  <div className="relative flex-none">
+                    <svg viewBox="0 0 80 80" className="h-28 w-28 -rotate-90">
+                      <circle
+                        cx="40"
+                        cy="40"
+                        r={R}
+                        fill="none"
+                        stroke="var(--color-paper-2)"
+                        strokeWidth="6"
+                      />
+                      <circle
+                        cx="40"
+                        cy="40"
+                        r={R}
+                        fill="none"
+                        stroke="currentColor"
+                        className={sem.texto}
+                        strokeWidth="6"
+                        strokeDasharray={CIRC}
+                        strokeDashoffset={dashOffset}
+                        strokeLinecap="round"
+                        style={{ transition: "stroke-dashoffset .8s ease" }}
+                      />
+                    </svg>
+                    <span className="absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="font-display text-2xl font-bold tabular-nums text-ink">
+                        {pct}%
                       </span>
-                    )}
-                    <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                      Nivel {n.num}
+                      <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">
+                        Madurez
+                      </span>
                     </span>
                   </div>
-                  <h3 className="mt-1 font-display text-lg font-bold text-ink">
-                    {n.label}
-                  </h3>
-                  <p className="mt-1 text-[14px] leading-relaxed text-copy">
-                    {n.desc}
-                  </p>
-                  <p className="mt-2 text-[13px] leading-relaxed text-muted">
-                    <span className="font-semibold text-ink">
-                      ¿Cómo escalar?
-                    </span>{" "}
-                    {n.escalar}
-                  </p>
+                  <div className="min-w-0 flex-1 text-center sm:text-left">
+                    <h2 className="font-display text-2xl font-bold text-ink">
+                      {nivel.label}
+                    </h2>
+                    <p className="mt-1 text-[15px] leading-relaxed text-copy">
+                      {nivel.desc}
+                    </p>
+                    <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
+                      <Chip
+                        valor={chips.si}
+                        tono="emerald"
+                        label="implementados"
+                      />
+                      <Chip
+                        valor={chips.par}
+                        tono="amber"
+                        label="en desarrollo"
+                      />
+                      <Chip valor={chips.no} tono="rose" label="brechas" />
+                    </div>
+                  </div>
                 </div>
-              );
-            })}
-          </div>
-        </section>
+              </section>
 
-        {/* Del diagnóstico a la solución */}
-        <section id="plan" className="dg-fade-up scroll-mt-6">
-          <p className="dg-eyebrow text-emerald-600">
-            Del diagnóstico a la solución
-          </p>
-          <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            Lleva tu diagnóstico al siguiente nivel
-          </h2>
-          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-copy">
-            Ya sabes <strong>dónde estás</strong> y{" "}
-            <strong>cuánto arriesgas</strong>. Estos pasos te muestran{" "}
-            <strong>qué resolver</strong> y <strong>cómo</strong>, con material
-            del nivel de una consultora grande.
-          </p>
-
-          <div className="mt-6 grid gap-5 lg:grid-cols-3">
-            <PlanCard
-              estado="gratis"
-              paso="Paso 1"
-              titulo="Informe ejecutivo"
-              precio="Gratis"
-              precioSuffix="incluido con tu diagnóstico"
-              bullets={[
-                "Tus brechas, abiertas una por una",
-                "Hallazgos por cada una de las 8 áreas",
-                "Qué es urgente y por dónde partir",
-              ]}
-            >
-              <p className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-3 text-[12.5px] leading-relaxed text-emerald-800">
-                Tu <strong>Informe Ejecutivo</strong> se enviará durante las
-                próximas horas al correo que registraste al iniciar.
-              </p>
-            </PlanCard>
-
-            <PlanCard
-              estado="bloqueado"
-              paso="Paso 2"
-              titulo="Plan de acción"
-              precio="1 UF"
-              precioSuffix="pago único"
-              bullets={[
-                "Tu hoja de ruta con plazos",
-                "Carta Gantt operativa, lista para ejecutar",
-                "El qué, en qué orden y cuándo",
-              ]}
-            >
-              {solicitados.has("plan") ? (
-                <p className="text-[12.5px] leading-relaxed text-emerald-700">
-                  Registramos tu interés. Te contactaremos al correo que
-                  indicaste para coordinar.
-                </p>
-              ) : (
-                <>
-                  <button
-                    onClick={() => solicitar("plan")}
-                    disabled={enviandoSolicitud === "plan"}
-                    className="w-full rounded-xl border border-navy-700 px-5 py-2.5 text-sm font-semibold text-navy-800 transition-colors hover:bg-navy-900 hover:text-ondark disabled:opacity-50"
-                  >
-                    {enviandoSolicitud === "plan" ? "Enviando…" : "Solicitar plan"}
-                  </button>
-                  {errorSolicitud === "plan" && (
-                    <p className="mt-2 text-center text-[12px] text-rose-600">
-                      No pudimos registrar tu solicitud. Intenta de nuevo.
-                    </p>
-                  )}
-                  <p className="mt-2 text-center text-[12px] text-muted">
-                    o escríbenos por correo
-                  </p>
-                </>
-              )}
-            </PlanCard>
-
-            <PlanCard
-              estado="bloqueado"
-              paso="Paso 3 · Opcional"
-              titulo="Acompañamiento"
-              precio="4 UF"
-              precioSuffix="/ mes"
-              bullets={[
-                "Asesoría durante la ejecución",
-                "Seguimiento y ajuste de prioridades",
-                "Apoyo experto, mes a mes",
-              ]}
-            >
-              {solicitados.has("acompanamiento") ? (
-                <p className="text-[12.5px] leading-relaxed text-emerald-700">
-                  Registramos tu interés. Te contactaremos al correo que
-                  indicaste para coordinar.
-                </p>
-              ) : (
-                <>
-                  <button
-                    onClick={() => solicitar("acompanamiento")}
-                    disabled={enviandoSolicitud === "acompanamiento"}
-                    className="w-full rounded-xl border border-navy-700 px-5 py-2.5 text-sm font-semibold text-navy-800 transition-colors hover:bg-navy-900 hover:text-ondark disabled:opacity-50"
-                  >
-                    {enviandoSolicitud === "acompanamiento"
-                      ? "Enviando…"
-                      : "Quiero acompañamiento"}
-                  </button>
-                  {errorSolicitud === "acompanamiento" && (
-                    <p className="mt-2 text-center text-[12px] text-rose-600">
-                      No pudimos registrar tu solicitud. Intenta de nuevo.
-                    </p>
-                  )}
-                  <p className="mt-2 text-center text-[12px] text-muted">
-                    o escríbenos por correo
-                  </p>
-                </>
-              )}
-            </PlanCard>
-          </div>
-
-          <p className="mt-5 text-center text-[12.5px] leading-relaxed text-muted">
-            Estos servicios se preparan a tu medida tras el pago. El diagnóstico
-            es tuyo: lo recibes igual, avances o no.
-          </p>
-        </section>
-
-        {/* ④ Top brechas prioritarias */}
-        {brechas.length > 0 && (
-          <section className="dg-fade-up rounded-2xl border border-line bg-white p-6">
-            <h2 className="font-display text-xl font-bold text-ink">
-              Top brechas prioritarias
-            </h2>
-            <p className="mt-0.5 text-[13px] text-muted">
-              Mostrando las {brechas.length} más críticas.
-            </p>
-            <ul className="mt-5 space-y-2.5">
-              {brechas.map((b, i) => {
-                const c = prioColor[b.prioridad];
-                return (
-                  <li
-                    key={i}
-                    className="flex items-start gap-3 rounded-xl border border-line bg-paper/40 p-3.5"
-                  >
-                    <span
-                      className={`mt-1.5 h-2.5 w-2.5 flex-none rounded-full ${c.barra}`}
-                    />
-                    <div className="min-w-0">
-                      <p className="text-[14px] font-medium leading-relaxed text-ink">
-                        {b.texto}
-                      </p>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px]">
-                        <span className="inline-flex items-center gap-1.5 text-muted">
-                          <DimensionIcon slug={b.slug} className="h-3.5 w-3.5" />
-                          {b.dimension}
-                        </span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 font-semibold ${c.chipBg} ${c.chipTxt}`}
+              {/* ③ Barras de niveles + acordeón */}
+              <section className="dg-fade-up grid gap-6 lg:grid-cols-[minmax(0,360px)_1fr]">
+                <div className="rounded-2xl border border-line bg-white p-6">
+                  <div className="flex h-64 justify-between gap-2.5">
+                    {NIVELES.map((n, i) => {
+                      const activo = i === iNivel;
+                      const altura = 20 + i * 20; // 20,40,60,80,100 (menor a mayor)
+                      const opacidad = activo ? 1 : i < iNivel ? 0.5 : 0.25;
+                      return (
+                        <div
+                          key={n.num}
+                          className="flex min-w-0 flex-1 flex-col items-center"
                         >
-                          {b.prioridad}
-                        </span>
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
-
-        {/* ⑤ Madurez por categoría (nivel esperado por tamaño + detalle) */}
-        <section className="dg-fade-up rounded-2xl border border-line bg-white p-6">
-          <h2 className="font-display text-xl font-bold text-ink">
-            Madurez por categoría
-          </h2>
-          <p className="mt-0.5 text-[13px] text-muted">
-            Haz clic en una categoría para ver sus fortalezas y puntos a mejorar.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[12px] font-semibold">
-            <span className="text-emerald-700">Maduro (70–100%)</span>
-            <span className="text-amber-600">En desarrollo (40–69%)</span>
-            <span className="text-rose-600">Crítico (0–39%)</span>
-          </div>
-          <div className="mt-5 space-y-2">
-            {categorias.map((c) => {
-              const s = semaforo(c.pct);
-              const meta = META_ESPERADO[c.code];
-              const abierta = catAbiertas.has(c.meta.dimension);
-              const esLegal = c.meta.slug === "cumplimiento";
-              const { forts, mejs } = fortMej(c.preguntas);
-              return (
-                <div
-                  key={c.meta.dimension}
-                  className="overflow-hidden rounded-xl border border-line"
-                >
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setCatAbiertas((prev) => {
-                        const next = new Set(prev);
-                        if (next.has(c.meta.dimension))
-                          next.delete(c.meta.dimension);
-                        else next.add(c.meta.dimension);
-                        return next;
-                      })
-                    }
-                    className="flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-paper/50"
-                  >
-                    <span className="flex w-[150px] min-w-[150px] items-center gap-2 text-[13px] font-medium text-ink">
-                      <DimensionIcon
-                        slug={c.meta.slug}
-                        className="h-4 w-4 flex-none text-emerald-600"
-                      />
-                      <span className="truncate">{c.meta.nombre}</span>
-                    </span>
-                    <span
-                      className={`hidden flex-none rounded-full px-2 py-0.5 text-[10px] font-bold sm:inline-block ${meta.chip}`}
-                    >
-                      {meta.short}
-                    </span>
-                    <div className="h-4 flex-1 overflow-hidden rounded bg-paper-2">
-                      <div
-                        className={`h-full rounded transition-all ${s.barra}`}
-                        style={{ width: `${Math.max(c.pct, 2)}%` }}
-                      />
-                    </div>
-                    <span
-                      className={`w-10 text-right text-[13px] font-bold tabular-nums ${s.texto}`}
-                    >
-                      {c.pct}%
-                    </span>
-                    <span className="w-3 flex-none text-[10px] text-muted">
-                      {abierta ? "▲" : "▼"}
-                    </span>
-                  </button>
-
-                  {abierta && (
-                    <div className="border-t border-line p-4">
-                      <div
-                        className={`mb-4 inline-block rounded-lg px-2.5 py-1 text-[11px] font-semibold ${meta.chip}`}
-                      >
-                        Para tu tamaño: {meta.short} — {meta.nota}
-                      </div>
-                      <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-                        <div>
-                          <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-emerald-700">
-                            {esLegal ? "Cumple" : "Fortalezas"} ({forts.length})
-                          </p>
-                          {forts.length ? (
-                            <ul className="space-y-1.5">
-                              {forts.map((t, i) => (
-                                <li
-                                  key={i}
-                                  className="flex gap-2 text-[12.5px] leading-relaxed text-copy"
-                                >
-                                  <span className="text-emerald-500">•</span>
-                                  {t}
-                                </li>
-                              ))}
-                            </ul>
-                          ) : (
-                            <p className="text-[12.5px] italic text-muted">
-                              Aún no hay respuestas altas en esta categoría.
-                            </p>
-                          )}
+                          <div className="flex w-full flex-1 flex-col items-center justify-end gap-1">
+                            <span
+                              className="text-[11px] font-extrabold tabular-nums"
+                              style={{
+                                color: COLORES_NIVEL[i],
+                                opacity: activo ? 1 : 0.55,
+                              }}
+                            >
+                              {i + 1}
+                            </span>
+                            <div
+                              className="relative w-full rounded-md transition-all"
+                              style={{
+                                height: `${altura}%`,
+                                background: COLORES_NIVEL[i],
+                                opacity: opacidad,
+                                border: activo
+                                  ? "2px solid var(--color-navy-900)"
+                                  : undefined,
+                              }}
+                            >
+                              {activo && (
+                                <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-[10px] font-extrabold text-white">
+                                  TÚ
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <span
+                            className={`mt-2 w-full break-words text-center text-[10px] leading-tight ${
+                              activo
+                                ? "font-bold text-ink"
+                                : "font-semibold text-muted"
+                            }`}
+                          >
+                            {n.label}
+                          </span>
                         </div>
-                        <div>
-                          <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-rose-600">
-                            {esLegal ? "No cumple" : "Puntos a mejorar"} (
-                            {mejs.length})
-                          </p>
-                          {mejs.length ? (
-                            <ul className="space-y-1.5">
-                              {mejs.map((t, i) => (
-                                <li
-                                  key={i}
-                                  className="flex gap-2 text-[12.5px] leading-relaxed text-copy"
-                                >
-                                  <span className="text-rose-500">•</span>
-                                  {t}
-                                </li>
-                              ))}
-                            </ul>
-                          ) : (
-                            <p className="text-[12.5px] italic text-muted">
-                              Sin puntos críticos aquí. ¡Bien!
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                      );
+                    })}
+                  </div>
                 </div>
-              );
-            })}
-          </div>
-        </section>
 
-        {/* Exposición a multas (legal) */}
-        {multa.count > 0 && (
-          <section className="dg-fade-up rounded-2xl border border-rose-200 bg-rose-50/70 p-6">
-            <div className="flex items-center gap-2 text-[13px] font-semibold text-rose-700">
-              <svg
-                className="h-[18px] w-[18px] flex-none"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
+                <div className="space-y-3">
+                  {[...NIVELES].reverse().map((n) => {
+                    const idx = NIVELES.indexOf(n);
+                    const activo = idx === iNivel;
+                    const sobre = idx > iNivel;
+                    return (
+                      <div
+                        key={n.num}
+                        style={{
+                          borderLeftWidth: "5px",
+                          borderLeftColor: COLORES_NIVEL[idx],
+                        }}
+                        className={`rounded-2xl border p-5 transition-colors ${
+                          activo
+                            ? "border-emerald-300 bg-emerald-50/50"
+                            : sobre
+                              ? "border-line bg-white opacity-70"
+                              : "border-line bg-white"
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          {activo && (
+                            <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-[11px] font-bold text-white">
+                              Tu nivel actual
+                            </span>
+                          )}
+                          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                            Nivel {n.num}
+                          </span>
+                        </div>
+                        <h3 className="mt-1 font-display text-lg font-bold text-ink">
+                          {n.label}
+                        </h3>
+                        <p className="mt-1 text-[14px] leading-relaxed text-copy">
+                          {n.desc}
+                        </p>
+                        <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                          <span className="font-semibold text-ink">
+                            ¿Cómo escalar?
+                          </span>{" "}
+                          {n.escalar}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* Del diagnóstico a la solución */}
+              <section id="plan" className="dg-fade-up scroll-mt-6">
+                <p className="dg-eyebrow text-emerald-600">
+                  Del diagnóstico a la solución
+                </p>
+                <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                  Lleva tu diagnóstico al siguiente nivel
+                </h2>
+                <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-copy">
+                  Ya sabes <strong>dónde estás</strong> y{" "}
+                  <strong>cuánto arriesgas</strong>. Estos pasos te muestran{" "}
+                  <strong>qué resolver</strong> y <strong>cómo</strong>, con
+                  material del nivel de una consultora grande.
+                </p>
+
+                <div className="mt-6 grid gap-5 lg:grid-cols-3">
+                  <PlanCard
+                    estado="gratis"
+                    paso="Paso 1"
+                    titulo="Informe ejecutivo"
+                    precio="Gratis"
+                    precioSuffix="incluido con tu diagnóstico"
+                    bullets={[
+                      "Tus brechas, abiertas una por una",
+                      "Hallazgos por cada una de las 8 áreas",
+                      "Qué es urgente y por dónde partir",
+                    ]}
+                  >
+                    <button
+                      type="button"
+                      onClick={descargarInforme}
+                      disabled={descargandoInforme}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden
+                      >
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+                      </svg>
+                      {descargandoInforme
+                        ? "Descargando…"
+                        : "Descargar Informe Ejecutivo"}
+                    </button>
+                    <p className="mt-2 text-[12px] leading-relaxed text-muted">
+                      También te lo enviamos al correo que registraste.
+                    </p>
+                  </PlanCard>
+
+                  <PlanCard
+                    estado="bloqueado"
+                    paso="Paso 2"
+                    titulo="Plan de acción"
+                    precio="1 UF"
+                    precioSuffix="pago único"
+                    bullets={[
+                      "Tu hoja de ruta con plazos",
+                      "Carta Gantt operativa, lista para ejecutar",
+                      "El qué, en qué orden y cuándo",
+                    ]}
+                  >
+                    {solicitados.has("plan") ? (
+                      <p className="text-[12.5px] leading-relaxed text-emerald-700">
+                        Registramos tu interés. Te contactaremos al correo que
+                        indicaste para coordinar.
+                      </p>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => solicitar("plan")}
+                          disabled={enviandoSolicitud === "plan"}
+                          className="w-full rounded-xl border border-navy-700 px-5 py-2.5 text-sm font-semibold text-navy-800 transition-colors hover:bg-navy-900 hover:text-ondark disabled:opacity-50"
+                        >
+                          {enviandoSolicitud === "plan"
+                            ? "Enviando…"
+                            : "Solicitar plan"}
+                        </button>
+                        {errorSolicitud === "plan" && (
+                          <p className="mt-2 text-center text-[12px] text-rose-600">
+                            No pudimos registrar tu solicitud. Intenta de nuevo.
+                          </p>
+                        )}
+                        <p className="mt-2 text-center text-[12px] text-muted">
+                          o escríbenos por correo
+                        </p>
+                      </>
+                    )}
+                  </PlanCard>
+
+                  <PlanCard
+                    estado="bloqueado"
+                    paso="Paso 3 · Opcional"
+                    titulo="Acompañamiento"
+                    precio="4 UF"
+                    precioSuffix="/ mes"
+                    bullets={[
+                      "Asesoría durante la ejecución",
+                      "Seguimiento y ajuste de prioridades",
+                      "Apoyo experto, mes a mes",
+                    ]}
+                  >
+                    {solicitados.has("acompanamiento") ? (
+                      <p className="text-[12.5px] leading-relaxed text-emerald-700">
+                        Registramos tu interés. Te contactaremos al correo que
+                        indicaste para coordinar.
+                      </p>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => solicitar("acompanamiento")}
+                          disabled={enviandoSolicitud === "acompanamiento"}
+                          className="w-full rounded-xl border border-navy-700 px-5 py-2.5 text-sm font-semibold text-navy-800 transition-colors hover:bg-navy-900 hover:text-ondark disabled:opacity-50"
+                        >
+                          {enviandoSolicitud === "acompanamiento"
+                            ? "Enviando…"
+                            : "Quiero acompañamiento"}
+                        </button>
+                        {errorSolicitud === "acompanamiento" && (
+                          <p className="mt-2 text-center text-[12px] text-rose-600">
+                            No pudimos registrar tu solicitud. Intenta de nuevo.
+                          </p>
+                        )}
+                        <p className="mt-2 text-center text-[12px] text-muted">
+                          o escríbenos por correo
+                        </p>
+                      </>
+                    )}
+                  </PlanCard>
+                </div>
+
+                <p className="mt-5 text-center text-[13px] leading-relaxed text-copy">
+                  ¿Tienes dudas o prefieres coordinarlo directamente? Escríbenos
+                  a{" "}
+                  <a
+                    href="mailto:contacto@ppthr.cl"
+                    className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-600"
+                  >
+                    contacto@ppthr.cl
+                  </a>
+                  .
+                </p>
+
+                <p className="mt-2 text-center text-[12.5px] leading-relaxed text-muted">
+                  Estos servicios se preparan a tu medida tras el pago. El
+                  diagnóstico es tuyo: lo recibes igual, avances o no.
+                </p>
+              </section>
+
+              {/* ④ Top brechas prioritarias */}
+              {brechas.length > 0 && (
+                <section className="dg-fade-up rounded-2xl border border-line bg-white p-6">
+                  <h2 className="font-display text-xl font-bold text-ink">
+                    Top brechas prioritarias
+                  </h2>
+                  <p className="mt-0.5 text-[13px] text-muted">
+                    Mostrando las {brechas.length} más críticas.
+                  </p>
+                  <ul className="mt-5 space-y-2.5">
+                    {brechas.map((b, i) => {
+                      const c = prioColor[b.prioridad];
+                      return (
+                        <li
+                          key={i}
+                          className="flex items-start gap-3 rounded-xl border border-line bg-paper/40 p-3.5"
+                        >
+                          <span
+                            className={`mt-1.5 h-2.5 w-2.5 flex-none rounded-full ${c.barra}`}
+                          />
+                          <div className="min-w-0">
+                            <p className="text-[14px] font-medium leading-relaxed text-ink">
+                              {b.texto}
+                            </p>
+                            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px]">
+                              <span className="inline-flex items-center gap-1.5 text-muted">
+                                <DimensionIcon
+                                  slug={b.slug}
+                                  className="h-3.5 w-3.5"
+                                />
+                                {b.dimension}
+                              </span>
+                              <span
+                                className={`rounded-full px-2 py-0.5 font-semibold ${c.chipBg} ${c.chipTxt}`}
+                              >
+                                {b.prioridad}
+                              </span>
+                            </div>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
+
+              {/* ⑤ Madurez por categoría (nivel esperado por tamaño + detalle) */}
+              <section
+                id="madurez"
+                className="dg-fade-up scroll-mt-6 rounded-2xl border border-line bg-white p-6"
               >
-                <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-                <path d="M12 9v4" />
-                <path d="M12 17h.01" />
-              </svg>
-              Exposición a multas — fiscalización laboral y sanitaria
-            </div>
-            <div className="mt-1 font-display text-2xl font-bold tabular-nums text-rose-700">
-              {fmtCLP(multa.min)} – {fmtCLP(multa.max)}
-              {multa.variable && " +"}
-            </div>
-            <p className="mt-2 text-[12.5px] leading-relaxed text-rose-800/80">
-              Según <strong>{multa.count}</strong> incumplimiento
-              {multa.count === 1 ? "" : "s"} marcado
-              {multa.count === 1 ? "" : "s"}. El monto puede multiplicarse por
-              trabajador afectado. Revisa el Plan de Acción para mitigarlas.
-            </p>
-          </section>
-        )}
+                <h2 className="font-display text-xl font-bold text-ink">
+                  Madurez por categoría
+                </h2>
+                <p className="mt-0.5 text-[13px] text-muted">
+                  Haz clic en una categoría para ver sus fortalezas y puntos a
+                  mejorar.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[12px] font-semibold">
+                  <span className="text-emerald-700">Maduro (70–100%)</span>
+                  <span className="text-amber-600">En desarrollo (40–69%)</span>
+                  <span className="text-rose-600">Crítico (0–39%)</span>
+                </div>
+                <div className="mt-5 space-y-2">
+                  {categorias.map((c) => {
+                    const s = semaforo(c.pct);
+                    const meta = META_ESPERADO[c.code];
+                    const abierta = catAbiertas.has(c.meta.dimension);
+                    const esLegal = c.meta.slug === "cumplimiento";
+                    const { forts, mejs } = fortMej(c.preguntas);
+                    return (
+                      <div
+                        key={c.meta.dimension}
+                        id={`cat-${c.meta.slug}`}
+                        className="scroll-mt-6 overflow-hidden rounded-xl border border-line"
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCatAbiertas((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(c.meta.dimension))
+                                next.delete(c.meta.dimension);
+                              else next.add(c.meta.dimension);
+                              return next;
+                            })
+                          }
+                          className="flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-paper/50"
+                        >
+                          <span className="flex w-[150px] min-w-[150px] items-center gap-2 text-[13px] font-medium text-ink">
+                            <DimensionIcon
+                              slug={c.meta.slug}
+                              className="h-4 w-4 flex-none text-emerald-600"
+                            />
+                            <span className="truncate">{c.meta.nombre}</span>
+                          </span>
+                          <span
+                            className={`hidden flex-none rounded-full px-2 py-0.5 text-[10px] font-bold sm:inline-block ${meta.chip}`}
+                          >
+                            {meta.short}
+                          </span>
+                          <div className="h-4 flex-1 overflow-hidden rounded bg-paper-2">
+                            <div
+                              className={`h-full rounded transition-all ${s.barra}`}
+                              style={{ width: `${Math.max(c.pct, 2)}%` }}
+                            />
+                          </div>
+                          <span
+                            className={`w-10 text-right text-[13px] font-bold tabular-nums ${s.texto}`}
+                          >
+                            {c.pct}%
+                          </span>
+                          <span className="w-3 flex-none text-[10px] text-muted">
+                            {abierta ? "▲" : "▼"}
+                          </span>
+                        </button>
 
-        {/* Fortalezas y Brechas por dimensión */}
-        <section className="dg-fade-up rounded-2xl border border-line bg-white p-6">
-          <h2 className="font-display text-xl font-bold text-ink">
-            Fortalezas y Brechas
-          </h2>
-          <p className="mt-0.5 text-[13px] text-muted">
-            Tu radiografía: dónde estás firme y dónde está tu mayor riesgo, según
-            tus puntajes.
-          </p>
-          <div className="mt-5 grid gap-x-8 gap-y-6 sm:grid-cols-2">
-            <div>
-              <p className="mb-3 text-[12px] font-bold uppercase tracking-wide text-emerald-700">
-                Tus fortalezas
-              </p>
-              <ul className="space-y-2.5">
-                {fortalezas.map((d) => (
-                  <li
-                    key={d.meta.dimension}
-                    className="flex items-center gap-2.5"
-                  >
-                    <DimensionIcon
-                      slug={d.meta.slug}
-                      className="h-4 w-4 flex-none text-emerald-600"
-                    />
-                    <span className="flex-1 truncate text-[13px] text-copy">
-                      {d.meta.nombre}
-                    </span>
-                    <span className="text-[13px] font-bold tabular-nums text-emerald-700">
-                      {d.pct}%
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <p className="mb-3 text-[12px] font-bold uppercase tracking-wide text-rose-600">
-                Tus brechas críticas
-              </p>
-              <ul className="space-y-2.5">
-                {brechasDim.map((d) => (
-                  <li
-                    key={d.meta.dimension}
-                    className="flex items-center gap-2.5"
-                  >
-                    <DimensionIcon
-                      slug={d.meta.slug}
-                      className="h-4 w-4 flex-none text-rose-500"
-                    />
-                    <span className="flex-1 truncate text-[13px] text-copy">
-                      {d.meta.nombre}
-                    </span>
-                    <span className="text-[13px] font-bold tabular-nums text-rose-600">
-                      {d.pct}%
-                    </span>
-                  </li>
-                ))}
-              </ul>
+                        {abierta && (
+                          <div className="border-t border-line p-4">
+                            <div
+                              className={`mb-4 inline-block rounded-lg px-2.5 py-1 text-[11px] font-semibold ${meta.chip}`}
+                            >
+                              Para tu tamaño: {meta.short} — {meta.nota}
+                            </div>
+                            <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                              <div>
+                                <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-emerald-700">
+                                  {esLegal ? "Cumple" : "Fortalezas"} (
+                                  {forts.length})
+                                </p>
+                                {forts.length ? (
+                                  <ul className="space-y-1.5">
+                                    {forts.map((t, i) => (
+                                      <li
+                                        key={i}
+                                        className="flex gap-2 text-[12.5px] leading-relaxed text-copy"
+                                      >
+                                        <span className="text-emerald-500">
+                                          •
+                                        </span>
+                                        {t}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                ) : (
+                                  <p className="text-[12.5px] italic text-muted">
+                                    Aún no hay respuestas altas en esta
+                                    categoría.
+                                  </p>
+                                )}
+                              </div>
+                              <div>
+                                <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-rose-600">
+                                  {esLegal ? "No cumple" : "Puntos a mejorar"} (
+                                  {mejs.length})
+                                </p>
+                                {mejs.length ? (
+                                  <ul className="space-y-1.5">
+                                    {mejs.map((t, i) => (
+                                      <li
+                                        key={i}
+                                        className="flex gap-2 text-[12.5px] leading-relaxed text-copy"
+                                      >
+                                        <span className="text-rose-500">•</span>
+                                        {t}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                ) : (
+                                  <p className="text-[12.5px] italic text-muted">
+                                    Sin puntos críticos aquí. ¡Bien!
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* Exposición a multas (legal) */}
+              {multa.count > 0 && (
+                <section className="dg-fade-up rounded-2xl border border-rose-200 bg-rose-50/70 p-6">
+                  <div className="flex items-center gap-2 text-[13px] font-semibold text-rose-700">
+                    <svg
+                      className="h-[18px] w-[18px] flex-none"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden
+                    >
+                      <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+                      <path d="M12 9v4" />
+                      <path d="M12 17h.01" />
+                    </svg>
+                    Exposición a multas — fiscalización laboral y sanitaria
+                  </div>
+                  <div className="mt-1 font-display text-2xl font-bold tabular-nums text-rose-700">
+                    {fmtCLP(multa.min)} – {fmtCLP(multa.max)}
+                    {multa.variable && " +"}
+                  </div>
+                  <p className="mt-2 text-[12.5px] leading-relaxed text-rose-800/80">
+                    Según <strong>{multa.count}</strong> incumplimiento
+                    {multa.count === 1 ? "" : "s"} marcado
+                    {multa.count === 1 ? "" : "s"}. El monto puede multiplicarse
+                    por trabajador afectado. Revisa el Plan de Acción para
+                    mitigarlas.
+                  </p>
+                </section>
+              )}
+
+              {/* Fortalezas y Brechas por dimensión */}
+              <section className="dg-fade-up rounded-2xl border border-line bg-white p-6">
+                <h2 className="font-display text-xl font-bold text-ink">
+                  Fortalezas y Brechas
+                </h2>
+                <p className="mt-0.5 text-[13px] text-muted">
+                  Tu radiografía: dónde estás firme y dónde está tu mayor
+                  riesgo, según tus puntajes.
+                </p>
+                <div className="mt-5 grid gap-x-8 gap-y-6 sm:grid-cols-2">
+                  <div>
+                    <p className="mb-3 text-[12px] font-bold uppercase tracking-wide text-emerald-700">
+                      Tus fortalezas
+                    </p>
+                    <ul className="space-y-2.5">
+                      {fortalezas.map((d) => (
+                        <li
+                          key={d.meta.dimension}
+                          className="flex items-center gap-2.5"
+                        >
+                          <DimensionIcon
+                            slug={d.meta.slug}
+                            className="h-4 w-4 flex-none text-emerald-600"
+                          />
+                          <span className="flex-1 truncate text-[13px] text-copy">
+                            {d.meta.nombre}
+                          </span>
+                          <span className="text-[13px] font-bold tabular-nums text-emerald-700">
+                            {d.pct}%
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <p className="mb-3 text-[12px] font-bold uppercase tracking-wide text-rose-600">
+                      Tus brechas críticas
+                    </p>
+                    <ul className="space-y-2.5">
+                      {brechasDim.map((d) => (
+                        <li
+                          key={d.meta.dimension}
+                          className="flex items-center gap-2.5"
+                        >
+                          <DimensionIcon
+                            slug={d.meta.slug}
+                            className="h-4 w-4 flex-none text-rose-500"
+                          />
+                          <span className="flex-1 truncate text-[13px] text-copy">
+                            {d.meta.nombre}
+                          </span>
+                          <span className="text-[13px] font-bold tabular-nums text-rose-600">
+                            {d.pct}%
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </section>
+
+              {/* Caja: análisis completo en el Informe Ejecutivo */}
+              <div className="dg-fade-up rounded-2xl border border-dashed border-navy-700/30 bg-navy-900/[0.03] p-5 text-[13px] leading-relaxed text-copy">
+                <strong className="text-ink">El análisis completo</strong> — el
+                diagnóstico por cada una de las 8 categorías, con
+                recomendaciones y conclusiones — está en tu{" "}
+                <strong className="text-ink">Informe Ejecutivo (gratis)</strong>
+                . La Hoja de Ruta y la Carta Gantt con el plan accionable son
+                parte de los planes.
+              </div>
+
+              {/* Pie: ¿Qué sigue ahora? */}
+              <section className="dg-fade-up rounded-2xl bg-navy-900 p-6 text-ondark sm:p-8">
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                  <div>
+                    <h2 className="font-display text-xl font-bold">
+                      ¿Qué sigue ahora?
+                    </h2>
+                    <p className="mt-1 max-w-xl text-[14px] leading-relaxed text-ondark-soft">
+                      Revisa cada módulo, responde las brechas y vuelve a
+                      ejecutar el diagnóstico para medir tu avance.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-3">
+                    <button
+                      onClick={nuevoDiagnostico}
+                      disabled={reiniciando}
+                      className="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-navy-900 shadow-sm transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {reiniciando
+                        ? "Iniciando…"
+                        : "Hacer un nuevo diagnóstico"}
+                    </button>
+                    <button
+                      onClick={() => irA("plan")}
+                      className="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-navy-900 shadow-sm transition-colors hover:bg-amber-400"
+                    >
+                      Ver Plan de Acción
+                    </button>
+                  </div>
+                </div>
+              </section>
             </div>
           </div>
-        </section>
-
-        {/* Caja: análisis completo en el Informe Ejecutivo */}
-        <div className="dg-fade-up rounded-2xl border border-dashed border-navy-700/30 bg-navy-900/[0.03] p-5 text-[13px] leading-relaxed text-copy">
-          <strong className="text-ink">El análisis completo</strong> — el
-          diagnóstico por cada una de las 8 categorías, con recomendaciones y
-          conclusiones — está en tu{" "}
-          <strong className="text-ink">Informe Ejecutivo (gratis)</strong>. La
-          Hoja de Ruta y la Carta Gantt con el plan accionable son parte de los
-          planes.
         </div>
-
-        {/* Pie: ¿Qué sigue ahora? */}
-        <section className="dg-fade-up rounded-2xl bg-navy-900 p-6 text-ondark sm:p-8">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <h2 className="font-display text-xl font-bold">
-                ¿Qué sigue ahora?
-              </h2>
-              <p className="mt-1 max-w-xl text-[14px] leading-relaxed text-ondark-soft">
-                Revisa cada módulo, responde las brechas y vuelve a ejecutar el
-                diagnóstico para medir tu avance.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <button
-                onClick={nuevoDiagnostico}
-                disabled={reiniciando}
-                className="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-navy-900 shadow-sm transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {reiniciando ? "Iniciando…" : "Hacer un nuevo diagnóstico"}
-              </button>
-              <button
-                onClick={() => irA("plan")}
-                className="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-navy-900 shadow-sm transition-colors hover:bg-amber-400"
-              >
-                Ver Plan de Acción
-              </button>
-            </div>
-          </div>
-        </section>
       </div>
     </main>
   );
@@ -1113,7 +1402,9 @@ function PlanCard({
         <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
           {paso}
         </p>
-        <h3 className="mt-1 font-display text-lg font-bold text-ink">{titulo}</h3>
+        <h3 className="mt-1 font-display text-lg font-bold text-ink">
+          {titulo}
+        </h3>
         <div className="mt-2 flex items-baseline gap-1.5">
           <span
             className={`font-display text-2xl font-bold ${
