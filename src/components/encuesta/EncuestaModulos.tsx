@@ -600,6 +600,9 @@ export function EncuestaModulos({ token }: { token: string }) {
               onSiguiente={() => abrirVista(siguienteDim ?? RESUMEN)}
               onIrAPendiente={irAPregunta}
               resaltarId={resaltarId}
+              todoCompleto={completo}
+              onFinalizar={finalizar}
+              finalizando={finalizando}
             />
           ) : null}
 
@@ -1052,6 +1055,9 @@ function ModuloVista({
   onIrAPendiente,
   esUltimo,
   resaltarId,
+  todoCompleto,
+  onFinalizar,
+  finalizando,
 }: {
   dimension: DimensionProgreso;
   onResponder: (
@@ -1062,6 +1068,9 @@ function ModuloVista({
   onIrAPendiente: (id: number) => void;
   esUltimo: boolean;
   resaltarId: number | null;
+  todoCompleto: boolean;
+  onFinalizar: () => void;
+  finalizando: boolean;
 }) {
   const meta = metaDe(dimension.dimension);
   const grupos = agruparPorSubarea(dimension.preguntas);
@@ -1071,6 +1080,9 @@ function ModuloVista({
   // falta alguna pregunta, lleva (scroll) a la primera sin responder.
   const moduloCompleto = dimension.porcentajeAvance === 100;
   const primeraSinResponder = dimension.preguntas.find((p) => !p.respondida);
+  // En el último módulo, si además TODA la encuesta está completa, el botón
+  // finaliza el diagnóstico ahí mismo.
+  const puedeFinalizar = esUltimo && moduloCompleto && todoCompleto;
 
   return (
     <section>
@@ -1173,20 +1185,27 @@ function ModuloVista({
         )}
         <button
           type="button"
+          disabled={finalizando}
           onClick={() => {
-            if (primeraSinResponder) {
+            if (!moduloCompleto && primeraSinResponder) {
               onIrAPendiente(primeraSinResponder.id);
+            } else if (puedeFinalizar) {
+              onFinalizar();
             } else {
               onSiguiente();
             }
           }}
-          className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-500"
+          className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {moduloCompleto
-            ? esUltimo
-              ? "Revisar y finalizar"
-              : "Siguiente módulo"
-            : "Ir a la pregunta pendiente"}
+          {!moduloCompleto
+            ? "Ir a la pregunta pendiente"
+            : puedeFinalizar
+              ? finalizando
+                ? "Finalizando…"
+                : "Finalizar diagnóstico"
+              : esUltimo
+                ? "Revisar y finalizar"
+                : "Siguiente módulo"}
           <svg
             width="18"
             height="18"
@@ -1198,10 +1217,12 @@ function ModuloVista({
             strokeLinejoin="round"
             aria-hidden
           >
-            {moduloCompleto ? (
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            ) : (
+            {!moduloCompleto ? (
               <path d="M12 19V5M5 12l7-7 7 7" />
+            ) : puedeFinalizar ? (
+              <path d="M20 6 9 17l-5-5" />
+            ) : (
+              <path d="M5 12h14M13 6l6 6-6 6" />
             )}
           </svg>
         </button>
