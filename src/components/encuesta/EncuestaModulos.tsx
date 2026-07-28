@@ -109,6 +109,7 @@ export function EncuestaModulos({ token }: { token: string }) {
   const [guardando, setGuardando] = useState(false);
   const [errorGuardado, setErrorGuardado] = useState<string | null>(null);
   const [finalizando, setFinalizando] = useState(false);
+  const [resaltarId, setResaltarId] = useState<number | null>(null);
 
   useEffect(() => {
     let vivo = true;
@@ -231,8 +232,25 @@ export function EncuestaModulos({ token }: { token: string }) {
       ? "Revisa tus respuestas antes de finalizar."
       : "Retomas justo donde quedaste.";
 
+  // Resalta una pregunta un momento (anillo que pulsa) para que se note al
+  // llevar al usuario a ella. Se usa desde el botón del módulo y al "continuar"
+  // desde el inicio.
+  const resaltarTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const resaltar = useCallback((id: number) => {
+    setResaltarId(id);
+    if (resaltarTimer.current) clearTimeout(resaltarTimer.current);
+    resaltarTimer.current = setTimeout(() => setResaltarId(null), 4600);
+  }, []);
+  useEffect(
+    () => () => {
+      if (resaltarTimer.current) clearTimeout(resaltarTimer.current);
+    },
+    [],
+  );
+
   // Al cambiar de vista llevamos el scroll arriba (para empezar desde la primera
-  // pregunta del módulo), o a una pregunta concreta al "continuar".
+  // pregunta del módulo), o a una pregunta concreta al "continuar" (y la
+  // resaltamos, ya que recién existe en el DOM tras cambiar de módulo).
   const scrollPendiente = useRef<{
     tipo: "top" | "pregunta";
     id?: number;
@@ -246,16 +264,28 @@ export function EncuestaModulos({ token }: { token: string }) {
         document
           .getElementById(`pregunta-${p.id}`)
           ?.scrollIntoView({ block: "start" });
+        resaltar(p.id);
       } else {
         window.scrollTo({ top: 0 });
       }
     });
-  }, [vista]);
+  }, [vista, resaltar]);
 
   const abrirVista = useCallback((v: string) => {
     scrollPendiente.current = { tipo: "top" };
     setVista(v);
   }, []);
+
+  // Lleva (scroll) a una pregunta del módulo actual y la resalta.
+  const irAPregunta = useCallback(
+    (id: number) => {
+      document
+        .getElementById(`pregunta-${id}`)
+        ?.scrollIntoView({ block: "start", behavior: "smooth" });
+      resaltar(id);
+    },
+    [resaltar],
+  );
 
   const comenzarOContinuar = useCallback(() => {
     if (primeraSinResponder) {
@@ -349,6 +379,12 @@ export function EncuestaModulos({ token }: { token: string }) {
 
   const enResumen = vista === RESUMEN;
   const dimActiva = dimensionesOrdenadas.find((d) => d.dimension === vista);
+  const indiceActivo = dimActiva
+    ? dimensionesOrdenadas.findIndex((d) => d.dimension === dimActiva.dimension)
+    : -1;
+  const siguienteDim = dimensionesOrdenadas[indiceActivo + 1]?.dimension;
+  const esUltimoModulo =
+    indiceActivo >= 0 && indiceActivo === dimensionesOrdenadas.length - 1;
 
   return (
     <div className="flex min-h-screen flex-1 flex-col bg-paper">
@@ -557,7 +593,14 @@ export function EncuestaModulos({ token }: { token: string }) {
           ) : vista === GUIA ? (
             <GuiaTamano empresa={empresa} tamano={empresaTamano} />
           ) : dimActiva ? (
-            <ModuloVista dimension={dimActiva} onResponder={responder} />
+            <ModuloVista
+              dimension={dimActiva}
+              onResponder={responder}
+              esUltimo={esUltimoModulo}
+              onSiguiente={() => abrirVista(siguienteDim ?? RESUMEN)}
+              onIrAPendiente={irAPregunta}
+              resaltarId={resaltarId}
+            />
           ) : null}
 
           {errorGuardado && (
@@ -1005,17 +1048,29 @@ function MultaExposicion({ preguntas }: { preguntas: PreguntaProgreso[] }) {
 function ModuloVista({
   dimension,
   onResponder,
+  onSiguiente,
+  onIrAPendiente,
+  esUltimo,
+  resaltarId,
 }: {
   dimension: DimensionProgreso;
   onResponder: (
     p: PreguntaProgreso,
     campos: Omit<GuardarRespuestaInput, "preguntaId">,
   ) => void;
+  onSiguiente: () => void;
+  onIrAPendiente: (id: number) => void;
+  esUltimo: boolean;
+  resaltarId: number | null;
 }) {
   const meta = metaDe(dimension.dimension);
   const grupos = agruparPorSubarea(dimension.preguntas);
   const s = statsDe(dimension.preguntas);
   const esEscala = dimension.preguntas[0]?.tipoRespuesta === "ESCALA_1_5";
+  // El botón siempre está habilitado: si el módulo está completo avanza, y si
+  // falta alguna pregunta, lleva (scroll) a la primera sin responder.
+  const moduloCompleto = dimension.porcentajeAvance === 100;
+  const primeraSinResponder = dimension.preguntas.find((p) => !p.respondida);
 
   return (
     <section>
@@ -1098,12 +1153,58 @@ function ModuloVista({
                     numero={offset + pi + 1}
                     pregunta={p}
                     onResponder={onResponder}
+                    resaltar={resaltarId === p.id}
                   />
                 ))}
               </div>
             </div>
           );
         })}
+      </div>
+
+      {/* Navegación: siempre habilitado. Si falta responder, lleva a la
+          primera pregunta pendiente; si está completo, avanza de módulo. */}
+      <div className="mt-10 flex flex-col items-end gap-2 border-t border-line pt-6">
+        {!moduloCompleto && (
+          <p className="text-[13px] text-muted">
+            Te faltan {dimension.totalPreguntas - dimension.totalRespondidas} de{" "}
+            {dimension.totalPreguntas} preguntas del módulo.
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            if (primeraSinResponder) {
+              onIrAPendiente(primeraSinResponder.id);
+            } else {
+              onSiguiente();
+            }
+          }}
+          className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-500"
+        >
+          {moduloCompleto
+            ? esUltimo
+              ? "Revisar y finalizar"
+              : "Siguiente módulo"
+            : "Ir a la pregunta pendiente"}
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            {moduloCompleto ? (
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            ) : (
+              <path d="M12 19V5M5 12l7-7 7 7" />
+            )}
+          </svg>
+        </button>
       </div>
     </section>
   );
@@ -1113,6 +1214,7 @@ function Pregunta({
   numero,
   pregunta,
   onResponder,
+  resaltar,
 }: {
   numero: number;
   pregunta: PreguntaProgreso;
@@ -1120,6 +1222,7 @@ function Pregunta({
     p: PreguntaProgreso,
     campos: Omit<GuardarRespuestaInput, "preguntaId">,
   ) => void;
+  resaltar: boolean;
 }) {
   const metaLegal =
     pregunta.tipoRespuesta === "CUMPLIMIENTO" &&
@@ -1130,9 +1233,11 @@ function Pregunta({
     <div
       id={`pregunta-${pregunta.id}`}
       className={`scroll-mt-24 rounded-2xl border p-5 transition-colors ${
-        pregunta.respondida
-          ? "border-emerald-200 bg-emerald-50/40"
-          : "border-line bg-white"
+        resaltar
+          ? "border-emerald-400 bg-white dg-resaltar"
+          : pregunta.respondida
+            ? "border-emerald-200 bg-emerald-50/40"
+            : "border-line bg-white"
       }`}
     >
       <div className="flex gap-3">
