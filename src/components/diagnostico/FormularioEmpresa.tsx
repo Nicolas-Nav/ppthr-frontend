@@ -15,6 +15,21 @@ import {
 import { VERSION_POLITICA } from "@/lib/privacidad";
 import type { CreateEmpresaInput, Diagnostico, Empresa } from "@/types";
 
+// Sentinela del select para activar el campo "escribir a mano".
+const OTRO = "__OTRO__";
+
+// Opciones FIJAS de los selects. Sin el centinela "Otro"/"Otra": lo agrega
+// SelectConOtro por su cuenta. Un valor escrito en "Otro" se guarda en la
+// empresa (lo ve el admin y la propia empresa), pero NO se agrega a esta lista
+// ni se comparte con otras empresas en el formulario.
+const sinOtro = (arr: string[]) =>
+  arr.filter((x) => x !== "Otro" && x !== "Otra");
+const OPCIONES_FIJAS = {
+  SECTOR: sinOtro(sectores),
+  AREA_SERVICIO: sinOtro(areasServicio),
+  INDUSTRIA: sinOtro(industriasServicio),
+};
+
 interface FormState {
   razonSocial: string;
   rut: string;
@@ -252,10 +267,10 @@ export function FormularioEmpresa() {
         </Campo>
 
         <Campo className="sm:col-span-2" label="Sector" error={errores.sector}>
-          <Select
+          <SelectConOtro
+            opciones={OPCIONES_FIJAS.SECTOR}
             value={form.sector}
-            onChange={(e) => {
-              const v = e.target.value;
+            onChange={(v) => {
               setForm((f) => ({
                 ...f,
                 sector: v,
@@ -268,13 +283,8 @@ export function FormularioEmpresa() {
             }}
             error={errores.sector}
             placeholder="Elige un sector"
-          >
-            {sectores.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </Select>
+            otroPlaceholder="Escribe tu sector"
+          />
         </Campo>
 
         {form.sector === SECTOR_SERVICIOS && (
@@ -289,35 +299,27 @@ export function FormularioEmpresa() {
 
             <div className="mt-5 grid gap-x-8 gap-y-9 sm:grid-cols-2">
               <Campo label="Área del servicio" error={errores.areaServicio}>
-                <Select
+                <SelectConOtro
+                  opciones={OPCIONES_FIJAS.AREA_SERVICIO}
                   value={form.areaServicio}
-                  onChange={(e) => set("areaServicio", e.target.value)}
+                  onChange={(v) => set("areaServicio", v)}
                   error={errores.areaServicio}
                   placeholder="Elige el área"
-                >
-                  {areasServicio.map((a) => (
-                    <option key={a} value={a}>
-                      {a}
-                    </option>
-                  ))}
-                </Select>
+                  otroPlaceholder="Escribe el área"
+                />
               </Campo>
 
               <Campo
                 label="¿A qué industria presta servicios?"
                 hint="opcional"
               >
-                <Select
+                <SelectConOtro
+                  opciones={OPCIONES_FIJAS.INDUSTRIA}
                   value={form.industriaCliente}
-                  onChange={(e) => set("industriaCliente", e.target.value)}
+                  onChange={(v) => set("industriaCliente", v)}
                   placeholder="Elige una industria"
-                >
-                  {industriasServicio.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </Select>
+                  otroPlaceholder="Escribe la industria"
+                />
               </Campo>
             </div>
 
@@ -496,6 +498,67 @@ function Select({
         <path d="m6 9 6 6 6-6" />
       </svg>
     </div>
+  );
+}
+
+/**
+ * Select con opción "Otro…" que revela un input para escribir un valor a mano.
+ * El valor efectivo (elegido o escrito) se sube al padre por `onChange`. El
+ * backend normaliza y, si es nuevo, lo agrega al catálogo.
+ */
+function SelectConOtro({
+  opciones,
+  value,
+  onChange,
+  placeholder,
+  otroPlaceholder,
+  error,
+}: {
+  opciones: string[];
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  otroPlaceholder: string;
+  error?: string;
+}) {
+  const [otroManual, setOtroManual] = useState(false);
+  // "Otro" está activo si el usuario lo eligió, o si el valor actual no está en
+  // la lista (p. ej. un valor escrito antes o que aún no volvió del catálogo).
+  const otro = otroManual || (value !== "" && !opciones.includes(value));
+
+  return (
+    <>
+      <Select
+        value={otro ? OTRO : value}
+        onChange={(e) => {
+          if (e.target.value === OTRO) {
+            setOtroManual(true);
+            onChange("");
+          } else {
+            setOtroManual(false);
+            onChange(e.target.value);
+          }
+        }}
+        error={error}
+        placeholder={placeholder}
+      >
+        {opciones.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+        <option value={OTRO}>Otro…</option>
+      </Select>
+      {otro && (
+        <input
+          className={`${inputCls(error)} mt-3`}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={otroPlaceholder}
+          autoFocus
+        />
+      )}
+    </>
   );
 }
 
