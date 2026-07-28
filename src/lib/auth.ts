@@ -18,6 +18,7 @@ export interface SesionPayload {
 
 export function guardarToken(token: string): void {
   if (typeof window !== "undefined") localStorage.setItem(CLAVE, token);
+  emitirCambioSesion();
 }
 
 export function leerToken(): string | null {
@@ -27,6 +28,7 @@ export function leerToken(): string | null {
 
 export function borrarToken(): void {
   if (typeof window !== "undefined") localStorage.removeItem(CLAVE);
+  emitirCambioSesion();
 }
 
 /** Decodifica el payload del JWT (sin verificar la firma — eso es del backend). */
@@ -50,4 +52,53 @@ export function sesionActiva(): SesionPayload | null {
     return null;
   }
   return payload;
+}
+
+// --- Store para useSyncExternalStore (Sidebar, guards de layout) ---
+// Se lee la sesión desde este store en vez de un useEffect+setState: el snapshot
+// del cliente se cachea por token (referencia estable, si no React entra en
+// loop) y el del servidor es null (evita el hydration mismatch).
+
+type ListenerSesion = () => void;
+const listenersSesion = new Set<ListenerSesion>();
+
+let tokenCache: string | null = null;
+let sesionCache: SesionPayload | null = null;
+
+/** Notifica a los suscriptores que la sesión pudo cambiar (login/logout). */
+function emitirCambioSesion(): void {
+  for (const l of listenersSesion) l();
+}
+
+/** Suscripción para useSyncExternalStore: cambios en esta pestaña y en otras. */
+export function suscribirSesion(listener: ListenerSesion): () => void {
+  listenersSesion.add(listener);
+  if (typeof window !== "undefined") {
+    window.addEventListener("storage", listener);
+  }
+  return () => {
+    listenersSesion.delete(listener);
+    if (typeof window !== "undefined") {
+      window.removeEventListener("storage", listener);
+    }
+  };
+}
+
+/** Snapshot del cliente: solo recomputa si cambió el token (pura, sin escribir). */
+export function snapshotSesion(): SesionPayload | null {
+  const token = leerToken();
+  if (token !== tokenCache) {
+    tokenCache = token;
+    const payload = decodificarPayload(token);
+    sesionCache =
+      payload && (!payload.exp || payload.exp * 1000 >= Date.now())
+        ? payload
+        : null;
+  }
+  return sesionCache;
+}
+
+/** Snapshot del servidor: sin localStorage, siempre null. */
+export function snapshotSesionServidor(): SesionPayload | null {
+  return null;
 }
