@@ -42,18 +42,24 @@ export function SuiteTopbar() {
     <header className="sticky top-0 z-30 flex items-center gap-4 border-b border-white/10 bg-navy-900 px-6 py-3 text-ondark">
       <div className="flex items-center gap-3">
         <Logo variant="light" height={28} />
-        <span className="hidden text-[11px] font-semibold uppercase tracking-[0.14em] text-ondark-soft sm:block">
-          Gestión integral de personas
+        <span className="hidden h-6 w-px bg-white/15 sm:block" />
+        <span className="hidden text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-300 sm:block">
+          Suite RR.HH.
         </span>
       </div>
 
       {empresa && (
-        <div className="ml-2 hidden items-center rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 md:flex">
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-ondark-soft">
-            Empresa
+        <div className="ml-2 hidden items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 py-1.5 pl-1.5 pr-3.5 md:flex">
+          <span className="flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-emerald-500/20 text-[12px] font-bold text-emerald-300">
+            {empresa.trim().charAt(0).toUpperCase()}
           </span>
-          <span className="ml-2 text-[13px] font-semibold text-ondark">
-            {empresa}
+          <span className="flex flex-col leading-none">
+            <span className="text-[9px] font-semibold uppercase tracking-wide text-ondark-soft">
+              Mi empresa
+            </span>
+            <span className="mt-0.5 text-[13px] font-semibold text-ondark">
+              {empresa}
+            </span>
           </span>
         </div>
       )}
