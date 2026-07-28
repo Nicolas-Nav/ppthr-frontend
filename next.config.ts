@@ -14,11 +14,13 @@ const nextConfig: NextConfig = {
   // desde ESTA máquina, donde localhost:3001 sí existe). Sin esto, CORS
   // también rechazaría el origen de ngrok (CORS_ORIGIN del backend solo
   // permite localhost:3000).
-  // En producción NEXT_PUBLIC_API_URL apunta directo al dominio real del
-  // backend (api.ppthr.cl), así que este rewrite a localhost SOLO aplica en
-  // desarrollo. Devolverlo vacío en prod evita rutear por error a localhost.
+  // Si NEXT_PUBLIC_API_URL está definido (prod con backend en su propio
+  // dominio, p. ej. https://api.ppthr.cl) el navegador va directo y no hace
+  // falta proxy. Si NO está definido (dev local, o demo por ngrok con build de
+  // producción) se proxea /api → backend en :3001 para servir todo desde un
+  // solo origen.
   async rewrites() {
-    if (process.env.NODE_ENV === "production") return [];
+    if (process.env.NEXT_PUBLIC_API_URL) return [];
     return [
       {
         source: "/api/:path*",
