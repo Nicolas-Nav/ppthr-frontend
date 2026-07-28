@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand/Logo";
 import { LogoutButton } from "@/components/auth/LogoutButton";
-import { sesionActiva, type SesionPayload } from "@/lib/auth";
+import {
+  suscribirSesion,
+  snapshotSesion,
+  snapshotSesionServidor,
+} from "@/lib/auth";
 
 const ITEMS = [
   { href: "/empresas", label: "Empresas" },
@@ -18,12 +22,13 @@ function inicialDe(nombre: string): string {
 
 export function Sidebar() {
   const pathname = usePathname();
-  // Se lee en un efecto (no en el render inicial) para evitar un desajuste
-  // de hidratación: el servidor no tiene acceso a localStorage.
-  const [sesion, setSesion] = useState<SesionPayload | null>(null);
-  useEffect(() => {
-    setSesion(sesionActiva());
-  }, []);
+  // Sesión desde el store externo (localStorage): el servidor devuelve null
+  // para no romper la hidratación y el cliente sincroniza sin render en cascada.
+  const sesion = useSyncExternalStore(
+    suscribirSesion,
+    snapshotSesion,
+    snapshotSesionServidor,
+  );
 
   return (
     <aside className="sticky top-0 flex h-screen w-60 flex-none flex-col self-start bg-navy-900 text-ondark">

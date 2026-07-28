@@ -114,10 +114,14 @@ export function TablaEmpresas() {
   }, []);
 
   // Vuelve a la primera página cada vez que cambia algún filtro, para no
-  // quedar en una página que ya no existe para el nuevo resultado.
-  useEffect(() => {
+  // quedar en una página que ya no existe para el nuevo resultado. Se ajusta
+  // durante el render (patrón recomendado por React) en vez de un efecto.
+  const filtroActual = `${busqueda}|${filtroSector}|${filtroTamano}|${filtroEstado}`;
+  const [filtroPrevio, setFiltroPrevio] = useState(filtroActual);
+  if (filtroActual !== filtroPrevio) {
+    setFiltroPrevio(filtroActual);
     setPagina(0);
-  }, [busqueda, filtroSector, filtroTamano, filtroEstado]);
+  }
 
   const resumen = useMemo(() => {
     if (!empresas) return null;
