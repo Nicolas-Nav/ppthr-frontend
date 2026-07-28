@@ -5,13 +5,16 @@ import { ToastProvider } from "@/components/ui/Toast";
 
 const bricolage = Bricolage_Grotesque({
   variable: "--font-bricolage",
-  subsets: ["latin"],
+  // "latin-ext" es obligatorio para que existan los glifos de ñ/Ñ y otros
+  // caracteres propios del español — con solo "latin" el navegador no
+  // encuentra el glifo y muestra el símbolo de reemplazo (�).
+  subsets: ["latin", "latin-ext"],
   display: "swap",
 });
 
 const hanken = Hanken_Grotesk({
   variable: "--font-hanken",
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
   display: "swap",
 });
 

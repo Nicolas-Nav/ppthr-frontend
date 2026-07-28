@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
-import { AdminHeader } from "@/components/admin/AdminHeader";
 import { InformesEmpresa } from "@/components/admin/InformesEmpresa";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
@@ -55,15 +54,16 @@ interface EmpresaDet {
   clienteSuite: ClienteSuiteDet | null;
 }
 
-const SERVICIO_LABEL: Record<SolicitudDet["tipoServicio"], string> = {
-  PLAN_ACCION: "Plan de Acción",
-  ACOMPANAMIENTO: "Acompañamiento",
+type Tono = "emerald" | "amber" | "muted";
+const TONO_CHIP: Record<Tono, string> = {
+  emerald: "bg-emerald-50 text-emerald-700",
+  amber: "bg-amber-50 text-amber-700",
+  muted: "bg-paper-2 text-muted",
 };
-
-const ESTADO_SOL_TONO: Record<SolicitudDet["estado"], string> = {
-  SOLICITADO: "bg-amber-50 text-amber-700",
-  CONFIRMADO: "bg-emerald-50 text-emerald-700",
-  PAGADO: "bg-emerald-100 text-emerald-800",
+const TONO_AVATAR: Record<Tono, string> = {
+  emerald: "bg-emerald-500",
+  amber: "bg-amber-500",
+  muted: "bg-navy-700",
 };
 
 function fecha(iso: string): string {
@@ -74,12 +74,12 @@ function fecha(iso: string): string {
   });
 }
 
-function estadoDiag(diags: DiagnosticoDet[]): { label: string; tono: string } {
+function estadoDiag(diags: DiagnosticoDet[]): { label: string; tono: Tono } {
   if (diags.some((d) => d.estado === "COMPLETADO"))
-    return { label: "Encuesta completa", tono: "bg-emerald-50 text-emerald-700" };
+    return { label: "Encuesta completa", tono: "emerald" };
   if (diags.some((d) => d.estado === "INICIADO"))
-    return { label: "Encuesta incompleta", tono: "bg-amber-50 text-amber-700" };
-  return { label: "Interesado", tono: "bg-paper-2 text-muted" };
+    return { label: "Encuesta incompleta", tono: "amber" };
+  return { label: "Interesado", tono: "muted" };
 }
 
 function ultimoCompletado(diags: DiagnosticoDet[]): DiagnosticoDet | null {
@@ -89,29 +89,40 @@ function ultimoCompletado(diags: DiagnosticoDet[]): DiagnosticoDet | null {
   return c.length ? c[0] : null;
 }
 
-function StatTile({
-  label,
-  valor,
-  sub,
-}: {
-  label: string;
-  valor: string;
-  sub?: string;
-}) {
+function inicialDe(razonSocial: string): string {
+  return razonSocial.trim().charAt(0).toUpperCase() || "?";
+}
+
+function BotonVolver() {
   return (
-    <div className="rounded-2xl border border-line bg-white px-4 py-3">
-      <p className="text-[11px] uppercase tracking-wide text-muted">{label}</p>
-      <p className="mt-1 text-xl font-bold tabular-nums text-ink">{valor}</p>
-      {sub && <p className="text-[12px] text-muted">{sub}</p>}
-    </div>
+    <Link
+      href="/empresas"
+      className="inline-flex w-fit items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2 text-[13px] font-semibold text-ink transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
+    >
+      <svg
+        className="h-4 w-4"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+      >
+        <path d="M19 12H5M11 18l-6-6 6-6" />
+      </svg>
+      Volver a empresas
+    </Link>
   );
 }
 
 function Campo({ label, valor }: { label: string; valor: string }) {
   return (
     <div>
-      <dt className="text-[11px] uppercase tracking-wide text-muted">{label}</dt>
-      <dd className="mt-0.5 text-[14px] text-ink">{valor || "—"}</dd>
+      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+        {label}
+      </dt>
+      <dd className="mt-1 text-[14px] text-ink">{valor || "—"}</dd>
     </div>
   );
 }
@@ -152,28 +163,24 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
 
   if (Number.isNaN(empresaId))
     return (
-      <main className="flex flex-1 flex-col px-6 py-10 sm:px-10">
-        <Link href="/empresas" className="text-[13px] text-emerald-700 hover:underline">
-          ← Volver a empresas
-        </Link>
-        <p className="mt-6 text-sm text-rose-600">Empresa no válida.</p>
+      <main className="flex flex-1 flex-col gap-4 px-6 py-10 sm:px-10">
+        <BotonVolver />
+        <p className="text-sm text-rose-600">Empresa no válida.</p>
       </main>
     );
 
   if (error)
     return (
-      <main className="flex flex-1 flex-col px-6 py-10 sm:px-10">
-        <Link href="/empresas" className="text-[13px] text-emerald-700 hover:underline">
-          ← Volver a empresas
-        </Link>
-        <p className="mt-6 text-sm text-rose-600">{error}</p>
+      <main className="flex flex-1 flex-col gap-4 px-6 py-10 sm:px-10">
+        <BotonVolver />
+        <p className="text-sm text-rose-600">{error}</p>
       </main>
     );
 
   if (!empresa)
     return (
       <main className="flex flex-1 flex-col px-6 py-10 sm:px-10">
-        <p className="mt-6 text-sm text-muted">Cargando empresa…</p>
+        <p className="text-sm text-muted">Cargando empresa…</p>
       </main>
     );
 
@@ -267,55 +274,95 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
   }
 
   return (
-    <main className="flex flex-1 flex-col px-6 py-10 sm:px-10">
-      <Link
-        href="/empresas"
-        className="mb-4 text-[13px] text-emerald-700 hover:underline"
-      >
-        ← Volver a empresas
-      </Link>
+    <main className="flex flex-1 flex-col gap-5 px-6 py-10 sm:px-10">
+      <BotonVolver />
 
-      <AdminHeader
-        eyebrow="Panel · Empresa"
-        titulo={empresa.razonSocial}
-        descripcion={`${empresa.rut} · ${empresa.tamano} · ${empresa.sector}`}
-      />
+      {/* Hero: identidad de la empresa + estado en un solo bloque navy */}
+      <section className="dg-fade-up relative overflow-hidden rounded-3xl bg-navy-900 p-7 text-ondark sm:p-8">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(34,185,138,0.20), transparent 70%)",
+          }}
+        />
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex items-start gap-4">
+            <span
+              className={`flex h-14 w-14 flex-none items-center justify-center rounded-2xl font-display text-xl font-bold text-white ${TONO_AVATAR[est.tono]}`}
+            >
+              {inicialDe(empresa.razonSocial)}
+            </span>
+            <div>
+              <h1 className="font-display text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
+                {empresa.razonSocial}
+              </h1>
+              <p className="mt-1.5 text-[13.5px] text-ondark-soft">
+                {empresa.rut} · {empresa.tamano} · {empresa.sector}
+              </p>
+              {esCliente && (
+                <p className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-emerald-300">
+                  <svg
+                    className="h-3.5 w-3.5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.5}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                  >
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                  Cliente Suite desde {fecha(empresa.clienteSuite!.fechaAlta)}
+                </p>
+              )}
+            </div>
+          </div>
 
-      {esCliente && (
-        <p className="mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-[12px] font-semibold text-emerald-700">
-          ✓ Cliente Suite desde {fecha(empresa.clienteSuite!.fechaAlta)}
-        </p>
-      )}
-
-      {/* Indicadores clave */}
-      <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatTile label="Estado" valor={est.label} />
-        <StatTile
-          label="Madurez"
-          valor={madurez != null ? `${madurez}%` : "—"}
-          sub={completado?.nivelGlobal != null ? `Nivel ${completado.nivelGlobal}` : undefined}
-        />
-        <StatTile
-          label="Diagnósticos"
-          valor={`${nCompletados}/${empresa.diagnosticos.length}`}
-          sub="completados / totales"
-        />
-        <StatTile
-          label="Solicitudes de plan"
-          valor={String(empresa.solicitudes.length)}
-        />
+          {/* Mini-KPIs: estado, madurez, diagnósticos completados */}
+          <div className="flex flex-wrap gap-2.5 sm:flex-col sm:items-end">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold ${TONO_CHIP[est.tono]}`}
+            >
+              {est.label}
+            </span>
+            <p className="text-[13px] text-ondark-soft">
+              {madurez != null ? (
+                <>
+                  <span className="font-display text-lg font-bold text-emerald-300">
+                    {madurez}%
+                  </span>{" "}
+                  madurez
+                  {completado?.nivelGlobal != null &&
+                    ` · nivel ${completado.nivelGlobal}`}
+                </>
+              ) : (
+                "Sin diagnóstico completado"
+              )}
+            </p>
+            {empresa.diagnosticos.length > 0 && (
+              <p className="text-[12px] text-ondark-soft/80">
+                {nCompletados} de {empresa.diagnosticos.length} diagnósticos
+                completados
+              </p>
+            )}
+          </div>
+        </div>
       </section>
 
-
       {/* Ficha */}
-      <section className="mt-6 rounded-2xl border border-line bg-white p-5">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-lg font-bold text-ink">Ficha</h2>
+      <section className="rounded-2xl border border-line bg-white p-6">
+        <div className="mb-5 flex items-center justify-between">
+          <h2 className="font-display text-lg font-bold text-ink">
+            Datos de la empresa
+          </h2>
           {!editando && (
             <button
               type="button"
               onClick={abrirEdicion}
-              className="rounded-lg border border-line px-3 py-1.5 text-[13px] font-medium text-ink transition-colors hover:bg-paper-2"
+              className="rounded-lg border border-line px-3 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
             >
               Editar
             </button>
@@ -334,7 +381,7 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
               ] as const
             ).map(([key, label]) => (
               <label key={key} className="block">
-                <span className="text-[11px] uppercase tracking-wide text-muted">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">
                   {label}
                 </span>
                 <input
@@ -343,7 +390,7 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
                   onChange={(e) =>
                     setForm((f) => ({ ...f, [key]: e.target.value }))
                   }
-                  className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-[14px] text-ink outline-none focus:border-emerald-500"
+                  className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-[14px] text-ink outline-none transition-colors focus:border-emerald-500"
                 />
               </label>
             ))}
@@ -352,109 +399,73 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
                 type="button"
                 onClick={guardar}
                 disabled={guardando}
-                className="rounded-lg bg-emerald-600 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
+                className="rounded-xl bg-emerald-600 px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-50"
               >
                 {guardando ? "Guardando…" : "Guardar"}
               </button>
               <button
                 type="button"
                 onClick={() => setEditando(false)}
-                className="rounded-lg border border-line px-4 py-2 text-[13px] font-medium text-ink transition-colors hover:bg-paper-2"
+                className="rounded-xl border border-line px-4 py-2.5 text-[13px] font-semibold text-ink transition-colors hover:bg-paper-2"
               >
                 Cancelar
               </button>
             </div>
           </div>
         ) : (
-          <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Campo label="Contacto" valor={empresa.contacto} />
-            <Campo label="Correo" valor={empresa.correo} />
-            <Campo label="Teléfono" valor={empresa.telefono ?? ""} />
-            <Campo label="Tamaño" valor={empresa.tamano} />
-            <Campo label="N° trabajadores" valor={String(empresa.nTrabajadores)} />
-            <Campo label="Sector" valor={empresa.sector} />
-            <Campo label="Rubro" valor={empresa.rubro} />
-            <Campo label="Región" valor={empresa.region} />
-            <Campo label="Registrada" valor={fecha(empresa.createdAt)} />
-            {empresa.areaServicio && (
-              <Campo label="Área de servicio" valor={empresa.areaServicio} />
-            )}
-            {empresa.industriaCliente && (
-              <Campo label="Industria cliente" valor={empresa.industriaCliente} />
-            )}
-            <Campo
-              label="Consentimiento (Ley 21.719)"
-              valor={
-                empresa.aceptoPrivacidad
-                  ? `Aceptado ${empresa.fechaConsentimiento ? "· " + fecha(empresa.fechaConsentimiento) : ""} (v${empresa.versionPolitica ?? "—"})`
-                  : "Sin registro"
-              }
-            />
-          </dl>
-        )}
-      </section>
+          <div className="space-y-6">
+            <div>
+              <p className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
+                Contacto
+              </p>
+              <dl className="grid gap-4 sm:grid-cols-3">
+                <Campo label="Nombre" valor={empresa.contacto} />
+                <Campo label="Correo" valor={empresa.correo} />
+                <Campo label="Teléfono" valor={empresa.telefono ?? ""} />
+              </dl>
+            </div>
 
-      {/* Diagnósticos */}
-      <section className="mt-6 rounded-2xl border border-line bg-white p-5">
-        <h2 className="mb-4 font-display text-lg font-bold text-ink">
-          Diagnósticos
-        </h2>
-        {empresa.diagnosticos.length === 0 ? (
-          <p className="text-[13px] text-muted">Aún no inició ningún diagnóstico.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-sm">
-              <thead>
-                <tr className="border-b border-line text-left text-[11px] uppercase tracking-wide text-muted">
-                  <th className="py-2 pr-4 font-semibold">Fecha</th>
-                  <th className="py-2 pr-4 font-semibold">Estado</th>
-                  <th className="py-2 pr-4 text-right font-semibold">Madurez</th>
-                  <th className="py-2 pr-4 font-semibold">Nivel</th>
-                  <th className="py-2 font-semibold">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {empresa.diagnosticos
-                  .slice()
-                  .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-                  .map((d) => (
-                    <tr key={d.id} className="border-b border-line last:border-0">
-                      <td className="py-2 pr-4 text-[13px] tabular-nums text-copy">
-                        {fecha(d.createdAt)}
-                      </td>
-                      <td className="py-2 pr-4">
-                        <span className="text-[13px] text-copy">
-                          {d.estado === "COMPLETADO"
-                            ? "Completado"
-                            : d.estado === "INICIADO"
-                              ? "En curso"
-                              : "Formulario"}
-                        </span>
-                      </td>
-                      <td className="py-2 pr-4 text-right tabular-nums text-ink">
-                        {d.madurezGlobalPct != null
-                          ? `${Math.round(Number(d.madurezGlobalPct))}%`
-                          : "—"}
-                      </td>
-                      <td className="py-2 pr-4 text-[13px] text-copy">
-                        {d.nivelGlobal ?? "—"}
-                      </td>
-                      <td className="py-2">
-                        <div className="flex gap-2">
-                          {d.estado === "COMPLETADO" && (
-                            <Link
-                              href={`/resultados/${d.tokenContinuacion}`}
-                              className="rounded-lg bg-paper-2 px-2.5 py-1 text-[12px] font-medium text-ink hover:bg-line"
-                            >
-                              Resultados
-                            </Link>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
+            <div className="border-t border-line pt-5">
+              <p className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
+                Empresa
+              </p>
+              <dl className="grid gap-4 sm:grid-cols-3">
+                <Campo label="Tamaño" valor={empresa.tamano} />
+                <Campo
+                  label="N° trabajadores"
+                  valor={String(empresa.nTrabajadores)}
+                />
+                <Campo label="Sector" valor={empresa.sector} />
+                <Campo label="Rubro" valor={empresa.rubro} />
+                <Campo label="Región" valor={empresa.region} />
+                <Campo label="Registrada" valor={fecha(empresa.createdAt)} />
+                {empresa.areaServicio && (
+                  <Campo label="Área de servicio" valor={empresa.areaServicio} />
+                )}
+                {empresa.industriaCliente && (
+                  <Campo
+                    label="Industria cliente"
+                    valor={empresa.industriaCliente}
+                  />
+                )}
+              </dl>
+            </div>
+
+            <div className="border-t border-line pt-5">
+              <p className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
+                Privacidad
+              </p>
+              <dl className="grid gap-4 sm:grid-cols-3">
+                <Campo
+                  label="Consentimiento (Ley 21.719)"
+                  valor={
+                    empresa.aceptoPrivacidad
+                      ? `Aceptado ${empresa.fechaConsentimiento ? "· " + fecha(empresa.fechaConsentimiento) : ""} (v${empresa.versionPolitica ?? "—"})`
+                      : "Sin registro"
+                  }
+                />
+              </dl>
+            </div>
           </div>
         )}
       </section>
@@ -468,84 +479,46 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
         />
       )}
 
-      {/* Solicitudes */}
-      {empresa.solicitudes.length > 0 && (
-        <section className="mt-6 rounded-2xl border border-line bg-white p-5">
-          <h2 className="mb-4 font-display text-lg font-bold text-ink">
-            Solicitudes de plan
-          </h2>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[480px] text-sm">
-              <thead>
-                <tr className="border-b border-line text-left text-[11px] uppercase tracking-wide text-muted">
-                  <th className="py-2 pr-4 font-semibold">Servicio</th>
-                  <th className="py-2 pr-4 text-right font-semibold">Monto (UF)</th>
-                  <th className="py-2 pr-4 font-semibold">Estado</th>
-                  <th className="py-2 font-semibold">Fecha</th>
-                </tr>
-              </thead>
-              <tbody>
-                {empresa.solicitudes.map((s) => (
-                  <tr key={s.id} className="border-b border-line last:border-0">
-                    <td className="py-2 pr-4 text-[13px] text-copy">
-                      {SERVICIO_LABEL[s.tipoServicio]}
-                    </td>
-                    <td className="py-2 pr-4 text-right tabular-nums text-ink">
-                      {Number(s.montoUf)}
-                    </td>
-                    <td className="py-2 pr-4">
-                      <span
-                        className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${ESTADO_SOL_TONO[s.estado]}`}
-                      >
-                        {s.estado}
-                      </span>
-                    </td>
-                    <td className="py-2 text-[13px] tabular-nums text-muted">
-                      {fecha(s.fecha)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
       {/* Acciones */}
-      <section className="mt-6 flex flex-wrap items-center gap-3">
-        {!esCliente && (
+      <section className="rounded-2xl border border-line bg-white p-6">
+        <h2 className="mb-4 font-display text-lg font-bold text-ink">
+          Acciones
+        </h2>
+        <div className="flex flex-wrap items-center gap-3">
+          {!esCliente && (
+            <button
+              type="button"
+              onClick={() => setConfirmacion("convertir")}
+              className="rounded-xl bg-navy-900 px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-navy-800"
+            >
+              Convertir en Cliente Suite
+            </button>
+          )}
+          {esCliente && (
+            <button
+              type="button"
+              onClick={invitar}
+              disabled={invitando}
+              title="Envía al correo de la empresa un link para que cree su contraseña"
+              className="rounded-xl bg-emerald-600 px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-50"
+            >
+              {invitando ? "Enviando…" : "Enviar invitación de cuenta"}
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => setConfirmacion("convertir")}
-            className="rounded-lg bg-navy-900 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-navy-800"
+            onClick={() => setConfirmacion("eliminar")}
+            disabled={esCliente}
+            title={
+              esCliente
+                ? "No se puede eliminar una empresa que ya es Cliente Suite"
+                : undefined
+            }
+            className="rounded-xl border border-rose-200 px-4 py-2.5 text-[13px] font-semibold text-rose-600 transition-colors hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Convertir en Cliente Suite
+            Eliminar empresa
           </button>
-        )}
-        {esCliente && (
-          <button
-            type="button"
-            onClick={invitar}
-            disabled={invitando}
-            title="Envía al correo de la empresa un link para que cree su contraseña"
-            className="rounded-lg bg-emerald-600 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
-          >
-            {invitando ? "Enviando…" : "Enviar invitación de cuenta"}
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => setConfirmacion("eliminar")}
-          disabled={esCliente}
-          title={
-            esCliente
-              ? "No se puede eliminar una empresa que ya es Cliente Suite"
-              : undefined
-          }
-          className="rounded-lg border border-rose-200 px-4 py-2 text-[13px] font-semibold text-rose-600 transition-colors hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          Eliminar empresa
-        </button>
+        </div>
       </section>
 
       <ConfirmDialog

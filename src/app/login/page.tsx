@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Logo } from "@/components/brand/Logo";
-import { RadarDiagnostico } from "@/components/brand/RadarDiagnostico";
+import { AccesoSuite } from "@/components/brand/AccesoSuite";
 import { api } from "@/lib/api";
 import { guardarToken, decodificarPayload } from "@/lib/auth";
 
@@ -42,7 +42,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen lg:grid lg:grid-cols-[minmax(0,440px)_1fr]">
+    <main className="min-h-screen lg:grid lg:grid-cols-[minmax(0,600px)_1fr]">
       {/* Panel de marca */}
       <aside className="relative overflow-hidden bg-navy-900 text-ondark lg:sticky lg:top-0 lg:h-screen">
         <div
@@ -59,17 +59,17 @@ export default function LoginPage() {
           </Link>
 
           <div className="py-14 lg:py-0">
-            <h1 className="font-display text-3xl font-bold leading-[1.1] tracking-tight sm:text-4xl">
+            <h1 className="font-display text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl">
               Bienvenido de vuelta
             </h1>
-            <p className="mt-6 max-w-sm text-[17px] leading-relaxed text-ondark-soft">
+            <p className="mt-6 max-w-md text-[18px] leading-relaxed text-ondark-soft">
               Accede al panel de administración y a la suite de tu empresa: tu
               marco estratégico, informes y plan de acción.
             </p>
 
-            <RadarDiagnostico
+            <AccesoSuite
               tone="dark"
-              className="mx-auto mt-12 w-full max-w-[240px]"
+              className="mx-auto mt-12 w-full max-w-[320px]"
             />
           </div>
 
@@ -81,7 +81,7 @@ export default function LoginPage() {
       </aside>
 
       {/* Formulario */}
-      <section className="flex items-center bg-paper px-6 py-14 sm:px-10 lg:px-20">
+      <section className="flex items-center justify-center bg-paper px-6 py-14 sm:px-10 lg:px-20">
         <div className="dg-fade-up mx-auto w-full max-w-sm">
           <p className="dg-eyebrow text-emerald-600">Acceso</p>
           <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-ink">
