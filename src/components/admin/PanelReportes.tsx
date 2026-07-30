@@ -712,8 +712,8 @@ export function PanelReportes() {
         <p className="mt-3 max-w-3xl text-[14px] leading-relaxed text-ondark-soft">
           Qué medir con los datos que se van acumulando de todas las empresas
           que contratan la Suite y el Diagnóstico. Es de uso interno de PPT HR
-          como dueño y administrador del sistema —{" "}
-          <strong className="text-ondark">no es la vista del cliente</strong>.
+          como dueño y administrador del sistema.{" "}
+          <strong className="text-ondark">No es la vista del cliente</strong>.
           Todos los datos se muestran{" "}
           <strong className="text-ondark">agregados y anonimizados</strong>,
           nunca identificables por empresa (Ley 21.719).
@@ -952,7 +952,7 @@ export function PanelReportes() {
                 valor={
                   cumplimiento.pctConBrechasLegales != null
                     ? `${cumplimiento.pctConBrechasLegales}%`
-                    : "—"
+                    : "Sin datos"
                 }
                 sub="de las que completaron el diagnóstico"
                 desc="Dimensiona la necesidad de ordenar (sin vender miedo)."
@@ -995,7 +995,7 @@ export function PanelReportes() {
                   valor={
                     conversion.conversionServicioPct != null
                       ? `${conversion.conversionServicioPct}%`
-                      : "—"
+                      : "Sin datos"
                   }
                   sub="de los que completaron"
                   desc="Qué % de diagnósticos pasa a servicio de pago."
@@ -1057,7 +1057,7 @@ export function PanelReportes() {
                   valor={
                     uso.tiempoPromedioMin != null
                       ? `${uso.tiempoPromedioMin} min`
-                      : "—"
+                      : "Sin datos"
                   }
                   sub="desde que se inicia hasta finalizar"
                   desc="Tiempo promedio en completar el diagnóstico."
@@ -1072,7 +1072,7 @@ export function PanelReportes() {
                       ),
                   )}
                   sub={`${uso.abandono.sinResponder} sin ninguna respuesta`}
-                  desc="Puntos de abandono (por módulo y por pregunta) — para mejorar el instrumento."
+                  desc="Puntos de abandono (por módulo y por pregunta) para mejorar el instrumento."
                   tono="amber"
                 />
               </div>

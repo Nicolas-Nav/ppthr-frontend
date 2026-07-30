@@ -417,7 +417,7 @@ export function TablaEmpresas() {
                           </span>
                         </div>
                       ) : (
-                        <span className="text-muted">—</span>
+                        <span className="text-muted">s/d</span>
                       )}
                     </td>
                     <td className="px-4 py-3.5 text-[12px] tabular-nums text-muted">

@@ -110,7 +110,7 @@ function Campo({ label, valor }: { label: string; valor: string }) {
       <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
         {label}
       </dt>
-      <dd className="mt-1 text-[14px] text-ink">{valor || "—"}</dd>
+      <dd className="mt-1 text-[14px] text-ink">{valor || "Sin dato"}</dd>
     </div>
   );
 }
@@ -448,7 +448,7 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
                   label="Consentimiento (Ley 21.719)"
                   valor={
                     empresa.aceptoPrivacidad
-                      ? `Aceptado ${empresa.fechaConsentimiento ? "· " + fecha(empresa.fechaConsentimiento) : ""} (v${empresa.versionPolitica ?? "—"})`
+                      ? `Aceptado ${empresa.fechaConsentimiento ? "· " + fecha(empresa.fechaConsentimiento) : ""} (v${empresa.versionPolitica ?? "s/d"})`
                       : "Sin registro"
                   }
                 />

@@ -237,7 +237,7 @@ function Cadena({ capaKey }: { capaKey: string }) {
   return (
     <div className="mt-4 rounded-xl border border-line bg-paper-2/50 p-3.5">
       <p className="text-[11.5px] font-semibold uppercase tracking-wide text-muted">
-        Cómo se encadena — el mismo ejemplo, capa por capa
+        Cómo se encadena: el mismo ejemplo, capa por capa
       </p>
       <div className="mt-2.5 flex flex-wrap items-stretch gap-1.5">
         {CADENA.map((c, i) => (
@@ -464,7 +464,7 @@ export function MarcoEstrategico({
             {guardando
               ? "Guardando…"
               : guardarError
-                ? "No se pudo guardar — reintenta editando"
+                ? "No se pudo guardar. Reintenta editando"
                 : guardado
                   ? "Guardado ✓"
                   : ""}
@@ -1066,7 +1066,7 @@ function validarCampo(campo: string, m: Marco): string | null {
   if (campo === "estr") {
     if (!m.estrategias.length) return null;
     if (!m.objetivos.length)
-      return "Marcaste estrategias, pero aún no defines objetivos. La estrategia es el camino hacia un objetivo — define primero a dónde vas.";
+      return "Marcaste estrategias, pero aún no defines objetivos. La estrategia es el camino hacia un objetivo: define primero a dónde vas.";
     return null;
   }
   return null;
@@ -2895,8 +2895,8 @@ function SelectorChips({
       {incompletos > 0 && (
         <p className="mt-2 text-[12px] font-semibold text-amber-700">
           {incompletos === 1
-            ? "1 objetivo tiene huecos por completar — tócalo para escribir la cifra y el plazo."
-            : `${incompletos} objetivos tienen huecos por completar — tócalos para escribir la cifra y el plazo.`}
+            ? "1 objetivo tiene huecos por completar. Tócalo para escribir la cifra y el plazo."
+            : `${incompletos} objetivos tienen huecos por completar. Tócalos para escribir la cifra y el plazo.`}
         </p>
       )}
 

@@ -19,7 +19,7 @@ const hanken = Hanken_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "Diagnóstico de Madurez de RR.HH. — PPT HR Solutions",
+  title: "Diagnóstico de Madurez de RR.HH. · PPT HR Solutions",
   description:
     "Evalúa la madurez de la gestión de personas de tu empresa en ocho dimensiones y recibe un plan de acción priorizado.",
 };
