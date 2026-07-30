@@ -10,6 +10,7 @@ import { GuiaTamano } from "@/components/encuesta/GuiaTamano";
 import { api } from "@/lib/api";
 import { metaDe, ordenDe } from "@/lib/modulos";
 import { statsDe, type Stats } from "@/lib/stats";
+import { limpiarTexto } from "@/lib/pregunta";
 import type {
   DimensionProgreso,
   GuardarRespuestaInput,
@@ -60,21 +61,6 @@ function estaRespondida(r: Respuesta | undefined): boolean {
  * de un <span>). Lo separamos: la pregunta limpia por un lado y, si hay una
  * aclaración, su texto plano por otro, para renderizarla como subtítulo.
  */
-function limpiarTexto(texto: string): {
-  pregunta: string;
-  extra: string | null;
-} {
-  const i = texto.search(/<[a-z/!]/i);
-  if (i === -1) return { pregunta: texto, extra: null };
-  const pregunta = texto.slice(0, i).trim();
-  const extra = texto
-    .slice(i)
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return { pregunta: pregunta || texto, extra: extra || null };
-}
-
 /** Quita emojis y símbolos sueltos de los nombres de subárea del banco. */
 function limpiarSubarea(s: string): string {
   return s

@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { descargarArchivo } from "@/lib/descargarArchivo";
 import { useToast } from "@/components/ui/Toast";
 import { metaDe, ordenDe } from "@/lib/modulos";
+import { limpiarTexto } from "@/lib/pregunta";
 import type { Dimension } from "@/lib/dimensiones";
 import type { Progreso, PreguntaProgreso } from "@/types/encuesta";
 
@@ -211,8 +212,8 @@ function fortMej(preguntas: PreguntaProgreso[]) {
       alta = p.valorEscala >= 4;
       baja = p.valorEscala <= 2;
     }
-    if (alta) forts.push(p.texto);
-    else if (baja) mejs.push(p.texto);
+    if (alta) forts.push(limpiarTexto(p.texto).pregunta);
+    else if (baja) mejs.push(limpiarTexto(p.texto).pregunta);
   }
   return { forts, mejs };
 }
@@ -279,7 +280,7 @@ function topBrechas(dimensiones: Progreso["dimensiones"]): Brecha[] {
               : "Medio";
       if (!prioridad) continue;
       brechas.push({
-        texto: p.texto,
+        texto: limpiarTexto(p.texto).pregunta,
         dimension: meta.nombre,
         slug: meta.slug,
         prioridad,
