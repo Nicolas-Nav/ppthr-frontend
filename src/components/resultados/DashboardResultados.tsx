@@ -1207,7 +1207,7 @@ export function DashboardResultados({
               {/* Madurez por categoría */}
               <section
                 id="madurez"
-                className="dg-fade-up scroll-mt-6 rounded-2xl border border-line bg-white p-6"
+                className="dg-fade-up scroll-mt-24 rounded-2xl border border-line bg-white p-6"
               >
                 <h2 className="font-display text-xl font-bold text-ink">
                   Madurez por categoría
@@ -1232,7 +1232,7 @@ export function DashboardResultados({
                       <div
                         key={c.meta.dimension}
                         id={`cat-${c.meta.slug}`}
-                        className="scroll-mt-6 overflow-hidden rounded-xl border border-line"
+                        className="scroll-mt-24 overflow-hidden rounded-xl border border-line"
                       >
                         <button
                           type="button"
