@@ -1228,7 +1228,7 @@ function nombreArchivoMarco(nombreEmpresa: string): string {
   let limpio = [...base]
     .filter((c) => !ILEGALES_ARCHIVO.has(c) && (c.codePointAt(0) ?? 0) > 31)
     .join('')
-    .split(/s+/)
+    .split(/\s+/)
     .join(' ')
     .trim();
   // Windows tampoco admite punto ni espacio al final del nombre.
@@ -2366,8 +2366,11 @@ function ResumenMarco({
             <button
               onClick={() => void exportar("word")}
               disabled={exportando !== null}
-              className={`inline-flex items-center gap-1.5 ${btnOutline} disabled:opacity-50`}
+              className={`inline-flex items-center gap-1.5 ${btnPrimary} disabled:opacity-50`}
             >
+              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+              </svg>
               {exportando === "word" ? "Generando…" : "Word"}
             </button>
             <button
