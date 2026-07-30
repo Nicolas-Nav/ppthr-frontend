@@ -501,36 +501,32 @@ export function DashboardResultados({
   const dashOffset = CIRC * (1 - pct / 100);
 
   return (
-    <main className="min-h-screen bg-paper">
-      {/* ① Header navy */}
-      <header className="relative overflow-hidden bg-navy-900 text-ondark">
-        <RadarDiagnostico
-          tone="dark"
-          className="pointer-events-none absolute -right-16 -top-10 hidden w-[420px] opacity-40 lg:block"
-        />
-        <div className="relative mx-auto w-full max-w-[1600px] px-5 py-10 sm:px-10">
-          <div className="flex items-center justify-between gap-4">
-            <Logo variant="light" height={38} />
+    <div className="flex min-h-screen flex-col bg-paper">
+      {/* Barra superior estilo encuesta — 100 % completado */}
+      <header className="sticky top-0 z-30 border-b border-line bg-navy-900 text-ondark shadow-[0_1px_0_rgba(255,255,255,0.04)]">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4">
+          <Logo variant="light" height={40} />
+          <div className="order-3 w-full sm:order-2 sm:w-auto sm:flex-1">
+            <div className="flex items-center gap-3">
+              <div className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-white/10">
+                <div className="h-full w-full rounded-full bg-gradient-to-r from-emerald-600 via-emerald-500 to-emerald-300" />
+              </div>
+              <span className="text-[13px] font-bold tabular-nums text-emerald-300">
+                100%
+              </span>
+            </div>
+            <p className="mt-1 text-[12px] text-ondark-soft">
+              Diagnóstico completado
+            </p>
           </div>
-          <p className="dg-eyebrow mt-8 text-emerald-300">
-            Resultado · Nivel de madurez organizacional
-          </p>
-          <h1 className="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">
-            Tu nivel de madurez <span className="text-emerald-400">RR.HH.</span>
-          </h1>
-          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ondark-soft">
-            {diag.empresa?.razonSocial ? `${diag.empresa.razonSocial} · ` : ""}
-            Basado en tus respuestas (escala 1–5) y organizado por las 8
-            categorías de la suite, este es tu Nivel de Madurez Organizacional.
-          </p>
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-[1600px] px-5 py-10 sm:px-10">
-        <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
+      <div className="mx-auto w-full max-w-[1440px] px-6 py-8">
+        <div className="grid gap-8 lg:grid-cols-[264px_1fr]">
           {/* Sidebar estilo encuesta: Inicio + las 8 categorías */}
           <aside className="hidden lg:block">
-            <div className="lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+            <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto">
               {diag.empresa?.razonSocial && (
                 <div className="mb-5 px-1">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-700">
@@ -548,14 +544,14 @@ export function DashboardResultados({
                     setVistaGuia(false);
                     irA("top");
                   }}
-                  className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                  className={`flex items-center gap-3 rounded-xl border px-3 py-1.5 text-left transition-colors ${
                     vistaGuia
                       ? "border-transparent hover:bg-white hover:shadow-sm"
                       : "border-emerald-300 bg-white shadow-sm"
                   }`}
                 >
                   <span
-                    className={`flex h-9 w-9 flex-none items-center justify-center rounded-lg ${
+                    className={`flex h-7 w-7 flex-none items-center justify-center rounded-lg ${
                       vistaGuia
                         ? "bg-paper-2 text-navy-700"
                         : "bg-emerald-500 text-white"
@@ -586,14 +582,14 @@ export function DashboardResultados({
                     setVistaGuia(true);
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
-                  className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                  className={`flex items-center gap-3 rounded-xl border px-3 py-1.5 text-left transition-colors ${
                     vistaGuia
                       ? "border-emerald-300 bg-white shadow-sm"
                       : "border-transparent hover:bg-white hover:shadow-sm"
                   }`}
                 >
                   <span
-                    className={`flex h-9 w-9 flex-none items-center justify-center rounded-lg ${
+                    className={`flex h-7 w-7 flex-none items-center justify-center rounded-lg ${
                       vistaGuia
                         ? "bg-emerald-500 text-white"
                         : "bg-paper-2 text-navy-700"
@@ -656,9 +652,9 @@ export function DashboardResultados({
                         onClick={() =>
                           irACategoria(c.meta.dimension, c.meta.slug)
                         }
-                        className="flex items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-left transition-colors hover:bg-white hover:shadow-sm"
+                        className="flex items-center gap-3 rounded-xl border border-transparent px-3 py-1.5 text-left transition-colors hover:bg-white hover:shadow-sm"
                       >
-                        <span className="flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-paper-2 text-navy-700">
+                        <span className="flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-paper-2 text-navy-700">
                           <DimensionIcon
                             slug={c.meta.slug}
                             className="h-5 w-5"
@@ -697,176 +693,47 @@ export function DashboardResultados({
               />
             )}
             <div className={vistaGuia ? "hidden" : "space-y-10"}>
-              {/* ② Banner de puntaje: dona + nivel + chips */}
-              <section className="dg-fade-up rounded-2xl border border-line bg-white p-6 sm:p-8">
-                <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
-                  <div className="relative flex-none">
-                    <svg viewBox="0 0 80 80" className="h-28 w-28 -rotate-90">
-                      <circle
-                        cx="40"
-                        cy="40"
-                        r={R}
-                        fill="none"
-                        stroke="var(--color-paper-2)"
-                        strokeWidth="6"
-                      />
-                      <circle
-                        cx="40"
-                        cy="40"
-                        r={R}
-                        fill="none"
-                        stroke="currentColor"
-                        className={sem.texto}
-                        strokeWidth="6"
-                        strokeDasharray={CIRC}
-                        strokeDashoffset={dashOffset}
-                        strokeLinecap="round"
-                        style={{ transition: "stroke-dashoffset .8s ease" }}
-                      />
-                    </svg>
-                    <span className="absolute inset-0 flex flex-col items-center justify-center">
-                      <span className="font-display text-2xl font-bold tabular-nums text-ink">
-                        {pct}%
-                      </span>
-                      <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">
-                        Madurez
-                      </span>
-                    </span>
-                  </div>
-                  <div className="min-w-0 flex-1 text-center sm:text-left">
-                    <h2 className="font-display text-2xl font-bold text-ink">
-                      {nivel.label}
-                    </h2>
-                    <p className="mt-1 text-[15px] leading-relaxed text-copy">
-                      {nivel.desc}
-                    </p>
-                    <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
-                      <Chip
-                        valor={chips.si}
-                        tono="emerald"
-                        label="implementados"
-                      />
-                      <Chip
-                        valor={chips.par}
-                        tono="amber"
-                        label="en desarrollo"
-                      />
-                      <Chip valor={chips.no} tono="rose" label="brechas" />
-                    </div>
-                  </div>
+              {/* ① Hero card estilo encuesta */}
+              <section className="dg-fade-up relative overflow-hidden rounded-3xl bg-navy-900 text-ondark">
+                <RadarDiagnostico
+                  tone="dark"
+                  className="pointer-events-none absolute -right-16 -top-10 hidden w-[340px] opacity-35 lg:block"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full"
+                  style={{
+                    background:
+                      "radial-gradient(circle, rgba(34,185,138,0.20), transparent 70%)",
+                  }}
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute -bottom-28 -left-20 h-72 w-72 rounded-full"
+                  style={{
+                    background:
+                      "radial-gradient(circle, rgba(28,53,86,0.65), transparent 70%)",
+                  }}
+                />
+                <div className="relative p-8 lg:p-11">
+                  <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+                    Tu nivel de madurez{" "}
+                    <span className="text-emerald-400">RR.HH.</span>
+                  </h1>
+                  <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ondark-soft">
+                    {diag.empresa?.razonSocial
+                      ? `${diag.empresa.razonSocial} · `
+                      : ""}
+                    Basado en tus respuestas (escala 1–5) y organizado por las
+                    8 categorías de la suite, este es tu Nivel de Madurez
+                    Organizacional.
+                  </p>
                 </div>
               </section>
 
-              {/* ③ Barras de niveles + acordeón */}
-              <section className="dg-fade-up grid gap-6 lg:grid-cols-[minmax(0,360px)_1fr]">
-                <div className="rounded-2xl border border-line bg-white p-6">
-                  <div className="flex h-64 justify-between gap-2.5">
-                    {NIVELES.map((n, i) => {
-                      const activo = i === iNivel;
-                      const altura = 20 + i * 20; // 20,40,60,80,100 (menor a mayor)
-                      const opacidad = activo ? 1 : i < iNivel ? 0.5 : 0.25;
-                      return (
-                        <div
-                          key={n.num}
-                          className="flex min-w-0 flex-1 flex-col items-center"
-                        >
-                          <div className="flex w-full flex-1 flex-col items-center justify-end gap-1">
-                            <span
-                              className="text-[11px] font-extrabold tabular-nums"
-                              style={{
-                                color: COLORES_NIVEL[i],
-                                opacity: activo ? 1 : 0.55,
-                              }}
-                            >
-                              {i + 1}
-                            </span>
-                            <div
-                              className="relative w-full rounded-md transition-all"
-                              style={{
-                                height: `${altura}%`,
-                                background: COLORES_NIVEL[i],
-                                opacity: opacidad,
-                                border: activo
-                                  ? "2px solid var(--color-navy-900)"
-                                  : undefined,
-                              }}
-                            >
-                              {activo && (
-                                <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-[10px] font-extrabold text-white">
-                                  TÚ
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          <span
-                            className={`mt-2 w-full break-words text-center text-[10px] leading-tight ${
-                              activo
-                                ? "font-bold text-ink"
-                                : "font-semibold text-muted"
-                            }`}
-                          >
-                            {n.label}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  {[...NIVELES].reverse().map((n) => {
-                    const idx = NIVELES.indexOf(n);
-                    const activo = idx === iNivel;
-                    const sobre = idx > iNivel;
-                    return (
-                      <div
-                        key={n.num}
-                        style={{
-                          borderLeftWidth: "5px",
-                          borderLeftColor: COLORES_NIVEL[idx],
-                        }}
-                        className={`rounded-2xl border p-5 transition-colors ${
-                          activo
-                            ? "border-emerald-300 bg-emerald-50/50"
-                            : sobre
-                              ? "border-line bg-white opacity-70"
-                              : "border-line bg-white"
-                        }`}
-                      >
-                        <div className="flex flex-wrap items-center gap-2">
-                          {activo && (
-                            <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-[11px] font-bold text-white">
-                              Tu nivel actual
-                            </span>
-                          )}
-                          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                            Nivel {n.num}
-                          </span>
-                        </div>
-                        <h3 className="mt-1 font-display text-lg font-bold text-ink">
-                          {n.label}
-                        </h3>
-                        <p className="mt-1 text-[14px] leading-relaxed text-copy">
-                          {n.desc}
-                        </p>
-                        <p className="mt-2 text-[13px] leading-relaxed text-muted">
-                          <span className="font-semibold text-ink">
-                            ¿Cómo escalar?
-                          </span>{" "}
-                          {n.escalar}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {/* Del diagnóstico a la solución */}
-              <section id="plan" className="dg-fade-up scroll-mt-6">
-                <p className="dg-eyebrow text-emerald-600">
-                  Del diagnóstico a la solución
-                </p>
-                <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+              {/* Plan: Lleva tu diagnóstico al siguiente nivel */}
+              <section className="dg-fade-up">
+                <h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                   Lleva tu diagnóstico al siguiente nivel
                 </h2>
                 <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-copy">
@@ -999,70 +866,327 @@ export function DashboardResultados({
                 </div>
 
                 <p className="mt-5 text-center text-[13px] leading-relaxed text-copy">
-                  ¿Tienes dudas o prefieres coordinarlo directamente? Escríbenos
-                  a{" "}
+                  ¿Tienes dudas?{" "}
                   <a
                     href="mailto:contacto@ppthr.cl"
                     className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-600"
                   >
                     contacto@ppthr.cl
                   </a>
-                  .
-                </p>
-
-                <p className="mt-2 text-center text-[12.5px] leading-relaxed text-muted">
-                  Estos servicios se preparan a tu medida tras el pago. El
+                  . Estos servicios se preparan a tu medida tras el pago. El
                   diagnóstico es tuyo: lo recibes igual, avances o no.
                 </p>
               </section>
 
-              {/* ④ Top brechas prioritarias */}
-              {brechas.length > 0 && (
-                <section className="dg-fade-up rounded-2xl border border-line bg-white p-6">
-                  <h2 className="font-display text-xl font-bold text-ink">
-                    Top brechas prioritarias
-                  </h2>
-                  <p className="mt-0.5 text-[13px] text-muted">
-                    Mostrando las {brechas.length} más críticas.
-                  </p>
-                  <ul className="mt-5 space-y-2.5">
-                    {brechas.map((b, i) => {
-                      const c = prioColor[b.prioridad];
-                      return (
-                        <li
-                          key={i}
-                          className="flex items-start gap-3 rounded-xl border border-line bg-paper/40 p-3.5"
-                        >
-                          <span
-                            className={`mt-1.5 h-2.5 w-2.5 flex-none rounded-full ${c.barra}`}
-                          />
-                          <div className="min-w-0">
-                            <p className="text-[14px] font-medium leading-relaxed text-ink">
-                              {b.texto}
-                            </p>
-                            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px]">
-                              <span className="inline-flex items-center gap-1.5 text-muted">
-                                <DimensionIcon
-                                  slug={b.slug}
-                                  className="h-3.5 w-3.5"
-                                />
-                                {b.dimension}
-                              </span>
-                              <span
-                                className={`rounded-full px-2 py-0.5 font-semibold ${c.chipBg} ${c.chipTxt}`}
-                              >
-                                {b.prioridad}
-                              </span>
+              {/* Banner de puntaje: barras + dona + nivel + chips */}
+              <section className="dg-fade-up rounded-2xl border border-line bg-white p-6 sm:p-8">
+                <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-end">
+
+                  {/* Dona */}
+                  <div className="relative flex-none">
+                    <svg viewBox="0 0 80 80" className="h-28 w-28 -rotate-90">
+                      <circle
+                        cx="40"
+                        cy="40"
+                        r={R}
+                        fill="none"
+                        stroke="var(--color-paper-2)"
+                        strokeWidth="6"
+                      />
+                      <circle
+                        cx="40"
+                        cy="40"
+                        r={R}
+                        fill="none"
+                        stroke="currentColor"
+                        className={sem.texto}
+                        strokeWidth="6"
+                        strokeDasharray={CIRC}
+                        strokeDashoffset={dashOffset}
+                        strokeLinecap="round"
+                        style={{ transition: "stroke-dashoffset .8s ease" }}
+                      />
+                    </svg>
+                    <span className="absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="font-display text-2xl font-bold tabular-nums text-ink">
+                        {pct}%
+                      </span>
+                      <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">
+                        Madurez
+                      </span>
+                    </span>
+                  </div>
+
+                  {/* Texto */}
+                  <div className="min-w-0 flex-1 text-center sm:text-left">
+                    <h2 className="font-display text-2xl font-bold text-ink">
+                      {nivel.label}
+                    </h2>
+                    <p className="mt-1 line-clamp-2 text-[15px] leading-relaxed text-copy">
+                      {nivel.desc}
+                    </p>
+                    <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
+                      <Chip
+                        valor={chips.si}
+                        tono="emerald"
+                        label="implementados"
+                      />
+                      <Chip
+                        valor={chips.par}
+                        tono="amber"
+                        label="en desarrollo"
+                      />
+                      <Chip valor={chips.no} tono="rose" label="brechas" />
+                    </div>
+                  </div>
+
+                  {/* Gráfico de barras — derecha, solo sm+ */}
+                  <div className="hidden flex-none sm:block">
+                    <div className="flex items-end gap-2.5" style={{ height: 140 }}>
+                      {NIVELES.map((n, i) => {
+                        const activo = i === iNivel;
+                        const superado = i < iNivel;
+                        const barH = (i + 1) * 26;
+                        return (
+                          <div
+                            key={n.num}
+                            className="flex w-14 flex-col items-center justify-end"
+                            style={{ height: 140 }}
+                          >
+                            <div
+                              className="relative w-full rounded"
+                              style={{
+                                height: barH,
+                                background: COLORES_NIVEL[i],
+                                opacity: activo ? 1 : superado ? 0.4 : 0.15,
+                              }}
+                            >
+                              {activo && (
+                                <span className="absolute inset-0 flex items-center justify-center text-[9px] font-bold text-white">
+                                  TÚ
+                                </span>
+                              )}
                             </div>
                           </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                        );
+                      })}
+                    </div>
+                    <div className="mt-1.5 flex gap-2.5">
+                      {NIVELES.map((n, i) => (
+                        <span
+                          key={n.num}
+                          className={`w-14 text-center text-[9px] font-semibold leading-tight ${
+                            i === iNivel ? "text-ink" : "text-muted/50"
+                          }`}
+                        >
+                          {n.label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* Escala de niveles — grilla de 5 tarjetas */}
+              <section className="dg-fade-up grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                {NIVELES.map((n, i) => {
+                  const activo = i === iNivel;
+                  const superado = i < iNivel;
+                  const siguiente = i === iNivel + 1;
+                  return (
+                    <div
+                      key={n.num}
+                      className={`flex flex-col rounded-2xl border p-4 transition-all ${
+                        activo
+                          ? "border-navy-900 bg-white shadow-md"
+                          : superado
+                            ? "border-line bg-paper-2/50"
+                            : "border-line bg-white opacity-40"
+                      }`}
+                    >
+                      {/* Franja de color */}
+                      <div
+                        className="mb-3 h-1 w-full rounded-full"
+                        style={{ background: COLORES_NIVEL[i] }}
+                      />
+
+                      {/* Etiquetas */}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">
+                          Nivel {n.num}
+                        </span>
+                        {activo && (
+                          <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                            TÚ
+                          </span>
+                        )}
+                        {superado && (
+                          <svg
+                            className="h-3.5 w-3.5 text-emerald-500"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={2.5}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden
+                          >
+                            <path d="M20 6 9 17l-5-5" />
+                          </svg>
+                        )}
+                      </div>
+
+                      {/* Nombre */}
+                      <h3
+                        className={`mt-1 font-display text-[14px] font-bold leading-tight ${
+                          activo ? "text-ink" : "text-copy"
+                        }`}
+                      >
+                        {n.label}
+                      </h3>
+
+                      {/* Descripción */}
+                      <p className="mt-2 flex-1 text-[11.5px] leading-relaxed text-copy">
+                        {n.desc}
+                      </p>
+
+                      {/* Cómo escalar — nivel actual + siguiente */}
+                      {(activo || siguiente) && (
+                        <p className="mt-3 border-t border-line pt-3 text-[11px] leading-relaxed text-muted">
+                          <span className="font-semibold text-ink">
+                            {activo ? "¿Cómo escalar?" : "Para llegar aquí:"}
+                          </span>{" "}
+                          {n.escalar}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </section>
+
+              {/* Exposición a multas (legal) */}
+              {multa.count > 0 && (
+                <section className="dg-fade-up rounded-2xl border border-rose-200 bg-rose-50/70 p-6">
+                  <div className="flex items-center gap-2 text-[13px] font-semibold text-rose-700">
+                    <svg
+                      className="h-[18px] w-[18px] flex-none"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden
+                    >
+                      <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+                      <path d="M12 9v4" />
+                      <path d="M12 17h.01" />
+                    </svg>
+                    Exposición a multas — fiscalización laboral y sanitaria
+                  </div>
+                  <div className="mt-1 font-display text-2xl font-bold tabular-nums text-rose-700">
+                    {fmtCLP(multa.min)} – {fmtCLP(multa.max)}
+                    {multa.variable && " +"}
+                  </div>
+                  <p className="mt-2 text-[12.5px] leading-relaxed text-rose-800/80">
+                    Según <strong>{multa.count}</strong> incumplimiento
+                    {multa.count === 1 ? "" : "s"} marcado
+                    {multa.count === 1 ? "" : "s"}. El monto puede multiplicarse
+                    por trabajador afectado.
+                  </p>
                 </section>
               )}
 
-              {/* ⑤ Madurez por categoría (nivel esperado por tamaño + detalle) */}
+              {/* Fortalezas y Brechas por dimensión */}
+              <section className="dg-fade-up rounded-2xl border border-line bg-white p-6">
+                <h2 className="font-display text-xl font-bold text-ink">
+                  Fortalezas y Brechas
+                </h2>
+                <p className="mt-0.5 text-[13px] text-muted">
+                  Tu radiografía: dónde estás firme y dónde está tu mayor
+                  riesgo, según tus puntajes.
+                </p>
+
+                <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                  {/* Fortalezas */}
+                  <div className="rounded-xl bg-emerald-50/70 p-4">
+                    <div className="mb-4 flex items-center gap-2.5">
+                      <span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-emerald-500 text-white">
+                        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                          <path d="M20 6 9 17l-5-5" />
+                        </svg>
+                      </span>
+                      <p className="text-[12px] font-bold uppercase tracking-wide text-emerald-700">
+                        Tus fortalezas
+                      </p>
+                    </div>
+                    <ul className="space-y-3.5">
+                      {fortalezas.map((d) => (
+                        <li key={d.meta.dimension} className="space-y-1.5">
+                          <div className="flex items-center gap-2">
+                            <DimensionIcon
+                              slug={d.meta.slug}
+                              className="h-3.5 w-3.5 flex-none text-emerald-600"
+                            />
+                            <span className="flex-1 truncate text-[13px] font-medium text-copy">
+                              {d.meta.nombre}
+                            </span>
+                            <span className="text-[12px] font-bold tabular-nums text-emerald-700">
+                              {d.pct}%
+                            </span>
+                          </div>
+                          <div className="h-1.5 overflow-hidden rounded-full bg-emerald-100">
+                            <div
+                              className="h-full rounded-full bg-emerald-500"
+                              style={{ width: `${d.pct}%` }}
+                            />
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* Brechas */}
+                  <div className="rounded-xl bg-rose-50/70 p-4">
+                    <div className="mb-4 flex items-center gap-2.5">
+                      <span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-rose-500 text-white">
+                        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                          <path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                        </svg>
+                      </span>
+                      <p className="text-[12px] font-bold uppercase tracking-wide text-rose-600">
+                        Tus brechas críticas
+                      </p>
+                    </div>
+                    <ul className="space-y-3.5">
+                      {brechasDim.map((d) => (
+                        <li key={d.meta.dimension} className="space-y-1.5">
+                          <div className="flex items-center gap-2">
+                            <DimensionIcon
+                              slug={d.meta.slug}
+                              className="h-3.5 w-3.5 flex-none text-rose-500"
+                            />
+                            <span className="flex-1 truncate text-[13px] font-medium text-copy">
+                              {d.meta.nombre}
+                            </span>
+                            <span className="text-[12px] font-bold tabular-nums text-rose-600">
+                              {d.pct}%
+                            </span>
+                          </div>
+                          <div className="h-1.5 overflow-hidden rounded-full bg-rose-100">
+                            <div
+                              className="h-full rounded-full bg-rose-400"
+                              style={{ width: `${d.pct}%` }}
+                            />
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </section>
+
+              {/* Madurez por categoría */}
               <section
                 id="madurez"
                 className="dg-fade-up scroll-mt-6 rounded-2xl border border-line bg-white p-6"
@@ -1169,8 +1293,8 @@ export function DashboardResultados({
                               </div>
                               <div>
                                 <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-rose-600">
-                                  {esLegal ? "No cumple" : "Puntos a mejorar"} (
-                                  {mejs.length})
+                                  {esLegal ? "No cumple" : "Puntos a mejorar"}{" "}
+                                  ({mejs.length})
                                 </p>
                                 {mejs.length ? (
                                   <ul className="space-y-1.5">
@@ -1199,139 +1323,152 @@ export function DashboardResultados({
                 </div>
               </section>
 
-              {/* Exposición a multas (legal) */}
-              {multa.count > 0 && (
-                <section className="dg-fade-up rounded-2xl border border-rose-200 bg-rose-50/70 p-6">
-                  <div className="flex items-center gap-2 text-[13px] font-semibold text-rose-700">
-                    <svg
-                      className="h-[18px] w-[18px] flex-none"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden
-                    >
-                      <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-                      <path d="M12 9v4" />
-                      <path d="M12 17h.01" />
-                    </svg>
-                    Exposición a multas — fiscalización laboral y sanitaria
-                  </div>
-                  <div className="mt-1 font-display text-2xl font-bold tabular-nums text-rose-700">
-                    {fmtCLP(multa.min)} – {fmtCLP(multa.max)}
-                    {multa.variable && " +"}
-                  </div>
-                  <p className="mt-2 text-[12.5px] leading-relaxed text-rose-800/80">
-                    Según <strong>{multa.count}</strong> incumplimiento
-                    {multa.count === 1 ? "" : "s"} marcado
-                    {multa.count === 1 ? "" : "s"}. El monto puede multiplicarse
-                    por trabajador afectado. Revisa el Plan de Acción para
-                    mitigarlas.
+              {/* Top brechas prioritarias */}
+              {brechas.length > 0 && (
+                <section className="dg-fade-up rounded-2xl border border-line bg-white p-6">
+                  <h2 className="font-display text-xl font-bold text-ink">
+                    Top brechas prioritarias
+                  </h2>
+                  <p className="mt-0.5 text-[13px] text-muted">
+                    Mostrando las {brechas.length} más críticas.
                   </p>
+                  <ul className="mt-5 space-y-2.5">
+                    {brechas.map((b, i) => {
+                      const c = prioColor[b.prioridad];
+                      return (
+                        <li
+                          key={i}
+                          className="flex items-start gap-3 rounded-xl border border-line bg-paper/40 p-3.5"
+                        >
+                          <span
+                            className={`mt-1.5 h-2.5 w-2.5 flex-none rounded-full ${c.barra}`}
+                          />
+                          <div className="min-w-0">
+                            <p className="text-[14px] font-medium leading-relaxed text-ink">
+                              {b.texto}
+                            </p>
+                            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px]">
+                              <span className="inline-flex items-center gap-1.5 text-muted">
+                                <DimensionIcon
+                                  slug={b.slug}
+                                  className="h-3.5 w-3.5"
+                                />
+                                {b.dimension}
+                              </span>
+                              <span
+                                className={`rounded-full px-2 py-0.5 font-semibold ${c.chipBg} ${c.chipTxt}`}
+                              >
+                                {b.prioridad}
+                              </span>
+                            </div>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </section>
               )}
 
-              {/* Fortalezas y Brechas por dimensión */}
-              <section className="dg-fade-up rounded-2xl border border-line bg-white p-6">
-                <h2 className="font-display text-xl font-bold text-ink">
-                  Fortalezas y Brechas
-                </h2>
-                <p className="mt-0.5 text-[13px] text-muted">
-                  Tu radiografía: dónde estás firme y dónde está tu mayor
-                  riesgo, según tus puntajes.
-                </p>
-                <div className="mt-5 grid gap-x-8 gap-y-6 sm:grid-cols-2">
-                  <div>
-                    <p className="mb-3 text-[12px] font-bold uppercase tracking-wide text-emerald-700">
-                      Tus fortalezas
-                    </p>
-                    <ul className="space-y-2.5">
-                      {fortalezas.map((d) => (
-                        <li
-                          key={d.meta.dimension}
-                          className="flex items-center gap-2.5"
-                        >
-                          <DimensionIcon
-                            slug={d.meta.slug}
-                            className="h-4 w-4 flex-none text-emerald-600"
-                          />
-                          <span className="flex-1 truncate text-[13px] text-copy">
-                            {d.meta.nombre}
-                          </span>
-                          <span className="text-[13px] font-bold tabular-nums text-emerald-700">
-                            {d.pct}%
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <p className="mb-3 text-[12px] font-bold uppercase tracking-wide text-rose-600">
-                      Tus brechas críticas
-                    </p>
-                    <ul className="space-y-2.5">
-                      {brechasDim.map((d) => (
-                        <li
-                          key={d.meta.dimension}
-                          className="flex items-center gap-2.5"
-                        >
-                          <DimensionIcon
-                            slug={d.meta.slug}
-                            className="h-4 w-4 flex-none text-rose-500"
-                          />
-                          <span className="flex-1 truncate text-[13px] text-copy">
-                            {d.meta.nombre}
-                          </span>
-                          <span className="text-[13px] font-bold tabular-nums text-rose-600">
-                            {d.pct}%
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </section>
-
-              {/* Caja: análisis completo en el Informe Ejecutivo */}
-              <div className="dg-fade-up rounded-2xl border border-dashed border-navy-700/30 bg-navy-900/[0.03] p-5 text-[13px] leading-relaxed text-copy">
-                <strong className="text-ink">El análisis completo</strong> — el
-                diagnóstico por cada una de las 8 categorías, con
-                recomendaciones y conclusiones — está en tu{" "}
-                <strong className="text-ink">Informe Ejecutivo (gratis)</strong>
-                . La Hoja de Ruta y la Carta Gantt con el plan accionable son
-                parte de los planes.
-              </div>
-
               {/* Pie: ¿Qué sigue ahora? */}
-              <section className="dg-fade-up rounded-2xl bg-navy-900 p-6 text-ondark sm:p-8">
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                  <div>
-                    <h2 className="font-display text-xl font-bold">
-                      ¿Qué sigue ahora?
-                    </h2>
-                    <p className="mt-1 max-w-xl text-[14px] leading-relaxed text-ondark-soft">
-                      Revisa cada módulo, responde las brechas y vuelve a
-                      ejecutar el diagnóstico para medir tu avance.
+              <section className="dg-fade-up">
+                <h2 className="font-display text-xl font-bold text-ink">
+                  ¿Qué sigue ahora?
+                </h2>
+                <p className="mt-1 text-[14px] leading-relaxed text-copy">
+                  Aplica tu plan, mide el avance y vuelve a diagnosticar para
+                  ver cómo evoluciona tu madurez.
+                </p>
+
+                <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                  {/* Plan de acción */}
+                  <div className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6">
+                    <div className="flex items-start gap-3">
+                      <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-navy-900 text-ondark">
+                        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                          <path d="M9 11l3 3L22 4" />
+                          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                        </svg>
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-display text-[15px] font-bold text-ink">
+                          Plan de acción
+                        </p>
+                        <p className="text-[12px] text-muted">1 UF · pago único</p>
+                      </div>
+                    </div>
+                    <p className="text-[13px] leading-relaxed text-copy">
+                      Carta Gantt operativa con plazos y prioridades, lista para
+                      ejecutar.
                     </p>
+                    {solicitados.has("plan") ? (
+                      <p className="flex items-center gap-1.5 text-[13px] font-semibold text-emerald-700">
+                        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6 9 17l-5-5"/></svg>
+                        Solicitud enviada — te contactaremos pronto.
+                      </p>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => solicitar("plan")}
+                          disabled={enviandoSolicitud === "plan"}
+                          className="mt-auto w-full rounded-xl bg-navy-900 px-4 py-2.5 text-sm font-semibold text-ondark transition-colors hover:bg-navy-800 disabled:opacity-50"
+                        >
+                          {enviandoSolicitud === "plan"
+                            ? "Enviando…"
+                            : "Solicitar Plan de Acción"}
+                        </button>
+                        {errorSolicitud === "plan" && (
+                          <p className="text-[12px] text-rose-600">
+                            No pudimos registrar tu solicitud. Intenta de nuevo.
+                          </p>
+                        )}
+                      </>
+                    )}
                   </div>
-                  <div className="flex flex-wrap gap-3">
-                    <button
-                      onClick={nuevoDiagnostico}
-                      disabled={reiniciando}
-                      className="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-navy-900 shadow-sm transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {reiniciando
-                        ? "Iniciando…"
-                        : "Hacer un nuevo diagnóstico"}
-                    </button>
-                    <button
-                      onClick={() => irA("plan")}
-                      className="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-navy-900 shadow-sm transition-colors hover:bg-amber-400"
-                    >
-                      Ver Plan de Acción
-                    </button>
+
+                  {/* Acompañamiento */}
+                  <div className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6">
+                    <div className="flex items-start gap-3">
+                      <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-emerald-600 text-white">
+                        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                          <circle cx="9" cy="7" r="4" />
+                          <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                        </svg>
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-display text-[15px] font-bold text-ink">
+                          Acompañamiento
+                        </p>
+                        <p className="text-[12px] text-muted">4 UF / mes</p>
+                      </div>
+                    </div>
+                    <p className="text-[13px] leading-relaxed text-copy">
+                      Asesoría experta durante la ejecución, con seguimiento mes
+                      a mes.
+                    </p>
+                    {solicitados.has("acompanamiento") ? (
+                      <p className="flex items-center gap-1.5 text-[13px] font-semibold text-emerald-700">
+                        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6 9 17l-5-5"/></svg>
+                        Solicitud enviada — te contactaremos pronto.
+                      </p>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => solicitar("acompanamiento")}
+                          disabled={enviandoSolicitud === "acompanamiento"}
+                          className="mt-auto w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-50"
+                        >
+                          {enviandoSolicitud === "acompanamiento"
+                            ? "Enviando…"
+                            : "Solicitar Acompañamiento"}
+                        </button>
+                        {errorSolicitud === "acompanamiento" && (
+                          <p className="text-[12px] text-rose-600">
+                            No pudimos registrar tu solicitud. Intenta de nuevo.
+                          </p>
+                        )}
+                      </>
+                    )}
                   </div>
                 </div>
               </section>
@@ -1339,7 +1476,7 @@ export function DashboardResultados({
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 

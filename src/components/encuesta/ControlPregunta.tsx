@@ -49,19 +49,28 @@ export function ControlPregunta({ pregunta, onResponder, deshabilitado }: Props)
   }
 
   if (pregunta.tipoRespuesta === "ESCALA_1_5") {
+    const coloresEscala: Record<number, string> = {
+      1: "#78350F",
+      2: "#B45309",
+      3: "#C68A1A",
+      4: "#22B98A",
+      5: "#0f9168",
+    };
     return (
       <div className="flex flex-wrap gap-2">
         {escalaNiveles.map((n) => {
           const sel = pregunta.valorEscala === n.valor;
+          const color = coloresEscala[n.valor];
           return (
             <button
               type="button"
               key={n.valor}
               disabled={deshabilitado}
               onClick={() => onResponder({ valorEscala: n.valor })}
+              style={sel ? { backgroundColor: color, borderColor: color } : undefined}
               className={`flex min-w-[88px] flex-1 flex-col items-center gap-1 rounded-xl border px-3 py-3 transition-colors disabled:opacity-50 ${
                 sel
-                  ? "border-emerald-500 bg-emerald-500 text-white"
+                  ? "text-white"
                   : "border-line bg-white text-copy hover:border-emerald-300"
               }`}
             >

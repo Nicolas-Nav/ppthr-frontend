@@ -26,10 +26,10 @@ export function SidebarSuite() {
     <aside className="w-72 flex-none space-y-2 overflow-y-auto border-r border-line px-4 py-6">
       <Link
         href="/portada"
-        className="mb-3 flex items-center gap-2 px-2 text-[12.5px] font-semibold text-muted transition-colors hover:text-ink"
+        className="mb-3 inline-flex items-center gap-2 rounded-xl border border-white/15 px-3.5 py-2 text-[12px] font-semibold text-ondark-soft transition-colors hover:border-white/30 hover:bg-white/5 hover:text-ondark"
       >
         <svg
-          className="h-4 w-4"
+          className="h-3.5 w-3.5"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -38,7 +38,8 @@ export function SidebarSuite() {
           strokeLinejoin="round"
           aria-hidden
         >
-          <path d="M19 12H5M11 18l-6-6 6-6" />
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          <polyline points="9 22 9 12 15 12 15 22" />
         </svg>
         Portada
       </Link>

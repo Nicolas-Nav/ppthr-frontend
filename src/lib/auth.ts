@@ -36,7 +36,9 @@ export function decodificarPayload(token: string | null): SesionPayload | null {
   if (!token) return null;
   try {
     const base64 = token.split(".")[1];
-    const json = atob(base64.replace(/-/g, "+").replace(/_/g, "/"));
+    const binary = atob(base64.replace(/-/g, "+").replace(/_/g, "/"));
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    const json = new TextDecoder().decode(bytes);
     return JSON.parse(json) as SesionPayload;
   } catch {
     return null;

@@ -44,21 +44,8 @@ export default function PrivacidadPage() {
           </Link>
           <Link
             href="/diagnostico/datos"
-            className="inline-flex items-center gap-2 text-[13px] font-medium text-muted transition-colors hover:text-ink"
+            className="text-[13px] font-medium text-muted transition-colors hover:text-ink"
           >
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden
-            >
-              <path d="M19 12H5M11 18l-6-6 6-6" />
-            </svg>
             Volver al formulario
           </Link>
         </div>

@@ -113,6 +113,7 @@ export function EncuestaModulos({ token }: { token: string }) {
   const [errorGuardado, setErrorGuardado] = useState<string | null>(null);
   const [finalizando, setFinalizando] = useState(false);
   const [resaltarId, setResaltarId] = useState<number | null>(null);
+  const [menuMovilAbierto, setMenuMovilAbierto] = useState(false);
 
   useEffect(() => {
     let vivo = true;
@@ -393,8 +394,19 @@ export function EncuestaModulos({ token }: { token: string }) {
     <div className="flex min-h-screen flex-1 flex-col bg-paper">
       {/* Barra superior */}
       <header className="sticky top-0 z-30 border-b border-line bg-navy-900 text-ondark shadow-[0_1px_0_rgba(255,255,255,0.04)]">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4">
-          <Logo variant="light" height={40} />
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:gap-x-6 sm:px-6 sm:py-4">
+          {/* Hamburger — solo mobile/tablet */}
+          <button
+            type="button"
+            onClick={() => setMenuMovilAbierto(true)}
+            className="flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-white/10 text-ondark transition-colors hover:bg-white/20 lg:hidden"
+            aria-label="Abrir menú"
+          >
+            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+          <Logo variant="light" height={36} />
 
           <div className="order-3 w-full sm:order-2 sm:w-auto sm:flex-1">
             <div className="flex items-center gap-3">
@@ -430,9 +442,135 @@ export function EncuestaModulos({ token }: { token: string }) {
         </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-[1440px] flex-1 gap-8 px-6 py-8 lg:grid-cols-[264px_1fr]">
-        {/* Sidebar */}
-        <aside className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto">
+      {/* Drawer mobile */}
+      {menuMovilAbierto && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setMenuMovilAbierto(false)}
+          />
+          <div
+            className="absolute inset-y-0 left-0 flex w-[280px] max-w-[85vw] flex-col overflow-y-auto bg-white shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header del drawer */}
+            <div className="flex items-center justify-between border-b border-line px-4 py-3">
+              <Logo variant="dark" height={28} />
+              <button
+                type="button"
+                onClick={() => setMenuMovilAbierto(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-paper-2 text-muted hover:text-ink"
+                aria-label="Cerrar menú"
+              >
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Contenido del sidebar */}
+            <div className="flex-1 overflow-y-auto px-3 py-4">
+              {empresa && (
+                <div className="mb-4 px-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-700">
+                    Empresa
+                  </p>
+                  <p className="mt-0.5 font-display text-lg font-bold leading-tight text-ink">
+                    {empresa}
+                  </p>
+                </div>
+              )}
+              <nav className="flex flex-col gap-1">
+                <button
+                  onClick={() => { abrirVista(RESUMEN); setMenuMovilAbierto(false); }}
+                  className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                    enResumen
+                      ? "border-emerald-300 bg-white shadow-sm"
+                      : "border-transparent hover:bg-paper-2"
+                  }`}
+                >
+                  <span className={`flex h-8 w-8 flex-none items-center justify-center rounded-lg ${enResumen ? "bg-emerald-500 text-white" : "bg-paper-2 text-navy-700"}`}>
+                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d="m3 10.5 9-7 9 7" /><path d="M5 9.5V21h5v-6h4v6h5V9.5" />
+                    </svg>
+                  </span>
+                  <span className="text-[13px] font-semibold text-ink">Inicio</span>
+                </button>
+
+                <button
+                  onClick={() => { abrirVista(GUIA); setMenuMovilAbierto(false); }}
+                  className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                    vista === GUIA
+                      ? "border-emerald-300 bg-white shadow-sm"
+                      : "border-transparent hover:bg-paper-2"
+                  }`}
+                >
+                  <span className={`flex h-8 w-8 flex-none items-center justify-center rounded-lg ${vista === GUIA ? "bg-emerald-500 text-white" : "bg-paper-2 text-navy-700"}`}>
+                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 9h4M4 13h4M4 17h4" />
+                    </svg>
+                  </span>
+                  <span>
+                    <span className="block text-[13px] font-semibold text-ink">Guía por tamaño</span>
+                    <span className="block text-[11px] text-muted">Buenas prácticas RR.HH.</span>
+                  </span>
+                </button>
+
+                <div className="my-1.5 h-px bg-line" />
+                <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">
+                  Módulos de la encuesta
+                </p>
+
+                {dimensionesOrdenadas.map((d, i) => {
+                  const meta = metaDe(d.dimension);
+                  const activo = d.dimension === vista;
+                  const listo = d.porcentajeAvance === 100;
+                  return (
+                    <button
+                      key={d.dimension}
+                      onClick={() => { abrirVista(d.dimension); setMenuMovilAbierto(false); }}
+                      className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                        activo
+                          ? "border-emerald-300 bg-white shadow-sm"
+                          : "border-transparent hover:bg-paper-2"
+                      }`}
+                    >
+                      <span className={`flex h-8 w-8 flex-none items-center justify-center rounded-lg text-[12px] font-bold tabular-nums ${activo ? "bg-emerald-500 text-white" : "bg-paper-2 text-navy-700"}`}>
+                        {i + 1}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-semibold text-ink">
+                          {meta.nombre}
+                        </span>
+                        <span className="mt-1 flex items-center gap-2">
+                          <span className="h-1 flex-1 overflow-hidden rounded-full bg-paper-2">
+                            <span
+                              className="block h-full rounded-full bg-emerald-500 transition-[width] duration-500"
+                              style={{ width: `${d.porcentajeAvance}%` }}
+                            />
+                          </span>
+                          <span className="text-[11px] tabular-nums text-muted">
+                            {d.totalRespondidas}/{d.totalPreguntas}
+                          </span>
+                        </span>
+                      </span>
+                      {listo && (
+                        <svg className="h-4 w-4 flex-none text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                          <path d="M20 6 9 17l-5-5" />
+                        </svg>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="mx-auto grid w-full max-w-[1440px] flex-1 gap-8 px-4 py-6 sm:px-6 sm:py-8 lg:grid-cols-[264px_1fr]">
+        {/* Sidebar — solo desktop */}
+        <aside className="hidden lg:block lg:sticky lg:top-24 lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto">
           {empresa && (
             <div className="mb-5 px-1">
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-700">

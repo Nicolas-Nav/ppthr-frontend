@@ -1,11 +1,20 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Logo } from "@/components/brand/Logo";
 import { api } from "@/lib/api";
 import { sesionActiva } from "@/lib/auth";
 import {
   CAPAS,
+  GRUPOS,
   GUIAS,
   FORMULAS,
   OPCIONES,
@@ -27,9 +36,39 @@ interface Foda {
   amenazas: string[];
   desafio: string;
 }
+interface ItemPuente {
+  /** Capacidades/personas que el objetivo necesita. Varias por objetivo. */
+  caps: string[];
+  areas: string[];
+}
 interface PuenteRrhh {
-  map: Record<string, { cap: string; areas: string[] }>;
+  map: Record<string, ItemPuente>;
   evp: string;
+}
+const ITEM_PUENTE_VACIO: ItemPuente = { caps: [], areas: [] };
+
+// Los Marcos guardados antes de que las capacidades fueran múltiples traen
+// `cap: string`. Se normaliza al cargar para no perder lo ya escrito.
+function normalizarPuente(v: unknown): PuenteRrhh {
+  const p = (v ?? {}) as {
+    map?: Record<string, { cap?: unknown; caps?: unknown; areas?: unknown }>;
+    evp?: unknown;
+  };
+  const map: Record<string, ItemPuente> = {};
+  for (const [obj, it] of Object.entries(p.map ?? {})) {
+    const caps = Array.isArray(it?.caps)
+      ? (it.caps as unknown[]).filter(
+          (x): x is string => typeof x === "string" && x.trim() !== "",
+        )
+      : typeof it?.cap === "string" && it.cap.trim() !== ""
+        ? [it.cap.trim()]
+        : [];
+    const areas = Array.isArray(it?.areas)
+      ? (it.areas as unknown[]).filter((x): x is string => typeof x === "string")
+      : [];
+    map[obj] = { caps, areas };
+  }
+  return { map, evp: typeof p.evp === "string" ? p.evp : "" };
 }
 interface EmpresaDatos {
   nombre: string;
@@ -77,55 +116,51 @@ const VACIO: Marco = {
 
 
 // Capas "esenciales" vs "para profundizar" (como el HTML).
-const ESENCIALES = new Set(["diag", "idmvv", "pv", "obj", "rrhh"]);
 
-// Color de cada grupo del embudo (tomado del HTML).
+
+// Paleta por etapa. Cada etapa del recorrido tiene un acento saturado (`fuerte`)
+// que se usa en el riel, el nodo numerado y el título; el tinte (`tinte`) es muy
+// suave y solo aparece como fondo del panel abierto, para que el texto y los
+// campos blancos mantengan contraste.
 const GRUPO_COLOR: Record<
   string,
-  { box: string; borde: string; ft: string; fq: string; dot: string; label: string }
+  { fuerte: string; tinte: string; borde: string; label: string }
 > = {
   inicio: {
-    box: "bg-[#f2f4f9]",
-    borde: "border-[#dde2ee]",
-    ft: "text-navy-900",
-    fq: "text-[#7a87a3]",
-    dot: "bg-[#aab6cd]",
-    label: "Punto de partida",
+    fuerte: "#3B5A8F",
+    tinte: "#F4F6FB",
+    borde: "#D9E1F0",
+    label: "Dónde estamos",
   },
   rumbo: {
-    box: "bg-[#e9f8f1]",
-    borde: "border-[#c5ead9]",
-    ft: "text-emerald-700",
-    fq: "text-[#3f9c82]",
-    dot: "bg-emerald-500",
-    label: "El rumbo",
+    fuerte: "#0F9168",
+    tinte: "#F0FAF5",
+    borde: "#CBEBDC",
+    label: "A dónde vamos",
   },
   ejecucion: {
-    box: "bg-[#f1edfe]",
-    borde: "border-[#ddd3fb]",
-    ft: "text-[#5b46c9]",
-    fq: "text-[#8a7fd0]",
-    dot: "bg-[#8b5cf6]",
-    label: "La ejecución",
+    fuerte: "#6D4AE0",
+    tinte: "#F6F3FE",
+    borde: "#DED4FB",
+    label: "Cómo llegamos",
   },
   control: {
-    box: "bg-[#fff4e6]",
-    borde: "border-[#f7dcb6]",
-    ft: "text-[#9c6a12]",
-    fq: "text-[#c79653]",
-    dot: "bg-amber-500",
-    label: "El control",
+    fuerte: "#B87708",
+    tinte: "#FFF8EC",
+    borde: "#F5DFB8",
+    label: "Cómo medimos",
   },
   personas: {
-    box: "bg-[#eaf1fe]",
-    borde: "border-[#c9dcfb]",
-    ft: "text-[#2f5fb0]",
-    fq: "text-[#5f8ad0]",
-    dot: "bg-[#3b82f6]",
+    fuerte: "#2563EB",
+    tinte: "#F1F6FE",
+    borde: "#CFDFFB",
     label: "Las personas",
   },
 };
-const LEYENDA = ["inicio", "rumbo", "ejecucion", "control", "personas"];
+
+// El acento de la etapa que se está editando. Lo consumen los campos (chips,
+// textareas) para teñir foco y estado "listo" sin pasarlo por cada call site.
+const AcentoCtx = createContext<string>("#0F9168");
 
 const TAMANOS = [
   "Microempresa (1-9)",
@@ -180,7 +215,7 @@ function capaLlena(c: Capa, m: Marco): boolean {
       return (
         m.puenteRrhh.evp.trim() !== "" ||
         Object.values(m.puenteRrhh.map).some(
-          (x) => x.cap.trim() !== "" || x.areas.length > 0,
+          (x) => x.caps.length > 0 || x.areas.length > 0,
         )
       );
     default:
@@ -292,6 +327,8 @@ export function MarcoEstrategico({
         setMarco({
           ...VACIO,
           ...(limpio as Partial<Marco>),
+          // Normaliza el puente: convierte el `cap` único de versiones previas.
+          puenteRrhh: normalizarPuente(limpio.puenteRrhh),
           // Los datos de empresa vienen del ClienteSuite (no se editan aquí).
           empresa: {
             nombre: cs.empresa?.razonSocial ?? "",
@@ -433,20 +470,56 @@ export function MarcoEstrategico({
                   : ""}
           </p>
         )}
-        {/* Hero */}
-        <p className="dg-eyebrow text-emerald-600">La estrategia, paso a paso</p>
-        <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-          Marco Estratégico
-        </h1>
-        <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-copy">
-          Responde tres preguntas: <strong>dónde estamos, a dónde queremos ir y
-          cómo vamos a llegar</strong>. Se arma como un embudo: de lo más amplio y
-          estable arriba a lo más concreto y medible abajo. <strong>Toca cada
-          capa</strong> y se abrirá su menú aquí mismo para completarla.
-        </p>
+        {/* Hero: las 5 etapas del recorrido son la portada de la página */}
+        <header className="dg-fade-up overflow-hidden rounded-2xl bg-navy-900 text-ondark">
+          <div className="px-6 py-8 sm:px-9 sm:py-10">
+            <h1 className="font-display text-3xl font-bold tracking-tight sm:text-[40px] sm:leading-[1.05]">
+              Marco Estratégico
+            </h1>
+            <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ondark-soft">
+              Nueve capas que bajan de la intención al indicador. Se guarda
+              automáticamente mientras escribes.
+            </p>
+          </div>
+
+          {/* Las 5 etapas, en fila: el mapa de la página antes de recorrerla */}
+          <div className="grid grid-cols-2 border-t border-white/10 sm:grid-cols-5">
+            {GRUPOS.map((g, gi) => {
+              const gc = GRUPO_COLOR[g.grupo];
+              const delGrupo = CAPAS.filter((c) => c.grupo === g.grupo);
+              const listas = delGrupo.filter((c) => capaLlena(c, marco)).length;
+              return (
+                <button
+                  key={g.grupo}
+                  onClick={() => {
+                    const idx = CAPAS.findIndex((c) => c.grupo === g.grupo);
+                    if (idx >= 0) abrirCapa(idx);
+                  }}
+                  className="group border-b border-r border-white/10 px-4 py-4 text-left transition-colors last:border-r-0 hover:bg-white/5 sm:border-b-0"
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="h-2 w-2 flex-none rounded-full"
+                      style={{ backgroundColor: gc.fuerte }}
+                    />
+                    <span className="font-display text-[11px] font-bold tabular-nums text-white/40">
+                      {String(gi + 1).padStart(2, "0")}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 font-display text-[13.5px] font-semibold leading-tight text-ondark">
+                    {g.label}
+                  </p>
+                  <p className="mt-1 text-[11.5px] tabular-nums text-white/45">
+                    {listas} de {delGrupo.length}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </header>
 
         {embedded && (marco.empresa.nombre || marco.empresa.sector) && (
-          <p className="mt-3 text-[13.5px] font-semibold text-emerald-700">
+          <p className="mt-4 text-[13.5px] font-semibold text-emerald-700">
             {[marco.empresa.nombre, marco.empresa.sector, marco.empresa.tamano]
               .filter(Boolean)
               .join(" · ")}
@@ -515,124 +588,310 @@ export function MarcoEstrategico({
           </section>
         )}
 
-        {/* Progreso + leyenda */}
-        <div className="mt-8">
-          <div className="flex items-center justify-between text-[13px]">
-            <span className="font-semibold text-ink">Tu avance</span>
-            <span className="text-muted">
-              <strong className="text-ink">{completas}</strong> de {CAPAS.length}{" "}
-              capas
+        {/* Avance: una barra segmentada, un segmento por capa, coloreada por etapa */}
+        <div className="mt-8 rounded-2xl border border-line bg-white p-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="font-display text-[15px] font-bold text-ink">
+              Tu avance
+            </span>
+            <span className="text-[13px] text-muted">
+              <strong className="font-display text-[19px] font-bold text-ink tabular-nums">
+                {completas}
+              </strong>
+              <span className="mx-1">/</span>
+              {CAPAS.length} capas
             </span>
           </div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-paper-2">
-            <div
-              className="h-full rounded-full bg-emerald-500 transition-all"
-              style={{ width: `${(completas / CAPAS.length) * 100}%` }}
-            />
-          </div>
-          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[12px] font-semibold text-copy">
-            {LEYENDA.map((g) => (
-              <span key={g} className="inline-flex items-center gap-1.5">
-                <span className={`h-2.5 w-2.5 rounded-full ${GRUPO_COLOR[g].dot}`} />
-                {GRUPO_COLOR[g].label}
-              </span>
-            ))}
+          <div className="mt-3 flex gap-1">
+            {CAPAS.map((c) => {
+              const gc = GRUPO_COLOR[c.grupo];
+              const ok = capaLlena(c, marco);
+              return (
+                <span
+                  key={c.key}
+                  title={c.titulo}
+                  className="h-2 flex-1 rounded-full transition-colors"
+                  style={{ backgroundColor: ok ? gc.fuerte : "#E7E9EF" }}
+                />
+              );
+            })}
           </div>
         </div>
 
-        {/* Embudo de capas */}
-        <div className="mt-6 flex flex-col">
-          {CAPAS.map((capa, i) => {
-            const gc = GRUPO_COLOR[capa.grupo];
-            const activa = i === abierta;
-            const llena = capaLlena(capa, marco);
-            const esencial = ESENCIALES.has(capa.key);
-            const orientado = marco.empresa.nombre || marco.empresa.sector;
+        {/* Recorrido: 5 etapas, 9 capas colgando de un riel vertical */}
+        <div className="mt-8">
+          {GRUPOS.map((g) => {
+            const gc = GRUPO_COLOR[g.grupo];
+            const delGrupo = CAPAS.filter((c) => c.grupo === g.grupo);
+            const listas = delGrupo.filter((c) => capaLlena(c, marco)).length;
+            const etapaOk = listas === delGrupo.length;
+
             return (
-              <div key={capa.key} className="scroll-mt-20">
-                <button
-                  id={`capa-${capa.key}`}
-                  onClick={() => (activa ? setAbierta(-1) : abrirCapa(i))}
-                  className={`relative w-full scroll-mt-24 border px-5 py-4 text-center transition-all ${gc.box} ${gc.borde} ${
-                    activa ? "rounded-t-2xl border-2 shadow-sm" : "rounded-2xl hover:shadow-sm"
-                  }`}
-                >
-                  {llena && (
-                    <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-paper bg-emerald-500 text-[12px] font-bold text-white">
-                      ✓
-                    </span>
-                  )}
-                  <div className={`font-display text-[17px] font-bold ${gc.ft}`}>
-                    {capa.titulo}
-                  </div>
-                  <div className={`mt-0.5 text-[13px] ${gc.fq}`}>{capa.preg}</div>
+              <section key={g.grupo} className="pb-2">
+                {/* Cabecera de etapa */}
+                <div className="flex items-center gap-3 pb-3 pt-5">
                   <span
-                    className={`mt-2 inline-block rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold ${
-                      esencial
-                        ? "bg-white/70 text-navy-800"
-                        : "bg-white/50 text-muted"
-                    }`}
+                    className="font-display text-[13px] font-bold tabular-nums"
+                    style={{ color: gc.fuerte }}
                   >
-                    {esencial ? "Esencial" : "Para profundizar"}
+                    {String(GRUPOS.findIndex((x) => x.grupo === g.grupo) + 1).padStart(2, "0")}
                   </span>
-                </button>
+                  <h2
+                    className="font-display text-[17px] font-bold tracking-tight"
+                    style={{ color: gc.fuerte }}
+                  >
+                    {g.label}
+                  </h2>
+                  <span
+                    className="h-px flex-1"
+                    style={{ backgroundColor: gc.borde }}
+                  />
+                  <span
+                    className="flex-none rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums"
+                    style={{
+                      backgroundColor: etapaOk ? gc.fuerte : gc.tinte,
+                      color: etapaOk ? "#fff" : gc.fuerte,
+                    }}
+                  >
+                    {listas}/{delGrupo.length}
+                  </span>
+                </div>
 
-                {activa && (
-                  <div className="rounded-b-2xl border border-t-0 border-line bg-white px-5 pb-6 pt-2 sm:px-7">
-                    {orientado && (
-                      <p className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-[12.5px] font-semibold text-emerald-700">
-                        Ejemplos orientados a{" "}
-                        {marco.empresa.nombre || "tu empresa"}
-                        {marco.empresa.sector ? ` · ${marco.empresa.sector}` : ""}
-                      </p>
-                    )}
-                    <Cadena capaKey={capa.key} />
-                    <p className="mt-4 text-[14px] leading-relaxed text-copy">
-                      {capa.intro}
-                    </p>
-                    {capa.vig && (
-                      <p className="mt-3 rounded-xl border border-line bg-paper-2/60 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-muted">
-                        <strong className="text-ink">
-                          Recomendación de vigencia.
-                        </strong>{" "}
-                        {capa.vig}
-                      </p>
-                    )}
+                {/* Capas de la etapa, sobre el riel */}
+                <div className="relative pl-11">
+                  {/* Riel vertical */}
+                  <span
+                    className="absolute bottom-0 left-[15px] top-0 w-[2px]"
+                    style={{ backgroundColor: gc.borde }}
+                    aria-hidden
+                  />
 
-                    <div className="mt-5 space-y-6">
-                      <CapaCampos capa={capa} marco={marco} setMarco={setMarco} />
-                    </div>
+                  {delGrupo.map((capa) => {
+                    const i = CAPAS.findIndex((c) => c.key === capa.key);
+                    const activa = i === abierta;
+                    const llena = capaLlena(capa, marco);
+                    const orientado =
+                      marco.empresa.nombre || marco.empresa.sector;
 
-                    <div className="mt-6 flex items-center gap-3 border-t border-line pt-5">
-                      <span className="text-[12px] text-muted">
-                        {llena ? "Guardado ✓" : "Se guarda solo"}
-                      </span>
-                      <span className="flex-1" />
-                      {i < CAPAS.length - 1 ? (
-                        <button
-                          onClick={() => abrirCapa(i + 1)}
-                          className="rounded-xl bg-emerald-600 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-700"
+                    return (
+                      <div key={capa.key} className="relative pb-3">
+                        {/* Nodo en el riel */}
+                        <span
+                          className="absolute left-[-40px] top-4 flex h-8 w-8 items-center justify-center rounded-full text-[12px] font-bold transition-all"
+                          style={
+                            llena
+                              ? { backgroundColor: gc.fuerte, color: "#fff" }
+                              : activa
+                                ? {
+                                    backgroundColor: "#fff",
+                                    color: gc.fuerte,
+                                    boxShadow: `inset 0 0 0 2px ${gc.fuerte}`,
+                                  }
+                                : {
+                                    backgroundColor: "#fff",
+                                    color: "#9aa3b5",
+                                    boxShadow: `inset 0 0 0 2px ${gc.borde}`,
+                                  }
+                          }
+                          aria-hidden
                         >
-                          Siguiente capa ↓
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => setModo("resumen")}
-                          className="rounded-xl bg-navy-900 px-4 py-2 text-[13px] font-semibold text-ondark transition-colors hover:bg-navy-800"
-                        >
-                          Ver mi Marco completo →
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )}
+                          {llena ? (
+                            <svg
+                              className="h-4 w-4"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth={3}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                          ) : (
+                            i + 1
+                          )}
+                        </span>
 
-                {i < CAPAS.length - 1 && (
-                  <div className="py-2 text-center text-[16px] leading-none text-muted">
-                    ↓
-                  </div>
-                )}
-              </div>
+                        <div
+                          className="overflow-hidden rounded-2xl border bg-white transition-shadow"
+                          style={{
+                            borderColor: activa ? gc.fuerte : gc.borde,
+                            boxShadow: activa
+                              ? "0 10px 30px rgba(12,26,51,0.10)"
+                              : undefined,
+                          }}
+                        >
+                          <button
+                            id={`capa-${capa.key}`}
+                            onClick={() => (activa ? setAbierta(-1) : abrirCapa(i))}
+                            className="flex w-full scroll-mt-24 items-center gap-4 px-5 py-4 text-left transition-colors"
+                            style={{
+                              backgroundColor: activa ? gc.tinte : "#fff",
+                            }}
+                          >
+                            <span className="min-w-0 flex-1">
+                              <span
+                                className="block font-display text-[16.5px] font-bold leading-tight"
+                                style={{ color: activa ? gc.fuerte : undefined }}
+                              >
+                                <span className={activa ? "" : "text-ink"}>
+                                  {capa.titulo}
+                                </span>
+                              </span>
+                              <span className="mt-0.5 block text-[13px] leading-snug text-muted">
+                                {capa.preg}
+                              </span>
+                            </span>
+
+                            {!llena && !activa && (
+                              <span className="flex-none text-[11.5px] font-semibold text-muted">
+                                Sin completar
+                              </span>
+                            )}
+
+                            <svg
+                              className={`h-4 w-4 flex-none text-muted transition-transform ${
+                                activa ? "rotate-180" : ""
+                              }`}
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth={2.5}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden
+                            >
+                              <path d="m6 9 6 6 6-6" />
+                            </svg>
+                          </button>
+
+                          {activa && (
+                            <div className="border-t" style={{ borderColor: gc.borde }}>
+                              {/* Contexto de la capa */}
+                              <div
+                                className="px-5 py-4 sm:px-6"
+                                style={{ backgroundColor: gc.tinte }}
+                              >
+                                <p className="text-[14px] leading-relaxed text-copy">
+                                  {capa.intro}
+                                </p>
+                                <Cadena capaKey={capa.key} />
+                                {orientado && (
+                                  <p className="mt-3 text-[12.5px] font-semibold text-muted">
+                                    Ejemplos orientados a{" "}
+                                    <span style={{ color: gc.fuerte }}>
+                                      {marco.empresa.nombre || "tu empresa"}
+                                      {marco.empresa.sector
+                                        ? ` · ${marco.empresa.sector}`
+                                        : ""}
+                                    </span>
+                                  </p>
+                                )}
+                                {capa.vig && (
+                                  <p
+                                    className="mt-3 border-l-2 pl-3 text-[12.5px] leading-relaxed text-copy"
+                                    style={{ borderColor: gc.fuerte }}
+                                  >
+                                    <strong className="font-semibold text-ink">
+                                      Vigencia:
+                                    </strong>{" "}
+                                    {capa.vig}
+                                  </p>
+                                )}
+                              </div>
+
+                              {/* Zona de escritura */}
+                              <div className="space-y-5 px-5 py-6 sm:px-6">
+                                <CapaCampos
+                                  capa={capa}
+                                  marco={marco}
+                                  setMarco={setMarco}
+                                  acento={gc.fuerte}
+                                />
+                              </div>
+
+                              {/* Pie */}
+                              <div
+                                className="flex items-center gap-3 border-t px-5 py-4 sm:px-6"
+                                style={{
+                                  borderColor: gc.borde,
+                                  backgroundColor: gc.tinte,
+                                }}
+                              >
+                                {llena ? (
+                                  <span
+                                    className="flex items-center gap-1.5 text-[12px] font-semibold"
+                                    style={{ color: gc.fuerte }}
+                                  >
+                                    <svg
+                                      className="h-3.5 w-3.5"
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth={3}
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      aria-hidden
+                                    >
+                                      <polyline points="20 6 9 17 4 12" />
+                                    </svg>
+                                    Capa completa
+                                  </span>
+                                ) : (
+                                  <span className="text-[12px] text-muted">
+                                    Se guarda automáticamente
+                                  </span>
+                                )}
+                                <span className="flex-1" />
+                                {i < CAPAS.length - 1 ? (
+                                  <button
+                                    onClick={() => abrirCapa(i + 1)}
+                                    className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+                                    style={{ backgroundColor: gc.fuerte }}
+                                  >
+                                    Siguiente capa
+                                    <svg
+                                      className="h-3.5 w-3.5"
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth={2.5}
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      aria-hidden
+                                    >
+                                      <path d="m6 9 6 6 6-6" />
+                                    </svg>
+                                  </button>
+                                ) : (
+                                  <button
+                                    onClick={() => setModo("resumen")}
+                                    className="inline-flex items-center gap-2 rounded-xl bg-navy-900 px-4 py-2 text-[13px] font-semibold text-ondark transition-colors hover:bg-navy-800"
+                                  >
+                                    Ver mi Marco completo
+                                    <svg
+                                      className="h-3.5 w-3.5"
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth={2.5}
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      aria-hidden
+                                    >
+                                      <path d="M5 12h14M12 5l7 7-7 7" />
+                                    </svg>
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
             );
           })}
         </div>
@@ -640,9 +899,12 @@ export function MarcoEstrategico({
         <div className="mt-8 text-center">
           <button
             onClick={() => setModo("resumen")}
-            className="rounded-xl bg-navy-900 px-6 py-3 text-sm font-semibold text-ondark transition-colors hover:bg-navy-800"
+            className="inline-flex items-center gap-2 rounded-xl bg-navy-900 px-6 py-3 text-sm font-semibold text-ondark transition-colors hover:bg-navy-800"
           >
-            Ver mi Marco completo →
+            Ver mi Marco completo
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
           </button>
         </div>
       </div>
@@ -664,11 +926,18 @@ function tokens(s: string) {
   return norm(s)
     .replace(/[^a-z0-9\s]/g, " ")
     .split(/\s+/)
-    .filter((w) => w.length >= 5 && !STOP_WORDS.has(w));
+    .filter((w) => w.length >= 4 && !STOP_WORDS.has(w));
 }
-function comparterPalabra(a: string, b: string) {
-  const A = new Set(tokens(a));
-  return tokens(b).some((w) => A.has(w));
+// Raíz aproximada: las primeras 4 letras. Basta para emparejar familias de
+// palabras que un match exacto perdía ("muebles"/"mueble", "fabricamos"/
+// "fábrica", "alimentos"/"alimentación"). Es deliberadamente generosa: un
+// empate de más solo silencia un aviso, y estos avisos son solo sugerencias.
+function raiz(w: string) {
+  return w.slice(0, 4);
+}
+function comparteRaiz(a: string, b: string) {
+  const A = new Set(tokens(a).map(raiz));
+  return tokens(b).some((w) => A.has(raiz(w)));
 }
 // Palabras clave por sector (del HTML), para marcar/ordenar "para tu rubro".
 const SECTORS_KW: Record<string, string[]> = {
@@ -719,12 +988,37 @@ function topicsOf(text: string): string[] {
   const t = norm(text);
   return Object.keys(TOPICS).filter((k) => TOPICS[k].some((w) => t.includes(w)));
 }
+function recortar(s: string, n: number) {
+  const t = s.trim();
+  return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t;
+}
+/** Temas que aparecen en los objetivos pero que ningún indicador mide. */
+function temasSinIndicador(m: Marco): string[] {
+  if (!m.objetivos.length) return [];
+  const enObjetivos = new Set<string>();
+  m.objetivos.forEach((o) => topicsOf(o).forEach((t) => enObjetivos.add(t)));
+  const enKpis = new Set<string>();
+  m.kpis.forEach((k) => topicsOf(k).forEach((t) => enKpis.add(t)));
+  return [...enObjetivos].filter((t) => !enKpis.has(t));
+}
+/** El indicador que se ofrece para cerrar el primer tema sin medir. */
+function kpiSugerido(m: Marco): string | null {
+  const falta = temasSinIndicador(m);
+  return falta.length ? (TOPIC_KPI[falta[0]] ?? null) : null;
+}
 
 // Devuelve un mensaje de advertencia para el campo, o null si está bien/vacío.
 function validarCampo(campo: string, m: Marco): string | null {
   const act = m.empresa.actividad;
+  // ¿El texto se apoya en el vocabulario del negocio? Compara contra la
+  // actividad, el sector y el nombre, por raíz de palabra. Es una pista débil
+  // (una misión con sinónimos puede no coincidir y estar perfecta), así que solo
+  // se usa para sugerir, nunca para afirmar que está mal.
   const conNegocio = (v: string) =>
-    !act || comparterPalabra(v, act) || comparterPalabra(v, m.empresa.sector);
+    !act.trim() ||
+    comparteRaiz(v, act) ||
+    comparteRaiz(v, m.empresa.sector) ||
+    comparteRaiz(v, m.empresa.nombre);
   if (campo === "mision") {
     const v = m.mision;
     if (!v.trim()) return null;
@@ -733,7 +1027,7 @@ function validarCampo(campo: string, m: Marco): string | null {
     if (v.trim().split(/\s+/).length < 6)
       return "Muy corta. Suma qué haces, para quién y qué te distingue.";
     if (!conNegocio(v))
-      return "Ojo: tu misión no menciona nada de lo que hace la empresa. ¿Coincide con tu negocio?";
+      return "Revisa que se entienda a qué se dedica la empresa. Si ya se entiende con otras palabras, ignora este aviso.";
     return null;
   }
   if (campo === "vision") {
@@ -749,7 +1043,7 @@ function validarCampo(campo: string, m: Marco): string | null {
     if (v.trim().split(/\s+/).length < 4)
       return "Muy corta. Di el beneficio que das + en qué eres distinto.";
     if (!conNegocio(v))
-      return "Tu propuesta no se conecta con lo que hace la empresa. ¿Coincide?";
+      return "Revisa que se entienda qué vendes o entregas. Si ya se entiende con otras palabras, ignora este aviso.";
     return null;
   }
   if (campo === "obj") {
@@ -762,14 +1056,11 @@ function validarCampo(campo: string, m: Marco): string | null {
     return null;
   }
   if (campo === "kpi") {
-    if (!m.objetivos.length) return null;
-    const ot = new Set<string>();
-    m.objetivos.forEach((o) => topicsOf(o).forEach((t) => ot.add(t)));
-    const kt = new Set<string>();
-    m.kpis.forEach((k) => topicsOf(k).forEach((t) => kt.add(t)));
-    const falta = [...ot].filter((t) => !kt.has(t));
-    if (falta.length)
-      return `Tienes un objetivo de ${TOPIC_LABEL[falta[0]]} pero ningún indicador que lo mida. Te sugerimos: "${TOPIC_KPI[falta[0]]}".`;
+    const falta = temasSinIndicador(m);
+    if (falta.length) {
+      const ejemplo = m.objetivos.find((o) => topicsOf(o).includes(falta[0]));
+      return `Tu objetivo “${recortar(ejemplo ?? "", 48)}” habla de ${TOPIC_LABEL[falta[0]]}, pero ninguno de tus indicadores mide ese tema. Sin un indicador no vas a saber si lo estás cumpliendo.`;
+    }
     return null;
   }
   if (campo === "estr") {
@@ -824,32 +1115,84 @@ function alertasCoherencia(m: Marco): string[] {
   return out;
 }
 
-function marcoATexto(m: Marco): string {
-  const lista = (arr: string[]) =>
-    arr.length ? arr.map((x) => `• ${x}`).join("\n") : "—";
-  const val = m.valores.filter((v) => v.nombre.trim());
-  let t = `MARCO ESTRATÉGICO\n${"=".repeat(40)}\n\n`;
-  t += `EMPRESA: ${m.empresa.nombre || "—"}\nSector: ${m.empresa.sector || "—"}  ·  Tamaño: ${m.empresa.tamano || "—"}\nA qué se dedica: ${m.empresa.actividad || "—"}\n\n`;
-  t += `1. DIAGNÓSTICO (FODA)\nFortalezas:\n${lista(m.foda.fortalezas)}\nOportunidades:\n${lista(m.foda.oportunidades)}\nDebilidades:\n${lista(m.foda.debilidades)}\nAmenazas:\n${lista(m.foda.amenazas)}\nMayor desafío: ${m.foda.desafio || "—"}\n\n`;
-  t += `2. IDENTIDAD\nPropósito: ${m.proposito || "—"}\nMisión: ${m.mision || "—"}\nVisión: ${m.vision || "—"}\nValores:\n${val.length ? val.map((v) => `• ${v.nombre}: ${v.conducta || "—"}`).join("\n") : "—"}\n\n`;
-  t += `3. PROPUESTA DE VALOR\n${m.propuestaValor || "—"}\n\n`;
-  t += `4. OBJETIVOS\n${lista(m.objetivos)}\n\n5. ESTRATEGIAS\n${lista(m.estrategias)}\n\n6. INICIATIVAS\n${lista(m.iniciativas)}\n\n7. INDICADORES (KPIs)\n${lista(m.kpis)}\n\n8. SEGUIMIENTO\n${lista(m.seguimiento)}\n\n`;
-  t += `9. DE LA ESTRATEGIA A LAS PERSONAS\n`;
-  t += m.objetivos.length
-    ? m.objetivos
-        .map((o) => {
-          const it = m.puenteRrhh.map[o] ?? { cap: "", areas: [] };
-          return `• ${o}${it.areas.length ? ` → ${it.areas.join(", ")}` : ""}\n  ${it.cap || "—"}`;
-        })
-        .join("\n")
-    : "—";
-  t += `\n\nEVP: ${m.puenteRrhh.evp || "—"}\n`;
-  return t;
+// ── Modelo del documento ─────────────────────────────────────────────────────
+// La pantalla, el Word y el PDF se arman desde esta misma estructura, para que
+// el orden, los títulos y el contenido no se desincronicen entre las tres.
+
+type BloqueDoc =
+  | { tipo: "texto"; label: string; valor: string; destacado?: boolean }
+  | { tipo: "lista"; label: string; items: string[] }
+  | { tipo: "foda"; label: string; foda: Foda }
+  | { tipo: "valores"; label: string; valores: Valor[] }
+  | {
+      tipo: "puente";
+      label: string;
+      filas: { objetivo: string; caps: string[]; areas: string[] }[];
+    };
+
+interface SeccionDoc {
+  n: number;
+  etapa: string;
+  grupo: string;
+  bloques: BloqueDoc[];
 }
 
-function descargarArchivo(nombre: string, contenido: string, tipo: string) {
-  const blob = new Blob([contenido], { type: tipo });
-  descargarBlob(nombre, blob);
+function documentoMarco(m: Marco): SeccionDoc[] {
+  const etiqueta = (g: string) =>
+    GRUPOS.find((x) => x.grupo === g)?.label ?? g;
+  const sec = (n: number, grupo: string, bloques: BloqueDoc[]): SeccionDoc => ({
+    n,
+    grupo,
+    etapa: etiqueta(grupo),
+    bloques,
+  });
+
+  return [
+    sec(1, "inicio", [
+      { tipo: "foda", label: "Diagnóstico (FODA)", foda: m.foda },
+      { tipo: "texto", label: "Nuestro mayor desafío", valor: m.foda.desafio },
+    ]),
+    sec(2, "rumbo", [
+      { tipo: "texto", label: "Propósito", valor: m.proposito, destacado: true },
+      { tipo: "texto", label: "Misión", valor: m.mision },
+      { tipo: "texto", label: "Visión", valor: m.vision },
+      {
+        tipo: "valores",
+        label: "Valores y conductas",
+        valores: m.valores.filter((v) => v.nombre.trim()),
+      },
+      {
+        tipo: "texto",
+        label: "Propuesta de valor",
+        valor: m.propuestaValor,
+        destacado: true,
+      },
+    ]),
+    sec(3, "ejecucion", [
+      { tipo: "lista", label: "Objetivos estratégicos", items: m.objetivos },
+      { tipo: "lista", label: "Estrategias", items: m.estrategias },
+      { tipo: "lista", label: "Iniciativas y planes", items: m.iniciativas },
+    ]),
+    sec(4, "control", [
+      { tipo: "lista", label: "Indicadores (KPIs)", items: m.kpis },
+      { tipo: "lista", label: "Ritmo de seguimiento", items: m.seguimiento },
+    ]),
+    sec(5, "personas", [
+      {
+        tipo: "puente",
+        label: "Qué personas necesita cada objetivo",
+        filas: m.objetivos.map((o) => {
+          const it = m.puenteRrhh.map[o] ?? ITEM_PUENTE_VACIO;
+          return { objetivo: o, caps: it.caps, areas: it.areas };
+        }),
+      },
+      {
+        tipo: "texto",
+        label: "Propuesta de valor al empleado (EVP)",
+        valor: m.puenteRrhh.evp,
+      },
+    ]),
+  ];
 }
 
 function descargarBlob(nombre: string, blob: Blob) {
@@ -861,147 +1204,1092 @@ function descargarBlob(nombre: string, blob: Blob) {
   URL.revokeObjectURL(url);
 }
 
-// Exportación a Word (.docx) del marco — pedida en el Alcance ("Word/PDF").
-// docx se carga con import dinámico para no pesar en el bundle inicial.
+// Caracteres que Windows y macOS no aceptan en un nombre de archivo.
+// El 92 es la barra invertida, puesta por código para no depender del escapado.
+const ILEGALES_ARCHIVO = new Set([
+  "<", ">", ":", '"', "/", String.fromCharCode(92), "|", "?", "*",
+]);
+
+/**
+ * Nombre del archivo exportado: "Marco Estratégico - Compañía Juana SpA".
+ * Conserva tildes y ñ (el navegador y el sistema de archivos manejan Unicode
+ * sin problema) y solo descarta lo que el sistema rechaza. Se arma recorriendo
+ * los caracteres en vez de con una clase de regex, que es fácil de escapar mal.
+ */
+function nombreArchivoMarco(nombreEmpresa: string): string {
+  const base = ['Marco Estratégico', nombreEmpresa.trim()]
+    .filter(Boolean)
+    .join(' - ');
+  let limpio = [...base]
+    .filter((c) => !ILEGALES_ARCHIVO.has(c) && (c.codePointAt(0) ?? 0) > 31)
+    .join('')
+    .split(/s+/)
+    .join(' ')
+    .trim();
+  // Windows tampoco admite punto ni espacio al final del nombre.
+  while (limpio.endsWith('.') || limpio.endsWith(' '))
+    limpio = limpio.slice(0, -1);
+  return limpio || 'Marco Estratégico';
+}
+
+// ── Paleta y tipografía compartidas por Word y PDF ───────────────────────────
+// Los dos documentos deben salir iguales, así que los colores y los tamaños se
+// declaran una sola vez. Los tamaños están en PUNTOS: el PDF los usa tal cual y
+// el Word los convierte a medios-puntos (×2), que es la unidad de docx.
+const DOC_COLOR = {
+  navy: "0C1A33",
+  tinta: "1A2333",
+  gris: "6B7280",
+  emerald: "0F9168",
+  emeraldClaro: "34D399",
+  metaClara: "A6B2C9",
+  actividadClara: "C2CCDD",
+  reglaOscura: "2A3C5C",
+  linea: "DDE1EA",
+  ambarTexto: "8A5A08",
+} as const;
+
+// Arial en Word, Helvetica en PDF: son métricamente compatibles, así que el
+// texto ocupa lo mismo y los dos archivos se ven igual.
+const DOC_FUENTE_WORD = "Arial";
+
+const DOC_PT = {
+  portadaRotulo: 10,
+  portadaTitulo: 25,
+  portadaMeta: 10,
+  portadaActividad: 10,
+  avisoTitulo: 10.5,
+  avisoItem: 9.5,
+  etapaNumero: 11,
+  etapaNombre: 15,
+  subtitulo: 11.5,
+  cuerpo: 10.5,
+  destacado: 13,
+  listaNumero: 9.5,
+  fodaTitulo: 9.5,
+  fodaEje: 9,
+  fodaItem: 9,
+  valorNombre: 10.5,
+  valorConducta: 9.5,
+  pie: 8,
+} as const;
+
+/** Puntos → medios-puntos, la unidad de tamaño de docx. */
+const hp = (pt: number) => Math.round(pt * 2);
+
+// ── Exportación a Word (.docx) ───────────────────────────────────────────────
+// Se arma desde documentoMarco(), igual que la pantalla y el PDF, para que el
+// orden, los títulos y el contenido sean los mismos. docx entra por import
+// dinámico: no pesa en el bundle inicial, solo se baja cuando se exporta.
 async function descargarWord(m: Marco, nombreArchivo: string) {
-  const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } =
-    await import("docx");
+  const {
+    Document,
+    Packer,
+    Paragraph,
+    TextRun,
+    AlignmentType,
+    Table,
+    TableRow,
+    TableCell,
+    WidthType,
+    BorderStyle,
+    ShadingType,
+    Footer,
+  } = await import("docx");
 
-  const val = m.valores.filter((v) => v.nombre.trim());
-  const H = (text: string) =>
-    new Paragraph({
+  const C = DOC_COLOR;
+  const hex = (c: string) => c.replace("#", "");
+  const secciones = documentoMarco(m);
+  const alerts = alertasCoherencia(m);
+
+  // Todo el texto pasa por acá: así ningún TextRun se queda sin fuente y
+  // heredando el Calibri del tema de Word.
+  const txt = (
+    text: string,
+    o: { pt?: number; color?: string; bold?: boolean; italics?: boolean } = {},
+  ) =>
+    new TextRun({
       text,
-      heading: HeadingLevel.HEADING_2,
-      spacing: { before: 240, after: 80 },
+      font: DOC_FUENTE_WORD,
+      size: hp(o.pt ?? DOC_PT.cuerpo),
+      color: o.color ?? C.tinta,
+      bold: o.bold,
+      italics: o.italics,
     });
-  const P = (text: string) => new Paragraph({ text: text || "—" });
-  const label = (text: string) =>
-    new Paragraph({ children: [new TextRun({ text, bold: true })] });
-  const B = (arr: string[]) =>
-    arr.length
-      ? arr.map((x) => new Paragraph({ text: x, bullet: { level: 0 } }))
-      : [P("—")];
 
-  const children = [
+  const parrafo = (
+    text: string,
+    o: {
+      pt?: number;
+      color?: string;
+      bold?: boolean;
+      italics?: boolean;
+      after?: number;
+    } = {},
+  ) =>
     new Paragraph({
-      text: "Marco Estratégico",
-      heading: HeadingLevel.TITLE,
-      alignment: AlignmentType.CENTER,
-    }),
+      spacing: { after: o.after ?? 100 },
+      children: [txt(text, o)],
+    });
+
+  const vacio = () =>
+    parrafo("Sin completar", { color: C.gris, italics: true, pt: 9 });
+
+  // Subtítulo de bloque. Sin HeadingLevel a propósito: los estilos Heading de
+  // Word traen su propia fuente y color de tema y pisarían el diseño.
+  const subtitulo = (text: string) =>
     new Paragraph({
-      alignment: AlignmentType.CENTER,
-      children: [new TextRun({ text: m.empresa.nombre || "—", bold: true })],
-    }),
+      spacing: { before: 220, after: 90 },
+      children: [txt(text, { pt: DOC_PT.subtitulo, bold: true })],
+    });
+
+  // Cabecera de etapa: "01   Dónde estamos" en su color, con regla debajo.
+  const cabeceraEtapa = (n: number, etapa: string, color: string) =>
     new Paragraph({
-      alignment: AlignmentType.CENTER,
-      text: `${m.empresa.sector || "—"} · ${m.empresa.tamano || "—"}`,
-    }),
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      text: `A qué se dedica: ${m.empresa.actividad || "—"}`,
-    }),
-    H("1. Diagnóstico (FODA)"),
-    label("Fortalezas"),
-    ...B(m.foda.fortalezas),
-    label("Oportunidades"),
-    ...B(m.foda.oportunidades),
-    label("Debilidades"),
-    ...B(m.foda.debilidades),
-    label("Amenazas"),
-    ...B(m.foda.amenazas),
-    P(`Mayor desafío: ${m.foda.desafio || "—"}`),
-    H("2. Identidad"),
-    P(`Propósito: ${m.proposito || "—"}`),
-    P(`Misión: ${m.mision || "—"}`),
-    P(`Visión: ${m.vision || "—"}`),
-    label("Valores"),
-    ...(val.length
-      ? val.map(
-          (v) =>
-            new Paragraph({
-              text: `${v.nombre}: ${v.conducta || "—"}`,
-              bullet: { level: 0 },
+      spacing: { before: 360, after: 140 },
+      border: {
+        bottom: {
+          style: BorderStyle.SINGLE,
+          size: 8,
+          color: hex(color),
+          space: 6,
+        },
+      },
+      children: [
+        txt(`${String(n).padStart(2, "0")}   `, {
+          pt: DOC_PT.etapaNumero,
+          bold: true,
+          color: hex(color),
+        }),
+        txt(etapa, {
+          pt: DOC_PT.etapaNombre,
+          bold: true,
+          color: hex(color),
+        }),
+      ],
+    });
+
+  const celdaFoda = (
+    titulo: string,
+    eje: string,
+    items: string[],
+    color: string,
+    fondo: string,
+  ) =>
+    new TableCell({
+      width: { size: 50, type: WidthType.PERCENTAGE },
+      margins: { top: 130, bottom: 130, left: 160, right: 160 },
+      shading: { type: ShadingType.CLEAR, fill: hex(fondo) },
+      children: [
+        new Paragraph({
+          spacing: { after: 30 },
+          children: [
+            txt(titulo, { pt: DOC_PT.fodaTitulo, bold: true, color: hex(color) }),
+          ],
+        }),
+        new Paragraph({
+          spacing: { after: 110 },
+          children: [txt(`(${eje})`, { pt: DOC_PT.fodaEje, color: C.gris })],
+        }),
+        ...(items.length
+          ? items.map(
+              (it) =>
+                new Paragraph({
+                  bullet: { level: 0 },
+                  spacing: { after: 40 },
+                  children: [txt(it, { pt: DOC_PT.fodaItem })],
+                }),
+            )
+          : [vacio()]),
+      ],
+    });
+
+  type NodoWord = InstanceType<typeof Paragraph> | InstanceType<typeof Table>;
+
+  const bloqueAWord = (b: BloqueDoc, color: string): NodoWord[] => {
+    if (b.tipo === "texto")
+      return [
+        subtitulo(b.label),
+        b.valor.trim()
+          ? parrafo(b.valor, {
+              pt: b.destacado ? DOC_PT.destacado : DOC_PT.cuerpo,
+              bold: b.destacado,
+              color: b.destacado ? C.navy : C.tinta,
+            })
+          : vacio(),
+      ];
+
+    if (b.tipo === "lista")
+      return [
+        subtitulo(b.label),
+        ...(b.items.length
+          ? b.items.map(
+              (it, i) =>
+                new Paragraph({
+                  spacing: { after: 70 },
+                  indent: { left: 340, hanging: 340 },
+                  children: [
+                    txt(`${i + 1}.  `, {
+                      pt: DOC_PT.listaNumero,
+                      bold: true,
+                      color: hex(color),
+                    }),
+                    txt(it),
+                  ],
+                }),
+            )
+          : [vacio()]),
+      ];
+
+    if (b.tipo === "foda") {
+      const borde = {
+        style: BorderStyle.SINGLE,
+        size: 2,
+        color: C.linea,
+      };
+      return [
+        subtitulo(b.label),
+        new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          borders: {
+            top: borde,
+            bottom: borde,
+            left: borde,
+            right: borde,
+            insideHorizontal: borde,
+            insideVertical: borde,
+          },
+          rows: [
+            new TableRow({
+              children: [
+                celdaFoda("Fortalezas", "interno - a favor", b.foda.fortalezas, "#0F9168", "#F0FAF5"),
+                celdaFoda("Oportunidades", "externo - a favor", b.foda.oportunidades, "#2563EB", "#F1F6FE"),
+              ],
             }),
-        )
-      : [P("—")]),
-    H("3. Propuesta de valor"),
-    P(m.propuestaValor || "—"),
-    H("4. Objetivos"),
-    ...B(m.objetivos),
-    H("5. Estrategias"),
-    ...B(m.estrategias),
-    H("6. Iniciativas"),
-    ...B(m.iniciativas),
-    H("7. Indicadores (KPIs)"),
-    ...B(m.kpis),
-    H("8. Seguimiento"),
-    ...B(m.seguimiento),
-    H("9. De la estrategia a las personas"),
-    ...(m.objetivos.length
-      ? m.objetivos.map((o) => {
-          const it = m.puenteRrhh.map[o] ?? { cap: "", areas: [] };
-          return new Paragraph({
-            text: `${o}${it.areas.length ? ` → ${it.areas.join(", ")}` : ""} — ${it.cap || "—"}`,
-            bullet: { level: 0 },
-          });
-        })
-      : [P("—")]),
-    P(`EVP: ${m.puenteRrhh.evp || "—"}`),
+            new TableRow({
+              children: [
+                celdaFoda("Debilidades", "interno - en contra", b.foda.debilidades, "#B87708", "#FFF8EC"),
+                celdaFoda("Amenazas", "externo - en contra", b.foda.amenazas, "#BE3455", "#FEF2F4"),
+              ],
+            }),
+          ],
+        }),
+        new Paragraph({ spacing: { after: 140 }, children: [] }),
+      ];
+    }
+
+    if (b.tipo === "valores")
+      return [
+        subtitulo(b.label),
+        ...(b.valores.length
+          ? b.valores.flatMap((v) => [
+              new Paragraph({
+                spacing: { before: 110, after: 30 },
+                // Barra lateral en el color de la etapa, como en pantalla.
+                border: {
+                  left: {
+                    style: BorderStyle.SINGLE,
+                    size: 12,
+                    color: hex(color),
+                    space: 8,
+                  },
+                },
+                children: [
+                  txt(v.nombre, { pt: DOC_PT.valorNombre, bold: true }),
+                ],
+              }),
+              new Paragraph({
+                spacing: { after: 60 },
+                indent: { left: 130 },
+                children: [
+                  v.conducta.trim()
+                    ? txt(v.conducta, { pt: DOC_PT.valorConducta })
+                    : txt("Sin conducta observable", {
+                        pt: 9,
+                        italics: true,
+                        color: C.gris,
+                      }),
+                ],
+              }),
+            ])
+          : [vacio()]),
+      ];
+
+    // puente
+    return [
+      subtitulo(b.label),
+      ...(b.filas.length
+        ? b.filas.flatMap((f) => [
+            new Paragraph({
+              spacing: { before: 160, after: 60 },
+              children: [txt(f.objetivo, { bold: true })],
+            }),
+            new Paragraph({
+              spacing: { after: 40 },
+              indent: { left: 220 },
+              children: [
+                txt("Capacidades que necesita: ", {
+                  pt: DOC_PT.valorConducta,
+                  bold: true,
+                  color: C.gris,
+                }),
+                txt(f.caps.length ? f.caps.join(", ") : "sin completar", {
+                  pt: DOC_PT.valorConducta,
+                  color: f.caps.length ? C.tinta : C.gris,
+                  italics: !f.caps.length,
+                }),
+              ],
+            }),
+            new Paragraph({
+              spacing: { after: 60 },
+              indent: { left: 220 },
+              children: [
+                txt("Módulos de personas: ", {
+                  pt: DOC_PT.valorConducta,
+                  bold: true,
+                  color: C.gris,
+                }),
+                txt(f.areas.length ? f.areas.join(", ") : "sin completar", {
+                  pt: DOC_PT.valorConducta,
+                  color: f.areas.length ? C.tinta : C.gris,
+                  italics: !f.areas.length,
+                }),
+              ],
+            }),
+          ])
+        : [vacio()]),
+    ];
+  };
+
+  // ── Portada: banda navy, igual que en el PDF ──
+  // Se logra sombreando párrafos consecutivos: quedan pegados y forman la banda.
+  const bandaNavy = (
+    hijos: InstanceType<typeof TextRun>[],
+    o: { before?: number; after?: number } = {},
+  ) =>
+    new Paragraph({
+      shading: { type: ShadingType.CLEAR, fill: C.navy },
+      spacing: { before: o.before ?? 0, after: o.after ?? 0, line: 300 },
+      indent: { left: 160, right: 160 },
+      children: hijos,
+    });
+
+  const portada: NodoWord[] = [
+    bandaNavy([txt(" ", { pt: 6 })], { before: 0 }),
+    bandaNavy([
+      txt("Marco Estratégico", {
+        pt: DOC_PT.portadaRotulo,
+        bold: true,
+        color: C.emeraldClaro,
+      }),
+    ]),
+    bandaNavy([
+      txt(m.empresa.nombre || "Mi Compañía", {
+        pt: DOC_PT.portadaTitulo,
+        bold: true,
+        color: "FFFFFF",
+      }),
+    ]),
+    ...(m.empresa.sector || m.empresa.tamano
+      ? [
+          bandaNavy([
+            txt(
+              [m.empresa.sector, m.empresa.tamano].filter(Boolean).join(" - "),
+              { pt: DOC_PT.portadaMeta, color: C.metaClara },
+            ),
+          ]),
+        ]
+      : []),
+    ...(m.empresa.actividad.trim()
+      ? [
+          new Paragraph({
+            shading: { type: ShadingType.CLEAR, fill: C.navy },
+            spacing: { before: 60, after: 0, line: 300 },
+            indent: { left: 160, right: 160 },
+            border: {
+              top: {
+                style: BorderStyle.SINGLE,
+                size: 6,
+                color: C.reglaOscura,
+                space: 8,
+              },
+            },
+            children: [
+              txt(m.empresa.actividad, {
+                pt: DOC_PT.portadaActividad,
+                color: C.actividadClara,
+              }),
+            ],
+          }),
+        ]
+      : []),
+    bandaNavy([txt(" ", { pt: 6 })], { after: 260 }),
   ];
 
-  const doc = new Document({ sections: [{ children }] });
+  const revision: NodoWord[] = alerts.length
+    ? [
+        new Paragraph({
+          spacing: { before: 120, after: 80 },
+          shading: { type: ShadingType.CLEAR, fill: "FFF8EC" },
+          indent: { left: 120, right: 120 },
+          children: [
+            txt(
+              `Antes de compartirlo, revisa ${alerts.length} ${alerts.length === 1 ? "punto" : "puntos"}`,
+              { pt: DOC_PT.avisoTitulo, bold: true, color: C.ambarTexto },
+            ),
+          ],
+        }),
+        ...alerts.map(
+          (a) =>
+            new Paragraph({
+              bullet: { level: 0 },
+              spacing: { after: 50 },
+              children: [
+                txt(a, { pt: DOC_PT.avisoItem, color: C.ambarTexto }),
+              ],
+            }),
+        ),
+      ]
+    : [
+        parrafo("Marco completo y coherente.", {
+          color: C.emerald,
+          bold: true,
+          pt: 10,
+          after: 160,
+        }),
+      ];
+
+  const doc = new Document({
+    // Fuente por defecto de todo el documento: si algún run se me escapara,
+    // sale en Arial y no en el Calibri del tema.
+    styles: {
+      default: {
+        document: {
+          run: { font: DOC_FUENTE_WORD, size: hp(DOC_PT.cuerpo), color: C.tinta },
+        },
+      },
+    },
+    sections: [
+      {
+        properties: {
+          page: { margin: { top: 900, bottom: 900, left: 900, right: 900 } },
+        },
+        footers: {
+          default: new Footer({
+            children: [
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                children: [
+                  txt(
+                    m.empresa.nombre
+                      ? `${m.empresa.nombre} - Marco Estratégico`
+                      : "Marco Estratégico",
+                    { pt: DOC_PT.pie, color: C.gris },
+                  ),
+                ],
+              }),
+            ],
+          }),
+        },
+        children: [
+          ...portada,
+          ...revision,
+          ...secciones.flatMap((s) => {
+            const color = GRUPO_COLOR[s.grupo].fuerte;
+            return [
+              cabeceraEtapa(s.n, s.etapa, color),
+              ...s.bloques.flatMap((b) => bloqueAWord(b, color)),
+            ];
+          }),
+        ],
+      },
+    ],
+  });
   const blob = await Packer.toBlob(doc);
   descargarBlob(`${nombreArchivo}.docx`, blob);
 }
 
-function TituloBloque({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-2.5 text-[12px] font-bold uppercase tracking-[0.1em] text-emerald-700">
-      <span className="h-0.5 w-4 bg-emerald-500" />
-      {children}
-    </div>
-  );
+// ── Exportación a PDF ────────────────────────────────────────────────────────
+// jsPDF escribe el PDF por coordenadas: no rasteriza el DOM ni mide layout, así
+// que no hay bucles de medición ni imágenes gigantes. El texto queda real
+// (seleccionable y buscable). Import dinámico, como docx.
+//
+// Las fuentes base de jsPDF cubren Latin-1: tildes y ñ salen bien, pero glifos
+// fuera de ese rango saldrían como cuadro. `seguro()` los sustituye antes de
+// escribir, para que nunca se rompa el contenido.
+function seguro(s: string): string {
+  return (s || "")
+    .replace(/[‘’‚‛]/g, "'")
+    .replace(/[“”„‟]/g, '"')
+    .replace(/[–—―]/g, "-")
+    .replace(/…/g, "...")
+    .replace(/[→⇒]/g, "->")
+    .replace(/✓|✔/g, "")
+    .replace(/·/g, "-")
+    .replace(/ /g, " ")
+    .replace(/[​-‍﻿]/g, "");
 }
+
+async function descargarPdf(m: Marco, nombreArchivo: string) {
+  // jsPDF expone el constructor como export nombrado; el `default` es el
+  // namespace del módulo, no la clase.
+  const { jsPDF: JsPDF } = await import("jspdf");
+  const { default: autoTable } = await import("jspdf-autotable");
+
+  const doc = new JsPDF({ unit: "pt", format: "a4" });
+  const W = doc.internal.pageSize.getWidth();
+  const H = doc.internal.pageSize.getHeight();
+  const MX = 48; // margen lateral
+  const ANCHO = W - MX * 2;
+  const PIE = 54; // espacio reservado al pie
+  let y = 0;
+
+  const rgb = (hex: string): [number, number, number] => {
+    const h = hex.replace("#", "");
+    return [
+      parseInt(h.slice(0, 2), 16),
+      parseInt(h.slice(2, 4), 16),
+      parseInt(h.slice(4, 6), 16),
+    ];
+  };
+  // Mismos colores y tamaños que el Word: salen de DOC_COLOR / DOC_PT.
+  const C = DOC_COLOR;
+  const TINTA = rgb(C.tinta);
+  const GRIS = rgb(C.gris);
+  const NAVY = rgb(C.navy);
+
+  /** Reserva `alto` puntos; si no caben, abre página nueva. */
+  const espacio = (alto: number) => {
+    if (y + alto > H - PIE) {
+      doc.addPage();
+      y = 56;
+    }
+  };
+
+  /** Escribe texto con salto de línea automático y avanza `y`. */
+  const escribir = (
+    txt: string,
+    opts: {
+      size?: number;
+      bold?: boolean;
+      italic?: boolean;
+      color?: [number, number, number];
+      x?: number;
+      ancho?: number;
+      lh?: number;
+      after?: number;
+    } = {},
+  ) => {
+    const size = opts.size ?? 10;
+    const lh = opts.lh ?? size * 1.45;
+    const x = opts.x ?? MX;
+    const ancho = opts.ancho ?? ANCHO;
+    doc.setFont("helvetica", opts.bold ? "bold" : opts.italic ? "italic" : "normal");
+    doc.setFontSize(size);
+    doc.setTextColor(...(opts.color ?? TINTA));
+    for (const linea of doc.splitTextToSize(seguro(txt), ancho) as string[]) {
+      espacio(lh);
+      doc.text(linea, x, y + size * 0.85);
+      y += lh;
+    }
+    y += opts.after ?? 0;
+  };
+
+  const vacio = (x?: number) =>
+    escribir("Sin completar", { size: 9, italic: true, color: GRIS, x, after: 2 });
+
+  const subtitulo = (txt: string) => {
+    espacio(30);
+    y += 10;
+    escribir(txt, { size: DOC_PT.subtitulo, bold: true, after: 4 });
+  };
+
+  // ── Portada: banda navy con el nombre de la empresa ──
+  const actividad = m.empresa.actividad.trim();
+  const meta = [m.empresa.sector, m.empresa.tamano].filter(Boolean).join(" - ");
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(DOC_PT.portadaActividad);
+  const lineasAct = actividad
+    ? (doc.splitTextToSize(seguro(actividad), ANCHO) as string[])
+    : [];
+  const altoBanda = 116 + (meta ? 16 : 0) + (lineasAct.length ? 14 + lineasAct.length * 14 : 0);
+
+  doc.setFillColor(...NAVY);
+  doc.rect(0, 0, W, altoBanda, "F");
+
+  y = 40;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(DOC_PT.portadaRotulo);
+  doc.setTextColor(...rgb(C.emeraldClaro));
+  doc.text("Marco Estrategico", MX, y);
+
+  y += 26;
+  doc.setFontSize(DOC_PT.portadaTitulo);
+  doc.setTextColor(255, 255, 255);
+  for (const linea of doc.splitTextToSize(
+    seguro(m.empresa.nombre || "Mi Compañía"),
+    ANCHO,
+  ) as string[]) {
+    doc.text(linea, MX, y);
+    y += 29;
+  }
+
+  if (meta) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(DOC_PT.portadaMeta);
+    doc.setTextColor(...rgb(C.metaClara));
+    doc.text(seguro(meta), MX, y);
+    y += 16;
+  }
+
+  if (lineasAct.length) {
+    y += 6;
+    doc.setDrawColor(...rgb(C.reglaOscura));
+    doc.setLineWidth(0.7);
+    doc.line(MX, y, W - MX, y);
+    y += 14;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(DOC_PT.portadaActividad);
+    doc.setTextColor(...rgb(C.actividadClara));
+    for (const linea of lineasAct) {
+      doc.text(linea, MX, y);
+      y += 14;
+    }
+  }
+
+  y = altoBanda + 26;
+
+  // ── Revisión de coherencia ──
+  const alerts = alertasCoherencia(m);
+  if (alerts.length) {
+    escribir(
+      `Antes de compartirlo, revisa ${alerts.length} ${alerts.length === 1 ? "punto" : "puntos"}`,
+      { size: DOC_PT.avisoTitulo, bold: true, color: rgb(C.ambarTexto), after: 3 },
+    );
+    for (const a of alerts) {
+      escribir(`•  ${a}`, {
+        size: DOC_PT.avisoItem,
+        color: rgb(C.ambarTexto),
+        x: MX + 8,
+        ancho: ANCHO - 8,
+      });
+    }
+    y += 8;
+  } else {
+    escribir("Marco completo y coherente.", {
+      size: 10,
+      bold: true,
+      color: rgb(C.emerald),
+      after: 8,
+    });
+  }
+
+  // ── Las 5 etapas ──
+  for (const s of documentoMarco(m)) {
+    const color = GRUPO_COLOR[s.grupo].fuerte;
+    const c = rgb(color);
+
+    // Cabecera de etapa: número en cuadrado + nombre + regla
+    espacio(52);
+    y += 14;
+    doc.setFillColor(...c);
+    doc.roundedRect(MX, y, 26, 26, 5, 5, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(DOC_PT.etapaNumero);
+    doc.setTextColor(255, 255, 255);
+    doc.text(String(s.n).padStart(2, "0"), MX + 13, y + 17.5, { align: "center" });
+    doc.setFontSize(DOC_PT.etapaNombre);
+    doc.setTextColor(...c);
+    doc.text(seguro(s.etapa), MX + 36, y + 18);
+    y += 32;
+    doc.setDrawColor(...c);
+    doc.setLineWidth(1);
+    doc.line(MX, y, W - MX, y);
+    y += 12;
+
+    for (const b of s.bloques) {
+      if (b.tipo === "texto") {
+        subtitulo(b.label);
+        if (b.valor.trim())
+          escribir(b.valor, {
+            size: b.destacado ? DOC_PT.destacado : DOC_PT.cuerpo,
+            bold: b.destacado,
+            color: b.destacado ? NAVY : TINTA,
+            after: 2,
+          });
+        else vacio();
+        continue;
+      }
+
+      if (b.tipo === "lista") {
+        subtitulo(b.label);
+        if (!b.items.length) {
+          vacio();
+          continue;
+        }
+        b.items.forEach((it, i) => {
+          const n = `${i + 1}.`;
+          espacio(16);
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(DOC_PT.listaNumero);
+          doc.setTextColor(...c);
+          doc.text(n, MX, y + 9);
+          escribir(it, { size: DOC_PT.cuerpo, x: MX + 20, ancho: ANCHO - 20, after: 2 });
+        });
+        continue;
+      }
+
+      if (b.tipo === "foda") {
+        subtitulo(b.label);
+        const cuad: [string, string, string[], string, string][] = [
+          ["Fortalezas", "interno - a favor", b.foda.fortalezas, "#0F9168", "#F0FAF5"],
+          ["Oportunidades", "externo - a favor", b.foda.oportunidades, "#2563EB", "#F1F6FE"],
+          ["Debilidades", "interno - en contra", b.foda.debilidades, "#B87708", "#FFF8EC"],
+          ["Amenazas", "externo - en contra", b.foda.amenazas, "#BE3455", "#FEF2F4"],
+        ];
+        const celda = (q: (typeof cuad)[number]) =>
+          `${q[0]}\n(${q[1]})\n\n${q[2].length ? q[2].map((x) => `•  ${x}`).join("\n") : "Sin completar"}`;
+        autoTable(doc, {
+          startY: y + 2,
+          margin: { left: MX, right: MX },
+          theme: "grid",
+          styles: {
+            font: "helvetica",
+            fontSize: DOC_PT.fodaItem,
+            cellPadding: 8,
+            textColor: TINTA,
+            lineColor: rgb(C.linea),
+            lineWidth: 0.7,
+            valign: "top",
+          },
+          body: [
+            [celda(cuad[0]), celda(cuad[1])],
+            [celda(cuad[2]), celda(cuad[3])],
+          ],
+          columnStyles: {
+            0: { cellWidth: ANCHO / 2 },
+            1: { cellWidth: ANCHO / 2 },
+          },
+          didParseCell: (d) => {
+            const q = cuad[d.row.index * 2 + d.column.index];
+            d.cell.styles.fillColor = rgb(q[4]);
+          },
+          // El título del cuadrante va en el color del cuadrante y en negrita.
+          didDrawCell: (d) => {
+            const q = cuad[d.row.index * 2 + d.column.index];
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(DOC_PT.fodaTitulo);
+            doc.setTextColor(...rgb(q[3]));
+            doc.text(seguro(q[0]), d.cell.x + 8, d.cell.y + 16);
+          },
+          willDrawCell: (d) => {
+            // Se borra el título del texto plano: lo dibuja didDrawCell en color.
+            const txt = d.cell.text;
+            if (Array.isArray(txt) && txt.length) txt[0] = "";
+          },
+        });
+        const fin = (doc as unknown as { lastAutoTable?: { finalY: number } })
+          .lastAutoTable?.finalY;
+        y = (fin ?? y) + 10;
+        continue;
+      }
+
+      if (b.tipo === "valores") {
+        subtitulo(b.label);
+        if (!b.valores.length) {
+          vacio();
+          continue;
+        }
+        for (const v of b.valores) {
+          espacio(30);
+          // Barra lateral en el color de la etapa
+          const yIni = y;
+          escribir(v.nombre, { size: DOC_PT.valorNombre, bold: true, x: MX + 10, ancho: ANCHO - 10 });
+          if (v.conducta.trim())
+            escribir(v.conducta, {
+              size: DOC_PT.valorConducta,
+              x: MX + 10,
+              ancho: ANCHO - 10,
+              after: 4,
+            });
+          else
+            escribir("Sin conducta observable", {
+              size: 9,
+              italic: true,
+              color: GRIS,
+              x: MX + 10,
+              ancho: ANCHO - 10,
+              after: 4,
+            });
+          doc.setDrawColor(...c);
+          doc.setLineWidth(2);
+          doc.line(MX + 1, yIni + 1, MX + 1, y - 4);
+        }
+        continue;
+      }
+
+      // puente
+      subtitulo(b.label);
+      if (!b.filas.length) {
+        vacio();
+        continue;
+      }
+      for (const f of b.filas) {
+        espacio(40);
+        y += 4;
+        escribir(f.objetivo, { size: DOC_PT.cuerpo, bold: true, after: 2 });
+        escribir(
+          `Capacidades que necesita: ${f.caps.length ? f.caps.join(", ") : "sin completar"}`,
+          { size: DOC_PT.valorConducta, color: f.caps.length ? TINTA : GRIS, x: MX + 12, ancho: ANCHO - 12 },
+        );
+        escribir(
+          `Módulos de personas: ${f.areas.length ? f.areas.join(", ") : "sin completar"}`,
+          { size: DOC_PT.valorConducta, color: f.areas.length ? TINTA : GRIS, x: MX + 12, ancho: ANCHO - 12, after: 4 },
+        );
+      }
+    }
+  }
+
+  // ── Pie: nombre de la empresa y paginación, en todas las páginas ──
+  const paginas = doc.getNumberOfPages();
+  const pie = m.empresa.nombre
+    ? `${m.empresa.nombre} - Marco Estratégico`
+    : "Marco Estratégico";
+  for (let p = 1; p <= paginas; p++) {
+    doc.setPage(p);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(DOC_PT.pie);
+    doc.setTextColor(...GRIS);
+    doc.text(seguro(pie), MX, H - 26);
+    doc.text(`${p} / ${paginas}`, W - MX, H - 26, { align: "right" });
+  }
+
+  doc.save(`${nombreArchivo}.pdf`);
+}
+
 function Vacio() {
-  return <span className="text-[14px] italic text-muted">Por definir</span>;
-}
-function BloqueTexto({
-  titulo,
-  valor,
-  big,
-}: {
-  titulo: string;
-  valor: string;
-  big?: boolean;
-}) {
   return (
-    <div className="mt-6">
-      <TituloBloque>{titulo}</TituloBloque>
-      <p
-        className={`mt-1.5 whitespace-pre-line leading-relaxed ${
-          big
-            ? "font-display text-[19px] font-semibold text-navy-900"
-            : "text-[15px] text-ink"
-        }`}
+    <span className="text-[14px] italic text-muted/70">Sin completar</span>
+  );
+}
+
+/** Subtítulo de bloque: un título real, no una etiqueta. */
+function Subtitulo({ children }: { children: React.ReactNode }) {
+  return (
+    <h3 className="font-display text-[14.5px] font-bold text-ink">{children}</h3>
+  );
+}
+
+/** Cabecera de etapa: el número del recorrido + su nombre, en su color. */
+function CabeceraEtapa({ n, etapa, color }: { n: number; etapa: string; color: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span
+        className="flex h-9 w-9 flex-none items-center justify-center rounded-xl font-display text-[14px] font-bold text-white"
+        style={{ backgroundColor: color }}
       >
-        {valor.trim() ? valor : <Vacio />}
-      </p>
+        {String(n).padStart(2, "0")}
+      </span>
+      <h2
+        className="font-display text-[20px] font-bold tracking-tight"
+        style={{ color }}
+      >
+        {etapa}
+      </h2>
+      <span className="h-px flex-1" style={{ backgroundColor: `${color}33` }} />
     </div>
   );
 }
-function BloqueLista({ titulo, items }: { titulo: string; items: string[] }) {
-  return (
-    <div className="mt-6">
-      <TituloBloque>{titulo}</TituloBloque>
-      {items.length ? (
-        <ul className="mt-2 space-y-1.5">
-          {items.map((it, i) => (
-            <li key={i} className="flex gap-2 text-[15px] leading-relaxed text-ink">
-              <span className="mt-1.5 h-1.5 w-1.5 flex-none rounded-full bg-emerald-500" />
-              {it}
-            </li>
+
+/** Un bloque del documento, con su subtítulo y su contenido. */
+function BloqueDocumento({ bloque, color }: { bloque: BloqueDoc; color: string }) {
+  if (bloque.tipo === "texto")
+    return (
+      <div>
+        <Subtitulo>{bloque.label}</Subtitulo>
+        <p
+          className={`mt-1.5 whitespace-pre-line leading-relaxed ${
+            bloque.destacado
+              ? "font-display text-[19px] font-semibold text-navy-900"
+              : "text-[15px] text-copy"
+          }`}
+        >
+          {bloque.valor.trim() ? bloque.valor : <Vacio />}
+        </p>
+      </div>
+    );
+
+  if (bloque.tipo === "lista")
+    return (
+      <div>
+        <div className="flex items-baseline gap-2">
+          <Subtitulo>{bloque.label}</Subtitulo>
+          {bloque.items.length > 0 && (
+            <span className="text-[12px] tabular-nums text-muted">
+              {bloque.items.length}
+            </span>
+          )}
+        </div>
+        {bloque.items.length ? (
+          <ol className="mt-2 space-y-1.5">
+            {bloque.items.map((it, i) => (
+              <li key={i} className="flex gap-2.5 text-[15px] leading-relaxed text-copy">
+                <span
+                  className="mt-0.5 flex-none font-display text-[12px] font-bold tabular-nums"
+                  style={{ color }}
+                >
+                  {i + 1}
+                </span>
+                <span className="min-w-0">{it}</span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mt-1.5">
+            <Vacio />
+          </p>
+        )}
+      </div>
+    );
+
+  if (bloque.tipo === "foda") {
+    // FODA es una matriz de verdad: interno/externo × a favor/en contra.
+    const celdas = [
+      { t: "Fortalezas", eje: "interno · a favor", items: bloque.foda.fortalezas, c: "#0F9168", bg: "#F0FAF5", bd: "#CBEBDC" },
+      { t: "Oportunidades", eje: "externo · a favor", items: bloque.foda.oportunidades, c: "#2563EB", bg: "#F1F6FE", bd: "#CFDFFB" },
+      { t: "Debilidades", eje: "interno · en contra", items: bloque.foda.debilidades, c: "#B87708", bg: "#FFF8EC", bd: "#F5DFB8" },
+      { t: "Amenazas", eje: "externo · en contra", items: bloque.foda.amenazas, c: "#BE3455", bg: "#FEF2F4", bd: "#F8D2DB" },
+    ];
+    return (
+      <div>
+        <Subtitulo>{bloque.label}</Subtitulo>
+        <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
+          {celdas.map((q) => (
+            <div
+              key={q.t}
+              className="rounded-xl border p-4"
+              style={{ backgroundColor: q.bg, borderColor: q.bd }}
+            >
+              <p
+                className="font-display text-[13.5px] font-bold"
+                style={{ color: q.c }}
+              >
+                {q.t}
+              </p>
+              <p className="mt-0.5 text-[11px] text-muted">{q.eje}</p>
+              {q.items.length ? (
+                <ul className="mt-2.5 space-y-1.5">
+                  {q.items.map((it, i) => (
+                    <li key={i} className="flex gap-2 text-[14px] leading-snug text-ink">
+                      <span
+                        className="mt-[7px] h-1 w-1 flex-none rounded-full"
+                        style={{ backgroundColor: q.c }}
+                      />
+                      <span className="min-w-0">{it}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2">
+                  <Vacio />
+                </p>
+              )}
+            </div>
           ))}
-        </ul>
+        </div>
+      </div>
+    );
+  }
+
+  if (bloque.tipo === "valores")
+    return (
+      <div>
+        <Subtitulo>{bloque.label}</Subtitulo>
+        {bloque.valores.length ? (
+          <dl className="mt-2.5 space-y-2.5">
+            {bloque.valores.map((v, i) => (
+              <div
+                key={i}
+                className="border-l-2 pl-3.5"
+                style={{ borderColor: color }}
+              >
+                <dt className="font-display text-[15px] font-bold text-ink">
+                  {v.nombre}
+                </dt>
+                <dd className="mt-0.5 text-[14px] leading-relaxed text-copy">
+                  {v.conducta.trim() || (
+                    <span className="italic text-muted/70">
+                      Sin conducta observable
+                    </span>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="mt-1.5">
+            <Vacio />
+          </p>
+        )}
+      </div>
+    );
+
+  // puente
+  return (
+    <div>
+      <Subtitulo>{bloque.label}</Subtitulo>
+      {bloque.filas.length ? (
+        <div className="mt-2.5 space-y-2.5">
+          {bloque.filas.map((f, i) => (
+            <div key={i} className="rounded-xl border border-line bg-paper/50 p-4">
+              <p className="font-display text-[14.5px] font-semibold leading-snug text-ink">
+                {f.objetivo}
+              </p>
+              <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
+                <div>
+                  <p className="text-[11.5px] font-semibold text-muted">
+                    Capacidades que necesita
+                  </p>
+                  {f.caps.length ? (
+                    <ul className="mt-1 space-y-1">
+                      {f.caps.map((c) => (
+                        <li key={c} className="text-[13.5px] leading-snug text-copy">
+                          {c}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-1">
+                      <Vacio />
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <p className="text-[11.5px] font-semibold text-muted">
+                    Módulos de personas
+                  </p>
+                  {f.areas.length ? (
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      {f.areas.map((a) => (
+                        <span
+                          key={a}
+                          className="rounded-md px-2 py-0.5 text-[12px] font-medium text-white"
+                          style={{ backgroundColor: color }}
+                        >
+                          {a}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-1">
+                      <Vacio />
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       ) : (
         <p className="mt-1.5">
           <Vacio />
@@ -1021,29 +2309,25 @@ function ResumenMarco({
   embedded?: boolean;
 }) {
   const alerts = alertasCoherencia(marco);
-  const valores = marco.valores.filter((v) => v.nombre.trim());
-  const nombreArchivo =
-    (marco.empresa.nombre || "Marco_Estrategico")
-      .replace(/[^a-zA-Z0-9]+/g, "_")
-      .replace(/^_+|_+$/g, "") || "Marco_Estrategico";
+  const secciones = documentoMarco(marco);
+  const nombreArchivo = nombreArchivoMarco(marco.empresa.nombre);
 
-  const foda = marco.foda;
-  const cuadrante = (titulo: string, color: string, items: string[]) => (
-    <div>
-      <p className={`text-[13px] font-bold ${color}`}>{titulo}</p>
-      {items.length ? (
-        <ul className="mt-1 space-y-1 text-[14px] text-ink">
-          {items.map((it, i) => (
-            <li key={i}>{it}</li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-1">
-          <Vacio />
-        </p>
-      )}
-    </div>
-  );
+  // Las bibliotecas entran por import dinámico, así que generar tarda un
+  // instante: se bloquean los botones y se avisa si algo falla.
+  const [exportando, setExportando] = useState<"word" | "pdf" | null>(null);
+  const [errorExport, setErrorExport] = useState(false);
+  const exportar = async (formato: "word" | "pdf") => {
+    setExportando(formato);
+    setErrorExport(false);
+    try {
+      if (formato === "word") await descargarWord(marco, nombreArchivo);
+      else await descargarPdf(marco, nombreArchivo);
+    } catch {
+      setErrorExport(true);
+    } finally {
+      setExportando(null);
+    }
+  };
 
   // Botones outline: navy sobre header oscuro (página suelta) o ink sobre claro
   // (embebido en la Suite, donde la barra superior ya es la de la Suite).
@@ -1072,164 +2356,108 @@ function ResumenMarco({
           )}
           <div className="flex flex-wrap gap-2">
             <button onClick={onVolver} className={btnOutline}>
-              ← Volver a editar
+              Volver a editar
             </button>
             <button
-              onClick={() =>
-                descargarArchivo(
-                  `${nombreArchivo}.txt`,
-                  marcoATexto(marco),
-                  "text/plain;charset=utf-8",
-                )
-              }
-              className={btnOutline}
+              onClick={() => void exportar("word")}
+              disabled={exportando !== null}
+              className={`inline-flex items-center gap-1.5 ${btnOutline} disabled:opacity-50`}
             >
-              Descargar (.txt)
+              {exportando === "word" ? "Generando…" : "Word"}
             </button>
             <button
-              onClick={() => void descargarWord(marco, nombreArchivo)}
-              className={btnOutline}
+              onClick={() => void exportar("pdf")}
+              disabled={exportando !== null}
+              className={`inline-flex items-center gap-1.5 ${btnPrimary} disabled:opacity-50`}
             >
-              Descargar (Word)
-            </button>
-            <button
-              onClick={() =>
-                descargarArchivo(
-                  `${nombreArchivo}.json`,
-                  JSON.stringify(marco, null, 2),
-                  "application/json",
-                )
-              }
-              className={btnOutline}
-            >
-              Datos (.json)
-            </button>
-            <button onClick={() => window.print()} className={btnPrimary}>
-              Imprimir / PDF
+              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+              </svg>
+              {exportando === "pdf" ? "Generando…" : "PDF"}
             </button>
           </div>
         </div>
       </header>
 
       <div className="dg-shell py-10">
-        <article className="rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-9">
-          <p className="dg-eyebrow text-emerald-600">Marco Estratégico</p>
-          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink">
-            {marco.empresa.nombre || "Mi Compañía"}
-          </h1>
-          {(marco.empresa.sector || marco.empresa.tamano) && (
-            <p className="mt-1 text-[13px] text-muted">
-              {[marco.empresa.sector, marco.empresa.tamano]
-                .filter(Boolean)
-                .join(" · ")}
+        {errorExport && (
+          <p className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] text-rose-700">
+            No pudimos generar el archivo. Vuelve a intentarlo.
+          </p>
+        )}
+        <article className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+          {/* Portada del documento */}
+          <div className="bg-navy-900 px-6 py-8 text-ondark sm:px-10 sm:py-10">
+            <p className="text-[13px] font-semibold text-emerald-400">
+              Marco Estratégico
             </p>
-          )}
-
-          {/* Revisión de coherencia */}
-          <section className="mt-6 rounded-xl border border-line bg-paper/50 p-5">
-            <TituloBloque>Revisión de coherencia</TituloBloque>
-            <ul className="mt-2.5 space-y-1.5 text-[13.5px] leading-relaxed">
-              {alerts.length ? (
-                alerts.map((a, i) => (
-                  <li key={i} className="text-amber-700">
-                    {a}
-                  </li>
-                ))
-              ) : (
-                <li className="text-emerald-700">
-                  ✓ Todo se ve coherente y completo.
-                </li>
-              )}
-            </ul>
-          </section>
-
-          {marco.empresa.actividad && (
-            <BloqueTexto titulo="A qué se dedica" valor={marco.empresa.actividad} />
-          )}
-
-          <div className="mt-6">
-            <TituloBloque>Diagnóstico (FODA)</TituloBloque>
-            <div className="mt-2 grid gap-4 sm:grid-cols-2">
-              {cuadrante("Fortalezas", "text-emerald-700", foda.fortalezas)}
-              {cuadrante("Oportunidades", "text-blue-600", foda.oportunidades)}
-              {cuadrante("Debilidades", "text-amber-600", foda.debilidades)}
-              {cuadrante("Amenazas", "text-rose-600", foda.amenazas)}
-            </div>
-            {foda.desafio.trim() && (
-              <p className="mt-3 text-[15px] text-ink">
-                <strong>Mayor desafío:</strong> {foda.desafio}
+            <h1 className="mt-1.5 font-display text-3xl font-bold tracking-tight sm:text-[38px] sm:leading-[1.1]">
+              {marco.empresa.nombre || "Mi Compañía"}
+            </h1>
+            {(marco.empresa.sector || marco.empresa.tamano) && (
+              <p className="mt-2 text-[13.5px] text-ondark-soft">
+                {[marco.empresa.sector, marco.empresa.tamano]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            )}
+            {marco.empresa.actividad.trim() && (
+              <p className="mt-4 max-w-2xl border-t border-white/10 pt-4 text-[14.5px] leading-relaxed text-ondark-soft">
+                {marco.empresa.actividad}
               </p>
             )}
           </div>
 
-          <BloqueTexto titulo="Propósito" valor={marco.proposito} big />
-          <div className="grid gap-x-8 sm:grid-cols-2">
-            <BloqueTexto titulo="Misión" valor={marco.mision} />
-            <BloqueTexto titulo="Visión" valor={marco.vision} />
-          </div>
-
-          <div className="mt-6">
-            <TituloBloque>Valores y conductas</TituloBloque>
-            {valores.length ? (
-              <ul className="mt-2 space-y-2">
-                {valores.map((v, i) => (
-                  <li key={i} className="text-[15px] leading-relaxed">
-                    <strong className="text-ink">{v.nombre}</strong>
-                    <br />
-                    <span className="text-[14px] text-muted">
-                      {v.conducta.trim() || "— sin conducta —"}
-                    </span>
+          {/* Revisión de coherencia: solo pesa cuando hay algo que revisar */}
+          {alerts.length ? (
+            <div className="border-b border-amber-200 bg-amber-50 px-6 py-5 sm:px-10">
+              <h2 className="flex items-center gap-2 font-display text-[14.5px] font-bold text-amber-900">
+                <svg className="h-4 w-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+                Antes de compartirlo, revisa {alerts.length}{" "}
+                {alerts.length === 1 ? "punto" : "puntos"}
+              </h2>
+              <ul className="mt-2 space-y-1">
+                {alerts.map((a, i) => (
+                  <li
+                    key={i}
+                    className="flex gap-2 text-[13.5px] leading-relaxed text-amber-800"
+                  >
+                    <span className="mt-[7px] h-1 w-1 flex-none rounded-full bg-amber-600" />
+                    <span className="min-w-0">{a}</span>
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className="mt-1.5">
-                <Vacio />
-              </p>
-            )}
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 border-b border-emerald-200 bg-emerald-50 px-6 py-3.5 text-[13.5px] font-semibold text-emerald-800 sm:px-10">
+              <svg className="h-4 w-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              Tu Marco está completo y coherente.
+            </div>
+          )}
+
+          {/* Las 5 etapas del recorrido, en orden */}
+          <div className="px-6 py-8 sm:px-10">
+            {secciones.map((s, si) => {
+              const color = GRUPO_COLOR[s.grupo].fuerte;
+              return (
+                <section
+                  key={s.grupo}
+                  className={si > 0 ? "mt-10 border-t border-line pt-8" : ""}
+                >
+                  <CabeceraEtapa n={s.n} etapa={s.etapa} color={color} />
+                  <div className="mt-5 space-y-6">
+                    {s.bloques.map((b, bi) => (
+                      <BloqueDocumento key={bi} bloque={b} color={color} />
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
           </div>
-
-          <BloqueTexto titulo="Propuesta de valor" valor={marco.propuestaValor} big />
-          <BloqueLista titulo="Objetivos estratégicos" items={marco.objetivos} />
-          <BloqueLista titulo="Estrategias" items={marco.estrategias} />
-          <BloqueLista titulo="Iniciativas y planes" items={marco.iniciativas} />
-          <BloqueLista titulo="Indicadores (KPIs)" items={marco.kpis} />
-          <BloqueLista titulo="Seguimiento y ajuste" items={marco.seguimiento} />
-
-          <div className="mt-6">
-            <TituloBloque>De la estrategia a las personas (RR.HH.)</TituloBloque>
-            {marco.objetivos.length ? (
-              <ul className="mt-2 space-y-2.5">
-                {marco.objetivos.map((o, i) => {
-                  const it = marco.puenteRrhh.map[o] ?? { cap: "", areas: [] };
-                  return (
-                    <li key={i} className="text-[15px] leading-relaxed">
-                      <strong className="text-ink">{o}</strong>
-                      {it.areas.length > 0 && (
-                        <span className="text-[13px] text-blue-600">
-                          {" "}
-                          → {it.areas.join(", ")}
-                        </span>
-                      )}
-                      <br />
-                      <span className="text-[14px] text-muted">
-                        {it.cap.trim() || "— capacidades por definir —"}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="mt-1.5">
-                <Vacio />
-              </p>
-            )}
-          </div>
-
-          <BloqueTexto
-            titulo="Propuesta de valor al empleado (EVP)"
-            valor={marco.puenteRrhh.evp}
-          />
         </article>
       </div>
     </main>
@@ -1238,6 +2466,24 @@ function ResumenMarco({
 
 // ── Campos por capa ──────────────────────────────────────────────────────────
 function CapaCampos({
+  capa,
+  marco,
+  setMarco,
+  acento,
+}: {
+  capa: Capa;
+  marco: Marco;
+  setMarco: React.Dispatch<React.SetStateAction<Marco | null>>;
+  acento: string;
+}) {
+  return (
+    <AcentoCtx.Provider value={acento}>
+      <CapaCamposInterno capa={capa} marco={marco} setMarco={setMarco} />
+    </AcentoCtx.Provider>
+  );
+}
+
+function CapaCamposInterno({
   capa,
   marco,
   setMarco,
@@ -1401,6 +2647,7 @@ function CapaCampos({
           opciones={OPCIONES.kpi}
           seleccion={marco.kpis}
           validacion={validarCampo("kpi", marco)}
+          sugerido={kpiSugerido(marco)}
           onChange={(v) => set({ kpis: v })}
         />
       );
@@ -1430,6 +2677,7 @@ function SelectorChips({
   opciones,
   seleccion,
   validacion,
+  sugerido,
   onChange,
 }: {
   label: string;
@@ -1438,11 +2686,19 @@ function SelectorChips({
   opciones: string[];
   seleccion: string[];
   validacion?: string | null;
+  /** Valor que el aviso ofrece agregar de una vez (ej. el KPI que falta). */
+  sugerido?: string | null;
   onChange: (v: string[]) => void;
 }) {
   const [libre, setLibre] = useState("");
   const [ayuda, setAyuda] = useState(false);
   const [busca, setBusca] = useState("");
+  // Edición en sitio de un chip ya agregado: `editando` guarda el valor original.
+  const [editando, setEditando] = useState<string | null>(null);
+  const [borrador, setBorrador] = useState("");
+  const refLibre = useRef<HTMLInputElement | null>(null);
+  const refEdit = useRef<HTMLInputElement | null>(null);
+
   const toggle = (o: string) =>
     onChange(
       seleccion.includes(o)
@@ -1455,41 +2711,198 @@ function SelectorChips({
     if (t && !seleccion.includes(t)) onChange([...seleccion, t]);
     setLibre("");
   };
+
+  // Deja el cursor sobre el primer hueco `__` para que se complete de inmediato.
+  const seleccionarHueco = (el: HTMLInputElement | null) => {
+    if (!el) return;
+    const i = el.value.indexOf("__");
+    el.focus();
+    if (i >= 0) el.setSelectionRange(i, i + 2);
+  };
+
+  // Una plantilla con huecos no se agrega tal cual: se carga en el campo para
+  // completarla antes de que exista como objetivo.
+  const tomarSugerencia = (o: string) => {
+    if (o.includes("__")) {
+      setLibre(o);
+      requestAnimationFrame(() => seleccionarHueco(refLibre.current));
+      return;
+    }
+    toggle(o);
+  };
+
+  const abrirEdicion = (s: string) => {
+    setEditando(s);
+    setBorrador(s);
+    requestAnimationFrame(() => seleccionarHueco(refEdit.current));
+  };
+  const cerrarEdicion = () => {
+    setEditando(null);
+    setBorrador("");
+  };
+  const guardarEdicion = () => {
+    if (editando === null) return;
+    const t = borrador.trim();
+    if (!t) {
+      onChange(seleccion.filter((x) => x !== editando));
+    } else if (t !== editando) {
+      // Reemplaza en su posición y descarta duplicados.
+      const reemplazado = seleccion.map((x) => (x === editando ? t : x));
+      onChange(reemplazado.filter((x, i) => reemplazado.indexOf(x) === i));
+    }
+    cerrarEdicion();
+  };
+
   const disponibles = opciones.filter((o) => !seleccion.includes(o));
   const disponiblesFiltrados = disponibles.filter(
     (o) => !busca.trim() || o.toLowerCase().includes(busca.trim().toLowerCase()),
   );
   const tieneAyuda = !!guia || disponibles.length > 0;
+  const acento = useContext(AcentoCtx);
+  const lleno = seleccion.length > 0;
+  const incompletos = seleccion.filter((s) => s.includes("__")).length;
 
   return (
-    <div className="rounded-2xl border border-line bg-paper/40 p-5">
-      <h3 className="font-display text-[15px] font-bold text-ink">
-        {label}
-        {sub && <span className="ml-2 text-[12px] font-normal text-muted">{sub}</span>}
-      </h3>
+    <div className="rounded-2xl border border-line bg-paper/50 p-5">
+      <div className="flex items-baseline gap-2">
+        <span
+          className="mt-[7px] h-2 w-2 flex-none rounded-full transition-colors"
+          style={{ backgroundColor: lleno ? acento : "#CBD1DC" }}
+          aria-hidden
+        />
+        <h3 className="font-display text-[15px] font-bold text-ink">
+          {label}
+          {sub && (
+            <span className="ml-2 text-[12px] font-normal text-muted">{sub}</span>
+          )}
+        </h3>
+        {lleno && (
+          <span
+            className="ml-auto flex-none text-[12px] font-semibold tabular-nums"
+            style={{ color: acento }}
+          >
+            {seleccion.length}
+          </span>
+        )}
+      </div>
 
-      {seleccion.length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          {seleccion.map((s) => (
-            <span
-              key={s}
-              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-3 py-1 text-[13px] font-medium text-white"
-            >
-              {s}
-              <button
-                onClick={() => quitar(s)}
-                className="text-white/80 hover:text-white"
-                aria-label="Quitar"
+      {lleno && (
+        <div className="mt-3 space-y-2">
+          {seleccion.map((s) => {
+            const pendiente = s.includes("__");
+            const enEdicion = editando === s;
+
+            if (enEdicion)
+              return (
+                <div key={s} className="flex gap-2">
+                  <input
+                    ref={refEdit}
+                    value={borrador}
+                    onChange={(e) => setBorrador(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        guardarEdicion();
+                      }
+                      if (e.key === "Escape") {
+                        e.preventDefault();
+                        cerrarEdicion();
+                      }
+                    }}
+                    className="min-w-0 flex-1 rounded-lg bg-white px-3 py-2 text-[13.5px] text-ink outline-none"
+                    style={{ boxShadow: `inset 0 0 0 2px ${acento}` }}
+                  />
+                  <button
+                    onClick={guardarEdicion}
+                    className="flex-none rounded-lg px-3 py-2 text-[12.5px] font-semibold text-white transition-opacity hover:opacity-90"
+                    style={{ backgroundColor: acento }}
+                  >
+                    Listo
+                  </button>
+                  <button
+                    onClick={cerrarEdicion}
+                    className="flex-none rounded-lg px-2.5 py-2 text-[12.5px] font-semibold text-muted transition-colors hover:text-ink"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              );
+
+            return (
+              <div
+                key={s}
+                className="flex items-center gap-2 rounded-lg py-1.5 pl-3 pr-2"
+                style={
+                  pendiente
+                    ? { backgroundColor: "#FFF8EC", boxShadow: "inset 0 0 0 1.5px #F0C97A" }
+                    : { backgroundColor: acento }
+                }
               >
-                ✕
-              </button>
-            </span>
-          ))}
+                <button
+                  onClick={() => abrirEdicion(s)}
+                  className="min-w-0 flex-1 text-left text-[13.5px] font-medium"
+                  style={{ color: pendiente ? "#8A5A08" : "#fff" }}
+                  title="Editar"
+                >
+                  {pendiente ? (
+                    <>
+                      {/* Resalta cada hueco para que se vea qué falta llenar */}
+                      {s.split("__").map((parte, k, arr) => (
+                        <Fragment key={k}>
+                          {parte}
+                          {k < arr.length - 1 && (
+                            <span className="mx-0.5 rounded bg-amber-200/80 px-1 font-bold text-amber-900">
+                              __
+                            </span>
+                          )}
+                        </Fragment>
+                      ))}
+                      <span className="ml-1.5 text-[11.5px] font-semibold uppercase tracking-wide text-amber-700">
+                        · toca para completar
+                      </span>
+                    </>
+                  ) : (
+                    s
+                  )}
+                </button>
+                <button
+                  onClick={() => quitar(s)}
+                  className="flex-none transition-opacity hover:opacity-100"
+                  style={{
+                    color: pendiente ? "#B47A1A" : "#fff",
+                    opacity: 0.7,
+                  }}
+                  aria-label={`Quitar ${s}`}
+                >
+                  <svg
+                    className="h-3.5 w-3.5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={3}
+                    strokeLinecap="round"
+                    aria-hidden
+                  >
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
 
-      <div className="mt-4 flex gap-2">
+      {incompletos > 0 && (
+        <p className="mt-2 text-[12px] font-semibold text-amber-700">
+          {incompletos === 1
+            ? "1 objetivo tiene huecos por completar — tócalo para escribir la cifra y el plazo."
+            : `${incompletos} objetivos tienen huecos por completar — tócalos para escribir la cifra y el plazo.`}
+        </p>
+      )}
+
+      <div className="mt-3 flex gap-2">
         <input
+          ref={refLibre}
           value={libre}
           onChange={(e) => setLibre(e.target.value)}
           onKeyDown={(e) => {
@@ -1499,38 +2912,73 @@ function SelectorChips({
             }
           }}
           placeholder="Escribe uno propio y presiona Enter"
-          className="flex-1 rounded-xl border border-line bg-white px-4 py-2 text-[14px] text-ink outline-none focus:border-emerald-500"
+          className="flex-1 rounded-xl bg-white px-4 py-2.5 text-[14px] text-ink outline-none transition-shadow placeholder:text-muted/70"
+          style={{ boxShadow: "inset 0 0 0 1.5px #DDE1EA" }}
+          onFocus={(e) => {
+            e.currentTarget.style.boxShadow = `inset 0 0 0 2px ${acento}`;
+          }}
+          onBlur={(e) => {
+            e.currentTarget.style.boxShadow = "inset 0 0 0 1.5px #DDE1EA";
+          }}
         />
         <button
           onClick={agregar}
-          className="rounded-xl border border-line bg-white px-4 py-2 text-[13px] font-semibold text-ink transition-colors hover:bg-paper-2"
+          className="flex-none rounded-xl px-4 py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+          style={{ backgroundColor: acento }}
+          disabled={!libre.trim()}
         >
           Agregar
         </button>
       </div>
 
-      {validacion ? (
-        <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] leading-relaxed text-amber-800">
-          {validacion}
-        </p>
-      ) : seleccion.length > 0 ? (
-        <p className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12.5px] text-emerald-700">
-          Se ve bien.
-        </p>
-      ) : null}
+      {validacion && (
+        <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3">
+          <svg className="mt-0.5 h-4 w-4 flex-none text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          <div className="min-w-0 flex-1">
+            <p className="text-[12.5px] leading-relaxed text-amber-800">{validacion}</p>
+            {sugerido && !seleccion.includes(sugerido) && (
+              <button
+                onClick={() => onChange([...seleccion, sugerido])}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-amber-700 px-3 py-1.5 text-[12.5px] font-semibold text-white transition-opacity hover:opacity-90"
+              >
+                <svg
+                  className="h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.5}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                Agregar “{sugerido}”
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {tieneAyuda && (
         <>
           <button
             onClick={() => setAyuda((v) => !v)}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-[13px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-50"
+            className="mt-3 inline-flex items-center gap-2 text-[13px] font-semibold underline decoration-dotted decoration-1 underline-offset-4 transition-opacity hover:opacity-70"
+            style={{ color: acento }}
           >
+            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" />
+            </svg>
             Ayúdame a construirla
-            <span
-              className={`text-[10px] transition-transform ${ayuda ? "rotate-180" : ""}`}
+            <svg
+              className={`h-3.5 w-3.5 transition-transform ${ayuda ? "rotate-180" : ""}`}
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden
             >
-              ▾
-            </span>
+              <path d="m6 9 6 6 6-6" />
+            </svg>
           </button>
           {ayuda && (
             <div className="mt-3 space-y-3 rounded-xl border border-line bg-white p-3.5">
@@ -1543,6 +2991,9 @@ function SelectorChips({
                     <p className="text-[12px] font-semibold uppercase tracking-wide text-muted">
                       Toca para agregar
                     </p>
+                    <span className="text-[11.5px] text-muted">
+                      {disponiblesFiltrados.length} de {opciones.length}
+                    </span>
                     {seleccion.length > 0 && (
                       <button
                         onClick={() => onChange([])}
@@ -1559,16 +3010,47 @@ function SelectorChips({
                     className="mt-2 w-full rounded-lg border border-line bg-white px-3 py-2 text-[13px] text-ink outline-none focus:border-emerald-500"
                   />
                   <div className="mt-2 flex flex-wrap gap-2">
-                    {disponiblesFiltrados.map((o) => (
-                      <button
-                        key={o}
-                        onClick={() => toggle(o)}
-                        className="rounded-full border border-line bg-white px-3 py-1 text-[13px] text-copy transition-colors hover:border-emerald-300 hover:bg-emerald-50"
-                      >
-                        {o}
-                      </button>
-                    ))}
+                    {disponiblesFiltrados.map((o) => {
+                      const plantilla = o.includes("__");
+                      return (
+                        <button
+                          key={o}
+                          onClick={() => tomarSugerencia(o)}
+                          title={
+                            plantilla
+                              ? "Plantilla: la completas antes de agregarla"
+                              : undefined
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-full border bg-white px-3 py-1 text-[13px] text-copy transition-colors hover:bg-paper-2"
+                          style={{
+                            borderColor: plantilla ? "#F0C97A" : undefined,
+                          }}
+                        >
+                          {o}
+                          {plantilla && (
+                            <svg
+                              className="h-3 w-3 flex-none text-amber-600"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth={2.5}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden
+                            >
+                              <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                            </svg>
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
+                  {disponiblesFiltrados.some((o) => o.includes("__")) && (
+                    <p className="mt-2 text-[11.5px] text-muted">
+                      Las marcadas con lápiz son plantillas: al tocarlas se cargan
+                      abajo para que escribas la cifra y el plazo.
+                    </p>
+                  )}
                 </div>
               )}
             </div>
@@ -1621,40 +3103,70 @@ function CampoTexto({
     );
   const agregarPalabra = (w: string) =>
     onChange(valor.trim() ? `${valor.trim()} ${w}` : w);
+  const acento = useContext(AcentoCtx);
+  const lleno = !!valor.trim();
+
   return (
-    <div className="rounded-2xl border border-line bg-paper/40 p-5">
-      <h3 className="font-display text-[15px] font-bold text-ink">
-        {label}
-        {sub && <span className="ml-2 text-[12px] font-normal text-muted">{sub}</span>}
-      </h3>
+    <div className="rounded-2xl border border-line bg-paper/50 p-5">
+      <div className="flex items-baseline gap-2">
+        {/* Punto de estado: gris vacío, acento lleno */}
+        <span
+          className="mt-[7px] h-2 w-2 flex-none rounded-full transition-colors"
+          style={{ backgroundColor: lleno ? acento : "#CBD1DC" }}
+          aria-hidden
+        />
+        <h3 className="font-display text-[15px] font-bold text-ink">
+          {label}
+          {sub && (
+            <span className="ml-2 text-[12px] font-normal text-muted">{sub}</span>
+          )}
+        </h3>
+      </div>
       <textarea
         value={valor}
         onChange={(e) => onChange(e.target.value)}
         rows={3}
-        placeholder="Escríbelo aquí, o toca “Ayúdame a construirla” para ver fórmula y ejemplos."
-        className="mt-3 w-full resize-y rounded-xl border border-line bg-white px-4 py-2.5 text-[14px] leading-relaxed text-ink outline-none focus:border-emerald-500"
+        placeholder="Escríbelo aquí, o abre la ayuda para ver la fórmula y ejemplos."
+        className="mt-3 w-full resize-y rounded-xl bg-white px-4 py-3 text-[14.5px] leading-relaxed text-ink outline-none transition-shadow placeholder:text-muted/70"
+        style={{
+          boxShadow: lleno
+            ? `inset 0 0 0 1.5px ${acento}55`
+            : "inset 0 0 0 1.5px #DDE1EA",
+        }}
+        onFocus={(e) => {
+          e.currentTarget.style.boxShadow = `inset 0 0 0 2px ${acento}`;
+        }}
+        onBlur={(e) => {
+          e.currentTarget.style.boxShadow = lleno
+            ? `inset 0 0 0 1.5px ${acento}55`
+            : "inset 0 0 0 1.5px #DDE1EA";
+        }}
       />
-      {validacion ? (
-        <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] leading-relaxed text-amber-800">
-          {validacion}
-        </p>
-      ) : valor.trim() ? (
-        <p className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12.5px] text-emerald-700">
-          Se ve bien.
-        </p>
-      ) : null}
+      {validacion && (
+        <div className="mt-2 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3">
+          <svg className="mt-0.5 h-4 w-4 flex-none text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          <p className="text-[12.5px] leading-relaxed text-amber-800">{validacion}</p>
+        </div>
+      )}
       {tieneAyuda && (
         <>
           <button
             onClick={() => setAyuda((v) => !v)}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-[13px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-50"
+            className="mt-3 inline-flex items-center gap-2 text-[13px] font-semibold underline decoration-dotted decoration-1 underline-offset-4 transition-opacity hover:opacity-70"
+            style={{ color: acento }}
           >
+            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" />
+            </svg>
             Ayúdame a construirla
-            <span
-              className={`text-[10px] transition-transform ${ayuda ? "rotate-180" : ""}`}
+            <svg
+              className={`h-3.5 w-3.5 transition-transform ${ayuda ? "rotate-180" : ""}`}
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden
             >
-              ▾
-            </span>
+              <path d="m6 9 6 6 6-6" />
+            </svg>
           </button>
           {ayuda && (
             <div className="mt-3 space-y-3 rounded-xl border border-line bg-white p-3.5">
@@ -1830,13 +3342,10 @@ function Puente({
   setMarco: React.Dispatch<React.SetStateAction<Marco | null>>;
 }) {
   const puente = marco.puenteRrhh;
-  const setMapObj = (
-    obj: string,
-    patch: Partial<{ cap: string; areas: string[] }>,
-  ) =>
+  const setMapObj = (obj: string, patch: Partial<ItemPuente>) =>
     setMarco((m) => {
       if (!m) return m;
-      const prev = m.puenteRrhh.map[obj] ?? { cap: "", areas: [] };
+      const prev = m.puenteRrhh.map[obj] ?? ITEM_PUENTE_VACIO;
       return {
         ...m,
         puenteRrhh: {
@@ -1845,6 +3354,8 @@ function Puente({
         },
       };
     });
+  // Capacidad escrita a mano, por objetivo (el objetivo es la clave).
+  const [libreCap, setLibreCap] = useState<Record<string, string>>({});
   const setEvp = (evp: string) =>
     setMarco((m) => (m ? { ...m, puenteRrhh: { ...m.puenteRrhh, evp } } : m));
   const [ayudaEvp, setAyudaEvp] = useState(false);
@@ -1860,7 +3371,14 @@ function Puente({
   return (
     <>
       {marco.objetivos.map((obj, i) => {
-        const it = puente.map[obj] ?? { cap: "", areas: [] };
+        const it = puente.map[obj] ?? ITEM_PUENTE_VACIO;
+        const agregarCap = (v: string) => {
+          const t = v.trim();
+          if (!t || it.caps.includes(t)) return;
+          setMapObj(obj, { caps: [...it.caps, t] });
+        };
+        const quitarCap = (v: string) =>
+          setMapObj(obj, { caps: it.caps.filter((x) => x !== v) });
         return (
           <div key={obj} className="rounded-2xl border border-line bg-paper/40 p-5">
             <div className="flex items-start gap-2.5">
@@ -1872,30 +3390,111 @@ function Puente({
               </p>
             </div>
 
-            <p className="mt-4 text-[12px] font-semibold text-muted">
-              ¿Qué capacidad o personas necesitas para cumplirlo?
+            <p className="mt-4 flex items-baseline gap-2 text-[12px] font-semibold text-muted">
+              ¿Qué capacidades o personas necesitas para cumplirlo?
+              <span className="font-normal">puedes elegir varias</span>
+              {it.caps.length > 0 && (
+                <span className="ml-auto flex-none tabular-nums text-emerald-700">
+                  {it.caps.length}
+                </span>
+              )}
             </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {RRHH_CAPS.map((cap) => (
-                <button
-                  key={cap}
-                  onClick={() => setMapObj(obj, { cap })}
-                  className={`rounded-full border px-3 py-1 text-[13px] transition-colors ${
-                    it.cap === cap
-                      ? "border-emerald-500 bg-emerald-500 text-white"
-                      : "border-line bg-white text-copy hover:border-emerald-300 hover:bg-emerald-50"
-                  }`}
-                >
-                  {cap}
-                </button>
-              ))}
+
+            {/* Elegidas: lista vertical, mismo formato que los demás campos */}
+            {it.caps.length > 0 ? (
+              <div className="mt-2 space-y-2">
+                {it.caps.map((c) => (
+                  <div
+                    key={c}
+                    className="flex items-center gap-2 rounded-lg bg-emerald-600 py-1.5 pl-3 pr-2"
+                  >
+                    <span className="min-w-0 flex-1 text-[13.5px] font-medium text-white">
+                      {c}
+                    </span>
+                    <button
+                      onClick={() => quitarCap(c)}
+                      className="flex-none text-white/70 transition-colors hover:text-white"
+                      aria-label={`Quitar ${c}`}
+                    >
+                      <svg
+                        className="h-3.5 w-3.5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={3}
+                        strokeLinecap="round"
+                        aria-hidden
+                      >
+                        <path d="M18 6 6 18M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-2 rounded-lg border border-dashed border-line px-3 py-2.5 text-[12.5px] text-muted">
+                Aún no eliges capacidades. Toca una sugerencia o escribe la tuya.
+              </p>
+            )}
+
+            {/* Catálogo: solo lo que aún no está elegido */}
+            {RRHH_CAPS.some((c) => !it.caps.includes(c)) && (
+              <>
+                <p className="mt-3 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  Sugerencias
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {RRHH_CAPS.filter((c) => !it.caps.includes(c)).map((cap) => (
+                    <button
+                      key={cap}
+                      onClick={() => agregarCap(cap)}
+                      className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-3 py-1 text-[13px] text-copy transition-colors hover:border-emerald-300 hover:bg-emerald-50"
+                    >
+                      <svg
+                        className="h-3 w-3 flex-none text-emerald-600"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={3}
+                        strokeLinecap="round"
+                        aria-hidden
+                      >
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                      {cap}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            <div className="mt-3 flex gap-2">
+              <input
+                value={libreCap[obj] ?? ""}
+                onChange={(e) =>
+                  setLibreCap((s) => ({ ...s, [obj]: e.target.value }))
+                }
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    agregarCap(libreCap[obj] ?? "");
+                    setLibreCap((s) => ({ ...s, [obj]: "" }));
+                  }
+                }}
+                placeholder="…o escribe una propia y presiona Enter"
+                className="flex-1 rounded-xl border border-line bg-white px-4 py-2 text-[14px] text-ink outline-none focus:border-emerald-500"
+              />
+              <button
+                onClick={() => {
+                  agregarCap(libreCap[obj] ?? "");
+                  setLibreCap((s) => ({ ...s, [obj]: "" }));
+                }}
+                disabled={!(libreCap[obj] ?? "").trim()}
+                className="flex-none rounded-xl bg-emerald-600 px-4 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+              >
+                Agregar
+              </button>
             </div>
-            <input
-              value={it.cap}
-              onChange={(e) => setMapObj(obj, { cap: e.target.value })}
-              placeholder="…o escríbelo a tu manera"
-              className="mt-3 w-full rounded-xl border border-line bg-white px-4 py-2 text-[14px] text-ink outline-none focus:border-emerald-500"
-            />
 
             <p className="mt-4 text-[12px] font-semibold text-muted">
               ¿A qué módulo de personas alimenta? (marca los que apliquen)
