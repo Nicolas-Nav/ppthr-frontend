@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { sesionActiva } from "@/lib/auth";
+import { DashboardResultados } from "@/components/resultados/DashboardResultados";
 
 interface DiagnosticoCli {
   id: number;
@@ -16,14 +17,6 @@ interface DiagnosticoCli {
 }
 interface ClienteSuiteResp {
   empresa: { id: number; razonSocial: string; diagnosticos: DiagnosticoCli[] } | null;
-}
-
-function fecha(iso: string) {
-  return new Date(iso).toLocaleDateString("es-CL", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
 }
 
 export function MiDiagnostico() {
@@ -98,39 +91,14 @@ export function MiDiagnostico() {
       )}
 
       {data && completado && (
-        <section className="mt-6 max-w-xl rounded-2xl border border-line bg-white p-6">
-          <div className="flex items-end gap-6">
-            <div>
-              <p className="text-[11px] uppercase tracking-wide text-muted">
-                Madurez global
-              </p>
-              <p className="mt-1 text-4xl font-bold tabular-nums text-ink">
-                {completado.madurezGlobalPct != null
-                  ? `${Math.round(Number(completado.madurezGlobalPct))}%`
-                  : "Sin dato"}
-              </p>
-            </div>
-            {completado.nivelGlobal != null && (
-              <div>
-                <p className="text-[11px] uppercase tracking-wide text-muted">
-                  Nivel
-                </p>
-                <p className="mt-1 text-2xl font-bold text-emerald-700">
-                  {completado.nivelGlobal}
-                </p>
-              </div>
-            )}
-          </div>
-          <p className="mt-3 text-[13px] text-muted">
-            Completado el {fecha(completado.fecha)}.
-          </p>
-          <Link
-            href={`/resultados/${completado.tokenContinuacion}`}
-            className="mt-5 inline-block rounded-xl bg-emerald-600 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-700"
-          >
-            Ver resultados completos →
-          </Link>
-        </section>
+        // Se reusa el mismo dashboard de la pantalla de resultados, embebido en
+        // la Suite (sin la barra superior pública ni el sidebar de categorías).
+        <div className="mt-6">
+          <DashboardResultados
+            diagnosticoId={completado.tokenContinuacion}
+            embebido
+          />
+        </div>
       )}
 
       {data && !completado && enCurso && (

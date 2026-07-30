@@ -298,8 +298,12 @@ const prioColor: Record<Prioridad, Semaforo> = {
 
 export function DashboardResultados({
   diagnosticoId,
+  embebido = false,
 }: {
   diagnosticoId: string;
+  // `embebido`: se muestra dentro de la Suite (sin la barra superior pública ni
+  // el sidebar de categorías; la Suite ya tiene su propia topbar y menús).
+  embebido?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -432,7 +436,11 @@ export function DashboardResultados({
   }, [diag, router]);
 
   if (cargando) {
-    return (
+    return embebido ? (
+      <p className="dg-fade-up py-10 text-sm text-muted">
+        Cargando tus resultados…
+      </p>
+    ) : (
       <main className="flex min-h-screen items-center justify-center bg-paper">
         <p className="dg-fade-up text-sm text-muted">
           Cargando tus resultados…
@@ -442,7 +450,11 @@ export function DashboardResultados({
   }
 
   if (error || !diag || !progreso) {
-    return (
+    return embebido ? (
+      <p className="py-10 text-sm text-rose-600">
+        {error ?? "No pudimos cargar tus resultados."}
+      </p>
+    ) : (
       <main className="flex min-h-screen items-center justify-center bg-paper px-6">
         <p className="text-sm text-rose-600">
           {error ?? "No pudimos cargar tus resultados."}
@@ -501,8 +513,10 @@ export function DashboardResultados({
   const dashOffset = CIRC * (1 - pct / 100);
 
   return (
-    <div className="flex min-h-screen flex-col bg-paper">
-      {/* Barra superior estilo encuesta — 100 % completado */}
+    <div className={embebido ? "" : "flex min-h-screen flex-col bg-paper"}>
+      {/* Barra superior estilo encuesta — 100 % completado. Oculta al embeber
+          en la Suite (que ya tiene su propia topbar). */}
+      {!embebido && (
       <header className="sticky top-0 z-30 border-b border-line bg-navy-900 text-ondark shadow-[0_1px_0_rgba(255,255,255,0.04)]">
         <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4">
           <Logo variant="light" height={40} />
@@ -521,10 +535,13 @@ export function DashboardResultados({
           </div>
         </div>
       </header>
+      )}
 
-      <div className="mx-auto w-full max-w-[1440px] px-6 py-8">
-        <div className="grid gap-8 lg:grid-cols-[264px_1fr]">
-          {/* Sidebar estilo encuesta: Inicio + las 8 categorías */}
+      <div className={embebido ? "w-full" : "mx-auto w-full max-w-[1440px] px-6 py-8"}>
+        <div className={embebido ? "" : "grid gap-8 lg:grid-cols-[264px_1fr]"}>
+          {/* Sidebar estilo encuesta: Inicio + las 8 categorías. Oculto al
+              embeber en la Suite (que ya tiene sus menús laterales). */}
+          {!embebido && (
           <aside className="hidden lg:block">
             <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto">
               {diag.empresa?.razonSocial && (
@@ -684,6 +701,7 @@ export function DashboardResultados({
               </nav>
             </div>
           </aside>
+          )}
 
           <div className="min-w-0">
             {vistaGuia && (
