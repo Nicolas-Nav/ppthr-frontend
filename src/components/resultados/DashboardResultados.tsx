@@ -710,7 +710,15 @@ export function DashboardResultados({
                 tamano={diag.empresa?.tamano ?? null}
               />
             )}
-            <div className={vistaGuia ? "hidden" : "space-y-10"}>
+            <div
+              className={
+                vistaGuia
+                  ? "hidden"
+                  : embebido
+                    ? "flex flex-col gap-10"
+                    : "space-y-10"
+              }
+            >
               {/* ① Hero card estilo encuesta */}
               <section className="dg-fade-up relative overflow-hidden rounded-3xl bg-navy-900 text-ondark">
                 <RadarDiagnostico
@@ -749,8 +757,10 @@ export function DashboardResultados({
                 </div>
               </section>
 
-              {/* Plan: Lleva tu diagnóstico al siguiente nivel */}
-              <section className="dg-fade-up">
+              {/* Plan: Lleva tu diagnóstico al siguiente nivel. En la Suite
+                  (embebido) baja al final, sobre "¿Qué sigue ahora?", para que
+                  primero se vea el porcentaje. */}
+              <section className={`dg-fade-up ${embebido ? "order-[90]" : ""}`}>
                 <h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                   Lleva tu diagnóstico al siguiente nivel
                 </h2>
@@ -1388,7 +1398,7 @@ export function DashboardResultados({
               )}
 
               {/* Pie: ¿Qué sigue ahora? */}
-              <section className="dg-fade-up">
+              <section className={`dg-fade-up ${embebido ? "order-[100]" : ""}`}>
                 <h2 className="font-display text-xl font-bold text-ink">
                   ¿Qué sigue ahora?
                 </h2>
