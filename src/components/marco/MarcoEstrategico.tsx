@@ -324,7 +324,7 @@ export function MarcoEstrategico({
         const limpio: Record<string, unknown> = {};
         for (const k of CAMPOS_MARCO) if (s[k] != null) limpio[k] = s[k];
         setCargaError(false);
-        setMarco({
+        const nuevoMarco: Marco = {
           ...VACIO,
           ...(limpio as Partial<Marco>),
           // Normaliza el puente: convierte el `cap` único de versiones previas.
@@ -336,7 +336,12 @@ export function MarcoEstrategico({
             sector: cs.empresa?.sector ?? "",
             actividad: cs.empresa?.rubro ?? "",
           },
-        });
+        };
+        setMarco(nuevoMarco);
+        // Si el Marco ya está completo (todas las capas llenas), se abre en la
+        // vista resumen ("ver mi Marco"), no en el editor. Si falta algo, sigue
+        // en modo edición para completarlo.
+        if (CAPAS.every((c) => capaLlena(c, nuevoMarco))) setModo("resumen");
       })
       .catch(() => {
         // No caemos a VACIO: un formulario vacío editable podría sobrescribir
