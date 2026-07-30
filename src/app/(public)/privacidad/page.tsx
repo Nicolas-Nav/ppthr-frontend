@@ -8,7 +8,7 @@ import {
 } from "@/lib/privacidad";
 
 export const metadata: Metadata = {
-  title: "Política de Privacidad — PPT HR Solutions",
+  title: "Política de Privacidad · PPT HR Solutions",
   description:
     "Cómo PPT HR Solutions trata y protege tus datos personales en el Diagnóstico de Madurez de RR.HH.",
 };

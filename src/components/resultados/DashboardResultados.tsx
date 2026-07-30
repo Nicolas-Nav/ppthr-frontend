@@ -1082,7 +1082,7 @@ export function DashboardResultados({
                       <path d="M12 9v4" />
                       <path d="M12 17h.01" />
                     </svg>
-                    Exposición a multas — fiscalización laboral y sanitaria
+                    Exposición a multas por fiscalización laboral y sanitaria
                   </div>
                   <div className="mt-1 font-display text-2xl font-bold tabular-nums text-rose-700">
                     {fmtCLP(multa.min)} – {fmtCLP(multa.max)}
@@ -1262,7 +1262,7 @@ export function DashboardResultados({
                             <div
                               className={`mb-4 inline-block rounded-lg px-2.5 py-1 text-[11px] font-semibold ${meta.chip}`}
                             >
-                              Para tu tamaño: {meta.short} — {meta.nota}
+                              Para tu tamaño: {meta.short}. {meta.nota}
                             </div>
                             <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
                               <div>
@@ -1403,7 +1403,7 @@ export function DashboardResultados({
                     {solicitados.has("plan") ? (
                       <p className="flex items-center gap-1.5 text-[13px] font-semibold text-emerald-700">
                         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6 9 17l-5-5"/></svg>
-                        Solicitud enviada — te contactaremos pronto.
+                        Solicitud enviada. Te contactaremos pronto.
                       </p>
                     ) : (
                       <>
@@ -1449,7 +1449,7 @@ export function DashboardResultados({
                     {solicitados.has("acompanamiento") ? (
                       <p className="flex items-center gap-1.5 text-[13px] font-semibold text-emerald-700">
                         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6 9 17l-5-5"/></svg>
-                        Solicitud enviada — te contactaremos pronto.
+                        Solicitud enviada. Te contactaremos pronto.
                       </p>
                     ) : (
                       <>

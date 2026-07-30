@@ -69,7 +69,7 @@ export const CAPAS: Capa[] = [
     titulo: "Estrategias",
     preg: "¿Cómo lo lograremos?",
     intro:
-      "El camino para lograr los objetivos. Marca las líneas de acción que vas a seguir —no todas, las que apliquen a tu foco.",
+      "El camino para lograr los objetivos. Marca las líneas de acción que vas a seguir, no todas, solo las que apliquen a tu foco.",
   },
   {
     key: "inic",
@@ -78,7 +78,7 @@ export const CAPAS: Capa[] = [
     titulo: "Iniciativas y planes",
     preg: "¿Qué hacemos concretamente?",
     intro:
-      'Los proyectos concretos. Cada uno debería tener responsable, plazo y presupuesto. Ej: "Implementar CRM — resp.: Juan — plazo: Q3".',
+      'Los proyectos concretos. Cada uno debería tener responsable, plazo y presupuesto. Ej: "Implementar CRM, resp.: Juan, plazo: Q3".',
   },
   {
     key: "kpi",

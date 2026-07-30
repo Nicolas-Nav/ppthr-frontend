@@ -107,7 +107,7 @@ export function MiDiagnostico() {
               <p className="mt-1 text-4xl font-bold tabular-nums text-ink">
                 {completado.madurezGlobalPct != null
                   ? `${Math.round(Number(completado.madurezGlobalPct))}%`
-                  : "—"}
+                  : "Sin dato"}
               </p>
             </div>
             {completado.nivelGlobal != null && (
