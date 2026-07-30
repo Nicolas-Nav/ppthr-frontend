@@ -82,6 +82,21 @@ function clpM(n: number): string {
   return "$" + (n / 1_000_000).toFixed(1).replace(".", ",") + "M";
 }
 
+// Muestra una duración en minutos como texto legible: "45 min", "3 h 20 min"
+// o "14 días 12 h" según la magnitud (los diagnósticos suelen quedar abiertos
+// varios días, así que minutos crudos se leen mal).
+function duracionLegible(min: number): string {
+  if (min < 60) return `${min} min`;
+  if (min < 1440) {
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return m ? `${h} h ${m} min` : `${h} h`;
+  }
+  const dias = Math.floor(min / 1440);
+  const h = Math.floor((min % 1440) / 60);
+  return h ? `${dias} días ${h} h` : `${dias} días`;
+}
+
 // Rampa secuencial emerald → navy (los dos colores de marca) para datos
 // ORDINALES o de parte-del-todo (tamaño, niveles): emerald como color principal
 // y navy anclando el extremo oscuro. La luminancia baja de forma monótona, así
@@ -1056,7 +1071,7 @@ export function PanelReportes() {
                   label="Tiempo promedio del diagnóstico"
                   valor={
                     uso.tiempoPromedioMin != null
-                      ? `${uso.tiempoPromedioMin} min`
+                      ? duracionLegible(uso.tiempoPromedioMin)
                       : "Sin datos"
                   }
                   sub="desde que se inicia hasta finalizar"
