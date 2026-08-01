@@ -14,6 +14,7 @@ import {
 const ITEMS = [
   { href: "/empresas", label: "Empresas" },
   { href: "/reportes", label: "Reportes" },
+  { href: "/configuracion", label: "Configuración" },
 ];
 
 function inicialDe(nombre: string): string {
