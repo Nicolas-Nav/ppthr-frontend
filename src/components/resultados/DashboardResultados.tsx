@@ -82,15 +82,16 @@ function nivelDe(pct: number): number {
   return pct < 21 ? 0 : 4;
 }
 
-// Valor UTM de referencia y formato CLP, iguales al HTML (UTM_CLP / fmtCLP).
-const UTM_CLP = 70588;
+// Valor UTM de respaldo si /configuracion/utm no responde (ver
+// ConfiguracionService en el backend, que consulta mindicador.cl en vivo).
+const UTM_CLP_REFERENCIA = 71649;
 function fmtCLP(n: number): string {
   return "$" + (Math.round(n / 1000) * 1000).toLocaleString("es-CL");
 }
 
 // Exposición a multa en resultados (dtMultaTotal): suma multaUtmMin–Max de las
 // legales respondidas "No cumple" × UTM; las de monto variable van como "+".
-function calcMulta(dimensiones: Progreso["dimensiones"]) {
+function calcMulta(dimensiones: Progreso["dimensiones"], utmClp: number) {
   let min = 0;
   let max = 0;
   let count = 0;
@@ -103,8 +104,8 @@ function calcMulta(dimensiones: Progreso["dimensiones"]) {
         variable = true;
         continue;
       }
-      min += p.multaUtmMin * UTM_CLP;
-      max += p.multaUtmMax * UTM_CLP;
+      min += p.multaUtmMin * utmClp;
+      max += p.multaUtmMax * utmClp;
     }
   }
   return { min, max, count, variable };
@@ -329,6 +330,7 @@ export function DashboardResultados({
   const [errorSolicitud, setErrorSolicitud] = useState<
     null | "plan" | "acompanamiento"
   >(null);
+  const [utmClp, setUtmClp] = useState(UTM_CLP_REFERENCIA);
 
   // Registra la solicitud en el sistema (queda en "Solicitado" y le avisa al
   // admin por correo). El monto lo fija el backend; acá solo va el tipo.
@@ -361,9 +363,12 @@ export function DashboardResultados({
     let vivo = true;
     (async () => {
       try {
-        const [d, prog] = await Promise.all([
+        const [d, prog, utm] = await Promise.all([
           api.get<DiagnosticoResultadoApi>(`/encuestas/${diagnosticoId}`),
           api.get<Progreso>(`/encuestas/${diagnosticoId}/progreso`),
+          api
+            .get<{ utmClp: number }>(`/configuracion/utm`)
+            .catch(() => ({ utmClp: UTM_CLP_REFERENCIA })),
         ]);
         if (!vivo) return;
         if (d.estado !== "COMPLETADO") {
@@ -372,6 +377,7 @@ export function DashboardResultados({
         }
         setDiag(d);
         setProgreso(prog);
+        setUtmClp(utm.utmClp);
       } catch {
         if (vivo) setError("No pudimos cargar tus resultados.");
       } finally {
@@ -498,7 +504,7 @@ export function DashboardResultados({
     .sort((a, b) => ordenDe(a.meta.dimension) - ordenDe(b.meta.dimension));
 
   // Exposición a multa (legal) y Fortalezas/Brechas por dimensión (buildFortBrechas)
-  const multa = calcMulta(progreso.dimensiones);
+  const multa = calcMulta(progreso.dimensiones, utmClp);
   const porPct = [...dims].sort((a, b) => b.pct - a.pct);
   let fortalezas = porPct.filter((d) => d.pct >= 60).slice(0, 4);
   if (fortalezas.length === 0) fortalezas = porPct.slice(0, 3);

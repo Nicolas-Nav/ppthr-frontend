@@ -100,17 +100,21 @@ export function EncuestaModulos({ token }: { token: string }) {
   const [finalizando, setFinalizando] = useState(false);
   const [resaltarId, setResaltarId] = useState<number | null>(null);
   const [menuMovilAbierto, setMenuMovilAbierto] = useState(false);
+  const [utmClp, setUtmClp] = useState(UTM_CLP_REFERENCIA);
 
   useEffect(() => {
     let vivo = true;
     (async () => {
       try {
-        const [preguntas, prog, diag] = await Promise.all([
+        const [preguntas, prog, diag, utm] = await Promise.all([
           api.get<PreguntaBank[]>(`/preguntas`),
           api.get<Progreso>(`/encuestas/${token}/progreso`),
           api.get<
             Diagnostico & { empresa?: { razonSocial: string; tamano?: string } }
           >(`/encuestas/${token}`),
+          api
+            .get<{ utmClp: number }>(`/configuracion/utm`)
+            .catch(() => ({ utmClp: UTM_CLP_REFERENCIA })),
         ]);
         if (!vivo) return;
         if (diag?.estado === "COMPLETADO") {
@@ -138,6 +142,7 @@ export function EncuestaModulos({ token }: { token: string }) {
         setRespuestas(mapa);
         setEmpresa(diag?.empresa?.razonSocial ?? null);
         setEmpresaTamano(diag?.empresa?.tamano ?? null);
+        setUtmClp(utm.utmClp);
       } catch {
         if (vivo) setErrorCarga("No pudimos cargar tu diagnóstico.");
       } finally {
@@ -730,6 +735,7 @@ export function EncuestaModulos({ token }: { token: string }) {
               todoCompleto={completo}
               onFinalizar={finalizar}
               finalizando={finalizando}
+              utmClp={utmClp}
             />
           ) : null}
 
@@ -1064,8 +1070,9 @@ function ModuloCard({
 
 /* ------------------------------ Vista de módulo ------------------------------ */
 
-// Valor UTM de referencia, igual que el HTML original (var UTM_CLP=70588).
-const UTM_CLP = 70588;
+// Valor UTM de respaldo si /configuracion/utm no responde (ver
+// ConfiguracionService en el backend, que consulta mindicador.cl en vivo).
+const UTM_CLP_REFERENCIA = 71649;
 
 /** Formatea a pesos redondeando al millar, igual que fmtCLP() del HTML. */
 function fmtCLP(n: number): string {
@@ -1078,7 +1085,7 @@ function fmtCLP(n: number): string {
  * valor UTM. Los ítems de monto variable (sin rango en la BD) se cuentan pero
  * no se suman, y activan el indicador "+".
  */
-function calcMultaExposicion(preguntas: PreguntaProgreso[]) {
+function calcMultaExposicion(preguntas: PreguntaProgreso[], utmClp: number) {
   let min = 0;
   let max = 0;
   let count = 0;
@@ -1090,8 +1097,8 @@ function calcMultaExposicion(preguntas: PreguntaProgreso[]) {
       variable = true;
       continue;
     }
-    min += p.multaUtmMin * UTM_CLP;
-    max += p.multaUtmMax * UTM_CLP;
+    min += p.multaUtmMin * utmClp;
+    max += p.multaUtmMax * utmClp;
   }
   return { min, max, count, variable };
 }
@@ -1101,8 +1108,17 @@ function calcMultaExposicion(preguntas: PreguntaProgreso[]) {
  * Legal. Sube/baja a medida que se marca "No cumple", igual que el bloque de
  * multa del HTML original.
  */
-function MultaExposicion({ preguntas }: { preguntas: PreguntaProgreso[] }) {
-  const { min, max, count, variable } = calcMultaExposicion(preguntas);
+function MultaExposicion({
+  preguntas,
+  utmClp,
+}: {
+  preguntas: PreguntaProgreso[];
+  utmClp: number;
+}) {
+  const { min, max, count, variable } = calcMultaExposicion(
+    preguntas,
+    utmClp,
+  );
 
   if (count === 0) {
     return (
@@ -1167,7 +1183,7 @@ function MultaExposicion({ preguntas }: { preguntas: PreguntaProgreso[] }) {
         cumple&rdquo;.{" "}
         {variable &&
           "Incluye ítem(es) de monto variable (reincidencia) no sumados. "}
-        Referencia UTM {fmtCLP(UTM_CLP)}. <strong>Importante:</strong> varias
+        Referencia UTM {fmtCLP(utmClp)}. <strong>Importante:</strong> varias
         multas se aplican por cada trabajador afectado, por lo que el monto real
         puede ser bastante mayor.
       </p>
@@ -1185,6 +1201,7 @@ function ModuloVista({
   todoCompleto,
   onFinalizar,
   finalizando,
+  utmClp,
 }: {
   dimension: DimensionProgreso;
   onResponder: (
@@ -1198,6 +1215,7 @@ function ModuloVista({
   todoCompleto: boolean;
   onFinalizar: () => void;
   finalizando: boolean;
+  utmClp: number;
 }) {
   const meta = metaDe(dimension.dimension);
   const grupos = agruparPorSubarea(dimension.preguntas);
@@ -1264,7 +1282,7 @@ function ModuloVista({
 
       {meta.slug === "cumplimiento" && (
         <div className="sticky top-24 z-20 mt-6">
-          <MultaExposicion preguntas={dimension.preguntas} />
+          <MultaExposicion preguntas={dimension.preguntas} utmClp={utmClp} />
         </div>
       )}
 
