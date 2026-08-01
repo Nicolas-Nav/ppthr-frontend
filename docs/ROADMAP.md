@@ -41,8 +41,10 @@ a `desarrollo`).
 
 1. ✅ **Config del correo** — `ADMIN_EMAIL`/`SMTP_*` ya apuntan a `contacto@ppthr.cl` (webmail cPanel de hplus.cl). Verificar que no queden avisos duplicados si el Motor anterior le sigue mandando al mismo buzón.
 2. ✅ **Retención (Ley 21.719)** — implementada (borrado automático 24m + avisos 30/14/7/1 día), apagada por defecto. Falta que el equipo la active en producción cuando esté listo.
-3. **Infra a Chile (antes de producción)** — la infraestructura ya está **como código** en `ppthr-backend/infra/` (Dockerfiles + Terraform + runbook `DEPLOY.md`); **falta ejecutarla**: crear el proyecto GCP, `terraform apply` y migrar la BD de Aiven a **GCP Santiago**. Es lo que vuelve verdadera la Política de Privacidad. Configurar respaldos. Cargar saldo en Claude cerca de la fecha de operar.
-4. **Opcionales / menores** — sesión en **cookie httpOnly + middleware** (guard SSR sin "flash", más resistente a XSS).
+3. **`CLAUDE_API_KEY`** — la cuenta ya tiene saldo; falta que Nico pase la key nueva para actualizar el `.env` (la de hoy quedó desactualizada).
+4. **Infra a Chile (antes de producción)** — la infraestructura ya está **como código** en `ppthr-backend/infra/` (Dockerfiles + Terraform + runbook `DEPLOY.md`); **falta ejecutarla**: crear el proyecto GCP, `terraform apply` y migrar la BD de Aiven a **GCP Santiago**. Es lo que vuelve verdadera la Política de Privacidad. Configurar respaldos.
+5. **Revisión de Patricio** — falta su visto bueno antes de pasar a la fase de producción.
+6. **Opcionales / menores** — sesión en **cookie httpOnly + middleware** (guard SSR sin "flash", más resistente a XSS).
 
 ## P0 — Encuesta (`EncuestaModulos`)
 
