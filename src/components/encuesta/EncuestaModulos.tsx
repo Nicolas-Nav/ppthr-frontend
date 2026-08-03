@@ -47,6 +47,40 @@ function esVisible(
   return p.gateTipo === "OCULTAR_SI" ? !enValores : enValores;
 }
 
+/**
+ * Multa de preguntas de Cumplimiento Legal ocultas por un gate OCULTAR_SI
+ * cuyo control (una pregunta visible respondida "No cumple") las hace
+ * imposibles de cumplir (ej. sin RIOHS no se puede depositarlo) — nunca
+ * aparecen en `dimension.preguntas`, pero cuentan en la exposición igual
+ * que el backend (ver informes.service.ts / reportes.service.ts).
+ */
+function calcMultaImplicita(
+  banco: PreguntaBank[],
+  respuestas: Record<number, Respuesta>,
+): { min: number; max: number; count: number } {
+  const idsNoCumple = new Set(
+    banco
+      .filter((p) => respuestas[p.id]?.valorCumplimiento === "NO_CUMPLE")
+      .map((p) => p.id),
+  );
+  let min = 0;
+  let max = 0;
+  let count = 0;
+  for (const p of banco) {
+    if (
+      p.preguntaCondicionId !== null &&
+      idsNoCumple.has(p.preguntaCondicionId) &&
+      p.gateTipo === "OCULTAR_SI" &&
+      p.gateValores.includes("no_cumple")
+    ) {
+      count += 1;
+      min += p.multaUtmMin ?? 0;
+      max += p.multaUtmMax ?? 0;
+    }
+  }
+  return { min, max, count };
+}
+
 function estaRespondida(r: Respuesta | undefined): boolean {
   return (
     !!r &&
@@ -197,6 +231,10 @@ export function EncuestaModulos({ token }: { token: string }) {
   const todasVisibles = useMemo(
     () => dimensionesOrdenadas.flatMap((d) => d.preguntas),
     [dimensionesOrdenadas],
+  );
+  const multaImplicita = useMemo(
+    () => calcMultaImplicita(banco ?? [], respuestas),
+    [banco, respuestas],
   );
   const global = useMemo(() => statsDe(todasVisibles), [todasVisibles]);
   const totalPreguntas = todasVisibles.length;
@@ -726,6 +764,7 @@ export function EncuestaModulos({ token }: { token: string }) {
               onFinalizar={finalizar}
               finalizando={finalizando}
               utmClp={utmClp}
+              multaImplicita={multaImplicita}
             />
           ) : null}
 
@@ -1095,14 +1134,17 @@ function calcMultaExposicion(preguntas: PreguntaProgreso[], utmClp: number) {
 function MultaExposicion({
   preguntas,
   utmClp,
+  implicita,
 }: {
   preguntas: PreguntaProgreso[];
   utmClp: number;
+  implicita: { min: number; max: number; count: number };
 }) {
-  const { min, max, count, variable } = calcMultaExposicion(
-    preguntas,
-    utmClp,
-  );
+  const base = calcMultaExposicion(preguntas, utmClp);
+  const min = base.min + implicita.min * utmClp;
+  const max = base.max + implicita.max * utmClp;
+  const count = base.count + implicita.count;
+  const variable = base.variable;
 
   if (count === 0) {
     return (
@@ -1186,6 +1228,7 @@ function ModuloVista({
   onFinalizar,
   finalizando,
   utmClp,
+  multaImplicita,
 }: {
   dimension: DimensionProgreso;
   onResponder: (
@@ -1200,6 +1243,7 @@ function ModuloVista({
   onFinalizar: () => void;
   finalizando: boolean;
   utmClp: number;
+  multaImplicita: { min: number; max: number; count: number };
 }) {
   const meta = metaDe(dimension.dimension);
   const grupos = agruparPorSubarea(dimension.preguntas);
@@ -1262,7 +1306,11 @@ function ModuloVista({
 
       {meta.slug === "cumplimiento" && (
         <div className="sticky top-24 z-20 mt-6">
-          <MultaExposicion preguntas={dimension.preguntas} utmClp={utmClp} />
+          <MultaExposicion
+            preguntas={dimension.preguntas}
+            utmClp={utmClp}
+            implicita={multaImplicita}
+          />
         </div>
       )}
 

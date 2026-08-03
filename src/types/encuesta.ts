@@ -40,6 +40,10 @@ export interface Progreso {
   totalRespondidas: number;
   porcentajeAvance: number;
   dimensiones: DimensionProgreso[];
+  /** Multa de preguntas de Cumplimiento Legal ocultas por un gate porque su
+   * control quedó en "No cumple" (ej. sin RIOHS no se puede depositarlo) —
+   * cuentan en la exposición aunque nunca aparezcan en `dimensiones`. */
+  multaImplicita: { min: number; max: number };
 }
 
 /** Cuerpo de POST /encuestas/:token/respuestas (solo uno de los tres valores). */
