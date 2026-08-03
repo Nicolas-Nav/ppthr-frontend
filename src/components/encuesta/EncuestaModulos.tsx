@@ -413,13 +413,9 @@ export function EncuestaModulos({ token }: { token: string }) {
                   />
                 )}
               </div>
-              <span className="text-[13px] font-bold tabular-nums text-emerald-300">
-                {porcentaje}%
-              </span>
             </div>
             <p className="mt-1 text-[12px] text-ondark-soft">
-              {totalRespondidas} de {totalPreguntas}
-              {guardando ? " · Guardando…" : " · Guardado automático"}
+              {guardando ? "Guardando…" : "Guardado automático"}
             </p>
           </div>
 
@@ -539,9 +535,6 @@ export function EncuestaModulos({ token }: { token: string }) {
                               className="block h-full rounded-full bg-emerald-500 transition-[width] duration-500"
                               style={{ width: `${d.porcentajeAvance}%` }}
                             />
-                          </span>
-                          <span className="text-[11px] tabular-nums text-muted">
-                            {d.totalRespondidas}/{d.totalPreguntas}
                           </span>
                         </span>
                       </span>
@@ -683,9 +676,6 @@ export function EncuestaModulos({ token }: { token: string }) {
                           className="block h-full rounded-full bg-emerald-500 transition-[width] duration-500"
                           style={{ width: `${d.porcentajeAvance}%` }}
                         />
-                      </span>
-                      <span className="text-[11px] tabular-nums text-muted">
-                        {d.totalRespondidas}/{d.totalPreguntas}
                       </span>
                     </span>
                   </span>
@@ -1034,13 +1024,7 @@ function ModuloCard({
           <p className="truncate font-display text-[15px] font-semibold text-ink">
             {meta.nombre}
           </p>
-          <p className="text-[12px] text-muted">
-            {dimension.totalRespondidas}/{dimension.totalPreguntas} respondidas
-          </p>
         </div>
-        <span className="font-display text-lg font-bold tabular-nums text-emerald-600">
-          {dimension.porcentajeAvance}%
-        </span>
       </div>
 
       <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-paper-2">
@@ -1251,10 +1235,6 @@ function ModuloVista({
             <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
               {meta.nombre}
             </h1>
-            <p className="mt-0.5 text-[13px] text-muted">
-              {dimension.totalRespondidas} de {dimension.totalPreguntas}{" "}
-              respondidas · {dimension.porcentajeAvance}%
-            </p>
           </div>
         </div>
 
@@ -1322,12 +1302,6 @@ function ModuloVista({
       {/* Navegación: siempre habilitado. Si falta responder, lleva a la
           primera pregunta pendiente; si está completo, avanza de módulo. */}
       <div className="mt-10 flex flex-col items-end gap-2 border-t border-line pt-6">
-        {!moduloCompleto && (
-          <p className="text-[13px] text-muted">
-            Te faltan {dimension.totalPreguntas - dimension.totalRespondidas} de{" "}
-            {dimension.totalPreguntas} preguntas del módulo.
-          </p>
-        )}
         <button
           type="button"
           disabled={finalizando}
