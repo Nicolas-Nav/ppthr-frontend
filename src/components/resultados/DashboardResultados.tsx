@@ -91,12 +91,16 @@ function fmtCLP(n: number): string {
 
 // Exposición a multa en resultados (dtMultaTotal): suma multaUtmMin–Max de las
 // legales respondidas "No cumple" × UTM; las de monto variable van como "+".
-function calcMulta(dimensiones: Progreso["dimensiones"], utmClp: number) {
+// Incluye `multaImplicita`: preguntas ocultas por un gate porque su control
+// quedó en "No cumple" (ej. sin RIOHS no se puede depositarlo) — el backend
+// ya las suma (ver EncuestasService.obtenerProgreso), nunca aparecen en
+// `dimensiones` porque no llegaron a responderse.
+function calcMulta(progreso: Progreso, utmClp: number) {
   let min = 0;
   let max = 0;
   let count = 0;
   let variable = false;
-  for (const d of dimensiones) {
+  for (const d of progreso.dimensiones) {
     for (const p of d.preguntas) {
       if (p.valorCumplimiento !== "NO_CUMPLE") continue;
       count += 1;
@@ -108,6 +112,8 @@ function calcMulta(dimensiones: Progreso["dimensiones"], utmClp: number) {
       max += p.multaUtmMax * utmClp;
     }
   }
+  min += progreso.multaImplicita.min * utmClp;
+  max += progreso.multaImplicita.max * utmClp;
   return { min, max, count, variable };
 }
 
@@ -504,7 +510,7 @@ export function DashboardResultados({
     .sort((a, b) => ordenDe(a.meta.dimension) - ordenDe(b.meta.dimension));
 
   // Exposición a multa (legal) y Fortalezas/Brechas por dimensión (buildFortBrechas)
-  const multa = calcMulta(progreso.dimensiones, utmClp);
+  const multa = calcMulta(progreso, utmClp);
   const porPct = [...dims].sort((a, b) => b.pct - a.pct);
   let fortalezas = porPct.filter((d) => d.pct >= 60).slice(0, 4);
   if (fortalezas.length === 0) fortalezas = porPct.slice(0, 3);
