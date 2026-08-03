@@ -49,6 +49,7 @@ a `desarrollo`).
 6. **Infra a Chile (antes de producción)** — la infraestructura ya está **como código** en `ppthr-backend/infra/` (Dockerfiles + Terraform + runbook `DEPLOY.md`); **falta ejecutarla**: crear el proyecto GCP, `terraform apply` y migrar la BD de Aiven a **GCP Santiago**. Es lo que vuelve verdadera la Política de Privacidad. Configurar respaldos.
 7. **Revisión de Patricio** — falta su visto bueno antes de pasar a la fase de producción.
 8. **Opcionales / menores** — sesión en **cookie httpOnly + middleware** (guard SSR sin "flash", más resistente a XSS).
+9. **Cumplimiento Legal — "No aplica" → "Parcial"** (pedido de Patricio, ago-2026) — pendiente en 66/68 preguntas (excepto 41 y 59). Falta que Patricio defina cómo puntúa "Parcial" en el % de la dimensión y en la multa (ver detalle en `ppthr-backend/README.md`, sección "Pendiente conocido"); y si la pregunta 56 (equidad salarial) va junto al gate de la 19 (RIOHS) o es un tema aparte.
 
 ## P0 — Encuesta (`EncuestaModulos`)
 
