@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Logo } from "@/components/brand/Logo";
 import { AccesoSuite } from "@/components/brand/AccesoSuite";
+import { PasswordInput } from "@/components/auth/PasswordInput";
 import { api } from "@/lib/api";
 import { guardarToken, decodificarPayload } from "@/lib/auth";
 
@@ -110,15 +111,22 @@ export default function LoginPage() {
               />
             </div>
             <div>
-              <label
-                htmlFor="password"
-                className="text-[14px] font-semibold text-ink"
-              >
-                Contraseña
-              </label>
-              <input
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="password"
+                  className="text-[14px] font-semibold text-ink"
+                >
+                  Contraseña
+                </label>
+                <Link
+                  href="/recuperar"
+                  className="text-[13px] font-medium text-emerald-700 hover:underline"
+                >
+                  ¿Olvidaste tu contraseña?
+                </Link>
+              </div>
+              <PasswordInput
                 id="password"
-                type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
