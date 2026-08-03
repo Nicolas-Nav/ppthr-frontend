@@ -122,11 +122,21 @@ export function ControlPregunta({ pregunta, onResponder, deshabilitado }: Props)
 
   // FACTUAL
   if (pregunta.tipoFactual === "BOOLEANO") {
-    const opciones = [
-      { v: "si", label: "Sí" },
-      { v: "no", label: "No" },
-      { v: "na", label: "No aplica" },
-    ];
+    // En "Dotación y estructura de RR.HH." la tercera opción es "Parcial" en
+    // vez de "No aplica" (pedido de Patricio, ago-2026) — el resto de las
+    // preguntas BOOLEANO del sistema (ej. "¿tiene sindicato?") no cambian.
+    const esDotacionRrhh = pregunta.subarea === "Dotación y estructura de RR.HH.";
+    const opciones = esDotacionRrhh
+      ? [
+          { v: "si", label: "Sí" },
+          { v: "no", label: "No" },
+          { v: "parcial", label: "Parcial" },
+        ]
+      : [
+          { v: "si", label: "Sí" },
+          { v: "no", label: "No" },
+          { v: "na", label: "No aplica" },
+        ];
     return (
       <div className="flex flex-wrap gap-2">
         {opciones.map((o) => {
