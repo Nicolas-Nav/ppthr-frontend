@@ -130,7 +130,7 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              disabled={enviando || !correo || !password}
+              disabled={enviando}
               className="w-full rounded-xl bg-emerald-500 px-6 py-2.5 text-sm font-semibold text-navy-900 shadow-sm transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {enviando ? "Ingresando…" : "Ingresar"}

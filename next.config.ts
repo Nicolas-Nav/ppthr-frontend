@@ -5,6 +5,19 @@ const nextConfig: NextConfig = {
   // .next/standalone, lo que permite una imagen Docker mínima para Cloud Run.
   output: "standalone",
 
+  // Next.js 16 bloquea por defecto las peticiones cross-origin al servidor
+  // de dev (assets, RSC payload, WebSocket de HMR) que no vengan de
+  // "localhost". Sin esto, al entrar por el túnel de ngrok la hidratación
+  // queda rota a medias (el HTML inicial carga, pero React nunca termina de
+  // "engancharse": los formularios caen al submit nativo del navegador,
+  // que recarga la página en vez de llamar a la API). El comodín cubre que
+  // ngrok a veces asigna un dominio nuevo.
+  allowedDevOrigins: [
+    "unexempt-chromatically-catina.ngrok-free.dev",
+    "*.ngrok-free.dev",
+    "*.ngrok-free.app",
+  ],
+
   // Reenvía /api/* al backend local. Así el navegador SOLO habla con un
   // origen (el de Next.js) y es Next quien reenvía server-a-server al
   // backend en localhost:3001 — necesario para poder mostrar la app vía un
