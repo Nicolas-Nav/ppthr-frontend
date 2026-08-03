@@ -345,14 +345,22 @@ export function EncuestaModulos({ token }: { token: string }) {
     ) => {
       setErrorGuardado(null);
       // Actualización local instantánea → recalcula los gates al toque.
-      setRespuestas((prev) => ({
-        ...prev,
-        [pregunta.id]: {
-          valorEscala: campos.valorEscala ?? null,
-          valorCumplimiento: campos.valorCumplimiento ?? null,
-          valorFactual: campos.valorFactual ?? null,
-        },
-      }));
+      // Guarda lo que había antes para poder revertir si el POST real falla
+      // (si no, la UI sigue creyendo que quedó respondida, "Finalizar" cree
+      // que el diagnóstico está completo, y el backend lo rechaza con un 400
+      // que no se explica solo con "Reintenta" porque nada cambió).
+      let anterior: Respuesta | undefined;
+      setRespuestas((prev) => {
+        anterior = prev[pregunta.id];
+        return {
+          ...prev,
+          [pregunta.id]: {
+            valorEscala: campos.valorEscala ?? null,
+            valorCumplimiento: campos.valorCumplimiento ?? null,
+            valorFactual: campos.valorFactual ?? null,
+          },
+        };
+      });
 
       pendientesRef.current += 1;
       setGuardando(true);
@@ -363,8 +371,14 @@ export function EncuestaModulos({ token }: { token: string }) {
             ...campos,
           });
         } catch {
+          setRespuestas((prev) => {
+            const copia = { ...prev };
+            if (anterior) copia[pregunta.id] = anterior;
+            else delete copia[pregunta.id];
+            return copia;
+          });
           setErrorGuardado(
-            "No se pudo guardar una respuesta. Revisa tu conexión.",
+            "No se pudo guardar una respuesta. Revisa tu conexión e inténtalo de nuevo.",
           );
         } finally {
           pendientesRef.current -= 1;
@@ -382,8 +396,15 @@ export function EncuestaModulos({ token }: { token: string }) {
       await colaRef.current; // asegura que todas las respuestas quedaron guardadas
       await api.post(`/encuestas/${token}/finalizar`);
       router.push(`/resultados/${token}`);
-    } catch {
-      setErrorGuardado("No se pudo finalizar el diagnóstico. Reintenta.");
+    } catch (e) {
+      // api.ts ya extrae el mensaje real del backend (ej. "Faltan 3 preguntas
+      // por responder" del 400 de completitud) — mostrarlo tal cual en vez de
+      // un genérico "Reintenta" que no dice qué falta corregir.
+      const mensaje =
+        e instanceof Error && e.message
+          ? e.message
+          : "No se pudo finalizar el diagnóstico. Revisa tu conexión e inténtalo de nuevo.";
+      setErrorGuardado(mensaje);
       setFinalizando(false);
     }
   }
