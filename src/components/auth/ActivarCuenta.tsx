@@ -6,6 +6,9 @@ import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import { api } from "@/lib/api";
 import { useToast } from "@/components/ui/Toast";
+import { PasswordInput } from "@/components/auth/PasswordInput";
+import { PasswordStrengthHint } from "@/components/auth/PasswordStrengthHint";
+import { passwordEsValida } from "@/lib/password";
 
 interface DatosActivacion {
   nombre: string;
@@ -44,8 +47,10 @@ export function ActivarCuenta({ token }: { token: string }) {
 
   async function activar(e: React.FormEvent) {
     e.preventDefault();
-    if (password.length < 8) {
-      setError("La contraseña debe tener al menos 8 caracteres.");
+    if (!passwordEsValida(password)) {
+      setError(
+        "La contraseña debe tener al menos 8 caracteres, con mayúscula, minúscula y número.",
+      );
       return;
     }
     if (password !== confirmar) {
@@ -108,21 +113,20 @@ export function ActivarCuenta({ token }: { token: string }) {
               <label className="block text-[13px] font-semibold text-ink">
                 Contraseña
               </label>
-              <input
-                type="password"
+              <PasswordInput
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="new-password"
                 className="mt-1 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[14px] text-ink outline-none focus:border-emerald-500"
                 placeholder="Mínimo 8 caracteres"
               />
+              <PasswordStrengthHint password={password} />
             </div>
             <div>
               <label className="block text-[13px] font-semibold text-ink">
                 Repetir contraseña
               </label>
-              <input
-                type="password"
+              <PasswordInput
                 value={confirmar}
                 onChange={(e) => setConfirmar(e.target.value)}
                 autoComplete="new-password"
