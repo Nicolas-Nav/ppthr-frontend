@@ -7,6 +7,7 @@ import { Logo } from "@/components/brand/Logo";
 import { DimensionIcon } from "@/components/brand/DimensionIcon";
 import { ControlPregunta } from "@/components/encuesta/ControlPregunta";
 import { GuiaTamano } from "@/components/encuesta/GuiaTamano";
+import { FinalizandoOverlay } from "@/components/encuesta/FinalizandoOverlay";
 import { api } from "@/lib/api";
 import { metaDe, ordenDe } from "@/lib/modulos";
 import { statsDe, type Stats } from "@/lib/stats";
@@ -90,6 +91,32 @@ function estaRespondida(r: Respuesta | undefined): boolean {
   );
 }
 
+// El Informe Ejecutivo se genera en segundo plano después de finalizar (ver
+// EncuestasService.generarInformeYAvisar) — no hay forma de esperarlo desde
+// el POST /finalizar sin repetir el bug del bloqueo original. En vez de eso,
+// pollea el estado liviano hasta que exista o hasta un tope de 80s (medido:
+// una generación normal con Claude tardó ~63s; si igual se agota, el informe
+// llega por correo cuando termine y la descarga en Resultados ya avisa "aún
+// se está preparando").
+async function esperarInforme(
+  token: string,
+  timeoutMs = 80000,
+  intervaloMs = 1500,
+): Promise<void> {
+  const limite = Date.now() + timeoutMs;
+  while (Date.now() < limite) {
+    try {
+      const { listo } = await api.get<{ listo: boolean }>(
+        `/encuestas/${token}/informe-ejecutivo/estado`,
+      );
+      if (listo) return;
+    } catch {
+      // sigue intentando hasta el tope
+    }
+    await new Promise((r) => setTimeout(r, intervaloMs));
+  }
+}
+
 /**
  * Algunas preguntas del banco traen HTML incrustado (ej. una aclaración dentro
  * de un <span>). Lo separamos: la pregunta limpia por un lado y, si hay una
@@ -132,6 +159,7 @@ export function EncuestaModulos({ token }: { token: string }) {
   const [guardando, setGuardando] = useState(false);
   const [errorGuardado, setErrorGuardado] = useState<string | null>(null);
   const [finalizando, setFinalizando] = useState(false);
+  const [finalizarListo, setFinalizarListo] = useState(false);
   const [resaltarId, setResaltarId] = useState<number | null>(null);
   const [menuMovilAbierto, setMenuMovilAbierto] = useState(false);
   const [utmClp, setUtmClp] = useState(UTM_CLP_REFERENCIA);
@@ -391,10 +419,18 @@ export function EncuestaModulos({ token }: { token: string }) {
 
   async function finalizar() {
     setFinalizando(true);
+    setFinalizarListo(false);
     setErrorGuardado(null);
     try {
       await colaRef.current; // asegura que todas las respuestas quedaron guardadas
       await api.post(`/encuestas/${token}/finalizar`);
+      // El diagnóstico ya quedó COMPLETADO; espera (con tope) a que el
+      // informe termine de generarse para que la descarga en Resultados
+      // funcione al primer intento.
+      await esperarInforme(token);
+      setFinalizarListo(true);
+      // Deja ver el "¡Listo!" del overlay antes de navegar.
+      await new Promise((r) => setTimeout(r, 450));
       router.push(`/resultados/${token}`);
     } catch (e) {
       // api.ts ya extrae el mensaje real del backend (ej. "Faltan 3 preguntas
@@ -406,6 +442,7 @@ export function EncuestaModulos({ token }: { token: string }) {
           : "No se pudo finalizar el diagnóstico. Revisa tu conexión e inténtalo de nuevo.";
       setErrorGuardado(mensaje);
       setFinalizando(false);
+      setFinalizarListo(false);
     }
   }
 
@@ -796,6 +833,7 @@ export function EncuestaModulos({ token }: { token: string }) {
           )}
         </main>
       </div>
+      {finalizando && <FinalizandoOverlay listo={finalizarListo} />}
     </div>
   );
 }
