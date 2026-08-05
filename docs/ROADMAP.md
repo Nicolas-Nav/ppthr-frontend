@@ -47,11 +47,12 @@ a `desarrollo`).
 2. ✅ **Retención (Ley 21.719)** — implementada (borrado automático 24m + avisos 30/14/7/1 día), apagada por defecto (`RETENCION_BORRADO_AUTOMATICO`). Se activa recién cuando exista un ambiente de producción real.
 3. ✅ **Drift de migraciones de Prisma** — reconciliado con dos migraciones marcadas `applied` (ver detalle arriba). `prisma migrate dev` vuelve a funcionar normal.
 4. ✅ **`JWT_SECRET` real** — ya está puesto en el `.env` local.
-5. **`CLAUDE_API_KEY`** — la cuenta ya tiene saldo; falta que Nico pase la key nueva para actualizar el `.env` (la de hoy quedó desactualizada).
+5. ✅ **`CLAUDE_API_KEY`** — la key en `.env` ya es real y está funcionando (verificado generando un Informe Ejecutivo real de punta a punta).
 6. **Infra a Chile (antes de producción)** — la infraestructura ya está **como código** en `ppthr-backend/infra/` (Dockerfiles + Terraform + runbook `DEPLOY.md`); **falta ejecutarla**: crear el proyecto GCP, `terraform apply` y migrar la BD de Aiven a **GCP Santiago**. Es lo que vuelve verdadera la Política de Privacidad. Configurar respaldos.
 7. **Revisión de Patricio** — falta su visto bueno antes de pasar a la fase de producción.
 8. **Opcionales / menores** — sesión en **cookie httpOnly + middleware** (guard SSR sin "flash", más resistente a XSS).
-9. **Cumplimiento Legal — "No aplica" → "Parcial"** (pedido de Patricio, ago-2026) — pendiente en 66/68 preguntas (excepto 41 y 59). Falta que Patricio defina cómo puntúa "Parcial" en el % de la dimensión y en la multa (ver detalle en `ppthr-backend/README.md`, sección "Pendiente conocido"); y si la pregunta 56 (equidad salarial) va junto al gate de la 19 (RIOHS) o es un tema aparte.
+9. ✅ **Cumplimiento Legal — "No aplica" → "Parcial"** (pedido de Patricio, ago-2026) — implementado en 66/68 preguntas (41 y 59 mantienen "No aplica"). Confirmado por Patricio: "Parcial" se excluye del % de la dimensión y de la multa igual que "No aplica" hoy (solo cambio de etiqueta), y la pregunta 56 (equidad salarial) sí va junto al gate de la 19 (RIOHS).
+10. ✅ **Pantalla de carga al finalizar** — `FinalizandoOverlay` con etapas + barra de progreso, y `esperarInforme()` pollea el Informe Ejecutivo en segundo plano (tope 80s) antes de navegar a Resultados, para que la descarga funcione al primer intento.
 
 ## P0 — Encuesta (`EncuestaModulos`)
 
