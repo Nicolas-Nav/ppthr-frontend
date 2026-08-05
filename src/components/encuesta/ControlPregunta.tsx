@@ -91,10 +91,23 @@ export function ControlPregunta({ pregunta, onResponder, deshabilitado }: Props)
 
   if (pregunta.tipoRespuesta === "CUMPLIMIENTO") {
     // Sin rojo: Cumple emerald, No cumple ámbar tostado, N/A neutro.
+    // "No aplica" se relabelea a "Parcial" en Cumplimiento Legal (pedido de
+    // Patricio, ago-2026) — mismo valor NA guardado, se excluye igual del %
+    // de la dimensión y de la multa (EncuestasService ya filtra NA de ambos
+    // cálculos). Excepción: las preguntas 41 y 59 sí pueden no aplicar de
+    // verdad (Ley de Inclusión Laboral solo rige desde 100 trabajadores),
+    // así que mantienen "No aplica".
+    const MANTIENEN_NO_APLICA = [
+      "¿Se cumple la Ley de Inclusión Laboral (1% de trabajadores con discapacidad en empresas con +100 trab.)? (Ley 21.015)",
+      "¿Realiza la comunicación electrónica anual de la Ley de Inclusión en Mi DT (antes del 31 de enero) y cuenta con gestor de inclusión certificado? (empresas 100+)",
+    ];
+    const labelNA = MANTIENEN_NO_APLICA.includes(pregunta.texto)
+      ? "No aplica"
+      : "Parcial";
     const opciones = [
       { v: "CUMPLE", label: "Cumple", on: "border-emerald-500 bg-emerald-500" },
       { v: "NO_CUMPLE", label: "No cumple", on: "border-amber-700 bg-amber-700" },
-      { v: "NA", label: "No aplica", on: "border-navy-700 bg-navy-700" },
+      { v: "NA", label: labelNA, on: "border-navy-700 bg-navy-700" },
     ] as const;
     return (
       <div className="flex flex-wrap gap-2">
