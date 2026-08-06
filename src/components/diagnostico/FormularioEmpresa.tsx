@@ -170,15 +170,18 @@ export function FormularioEmpresa() {
       // aceptoPrivacidad y versionPolitica viajan para dejar registro del
       // consentimiento. El backend debe persistirlos y estampar fecha + IP
       // del lado del servidor (ver ConsentimientoPrivacidad).
-      const empresa = await api.post<Empresa>("/empresas", {
-        ...payload,
-        aceptoPrivacidad: true,
-        versionPolitica: VERSION_POLITICA,
-      });
-      const diagnostico = await api.post<Diagnostico>(
-        `/encuestas/iniciar?empresaId=${empresa.id}`,
+      // El diagnóstico viene en la misma respuesta: antes se pedía aparte con
+      // POST /encuestas/iniciar?empresaId=N, que al ser público permitía crear
+      // diagnósticos a nombre de cualquier empresa y dispararle su correo.
+      const empresa = await api.post<Empresa & { diagnostico: Diagnostico }>(
+        "/empresas",
+        {
+          ...payload,
+          aceptoPrivacidad: true,
+          versionPolitica: VERSION_POLITICA,
+        },
       );
-      router.push(`/encuesta/${diagnostico.tokenContinuacion}`);
+      router.push(`/encuesta/${empresa.diagnostico.tokenContinuacion}`);
     } catch (err) {
       // Si el backend devolvió un motivo (ej. validación), lo mostramos; si no
       // (caída de red), el mensaje genérico.
