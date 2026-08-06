@@ -29,14 +29,15 @@ export function MiDiagnostico() {
   const [creando, setCreando] = useState(false);
 
   // Inicia una encuesta nueva para la empresa del cliente y lo lleva a responderla.
+  // La empresa la deduce el backend del JWT (la ruta ya no recibe empresaId:
+  // era pública y dejaba crear diagnósticos a nombre de empresas ajenas).
   const crear = async () => {
-    const empId = data?.empresa?.id;
-    if (!empId) return;
+    if (!data?.empresa?.id) return;
     setCreando(true);
     setError(null);
     try {
       const diag = await api.post<{ tokenContinuacion: string }>(
-        `/encuestas/iniciar?empresaId=${empId}`,
+        `/encuestas/iniciar`,
       );
       router.push(`/encuesta/${diag.tokenContinuacion}`);
     } catch {

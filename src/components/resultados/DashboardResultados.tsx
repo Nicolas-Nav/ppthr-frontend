@@ -439,14 +439,17 @@ export function DashboardResultados({
     if (!diag) return;
     setReiniciando(true);
     try {
+      // Autorizado por el token del diagnóstico actual (esta página es pública
+      // y no hay sesión): el backend saca de ahí la empresa, sin recibir un id
+      // que se pueda cambiar por el de otra.
       const nuevo = await api.post<{ tokenContinuacion: string }>(
-        `/encuestas/iniciar?empresaId=${diag.empresaId}`,
+        `/encuestas/${diagnosticoId}/rehacer`,
       );
       router.push(`/encuesta/${nuevo.tokenContinuacion}`);
     } catch {
       setReiniciando(false);
     }
-  }, [diag, router]);
+  }, [diag, diagnosticoId, router]);
 
   if (cargando) {
     return embebido ? (
