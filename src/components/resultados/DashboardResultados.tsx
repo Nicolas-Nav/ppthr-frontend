@@ -102,7 +102,13 @@ function calcMulta(progreso: Progreso, utmClp: number) {
   let variable = false;
   for (const d of progreso.dimensiones) {
     for (const p of d.preguntas) {
-      if (p.valorCumplimiento !== "NO_CUMPLE") continue;
+      // PARCIAL expone a multa igual que NO_CUMPLE (la obligación aplica y
+      // está a medias); NA no, porque no le aplica a esta empresa.
+      if (
+        p.valorCumplimiento !== "NO_CUMPLE" &&
+        p.valorCumplimiento !== "PARCIAL"
+      )
+        continue;
       count += 1;
       if (p.multaUtmMin == null || p.multaUtmMax == null) {
         variable = true;
@@ -213,8 +219,15 @@ function fortMej(preguntas: PreguntaProgreso[]) {
     if (p.tipoRespuesta === "FACTUAL" || !p.respondida) continue;
     let alta = false;
     let baja = false;
+    // NA queda fuera de las dos listas a propósito: no penaliza (suma como
+    // cumple en el %), pero tampoco es un logro que mostrar como fortaleza
+    // ("no tiene teletrabajo" no es un mérito). PARCIAL sí es punto a mejorar.
     if (p.valorCumplimiento === "CUMPLE") alta = true;
-    else if (p.valorCumplimiento === "NO_CUMPLE") baja = true;
+    else if (
+      p.valorCumplimiento === "NO_CUMPLE" ||
+      p.valorCumplimiento === "PARCIAL"
+    )
+      baja = true;
     else if (p.valorEscala != null) {
       alta = p.valorEscala >= 4;
       baja = p.valorEscala <= 2;
@@ -249,8 +262,15 @@ function contarChips(preguntas: PreguntaProgreso[]) {
   let par = 0;
   let no = 0;
   for (const p of preguntas) {
-    if (p.valorCumplimiento === "CUMPLE") si += 1;
-    else if (p.valorCumplimiento === "NO_CUMPLE") no += 1;
+    // NA cuenta como cumple (no le aplica a la empresa, no penaliza) y
+    // PARCIAL como brecha, igual que en el % que calcula el backend.
+    if (p.valorCumplimiento === "CUMPLE" || p.valorCumplimiento === "NA")
+      si += 1;
+    else if (
+      p.valorCumplimiento === "NO_CUMPLE" ||
+      p.valorCumplimiento === "PARCIAL"
+    )
+      no += 1;
     else if (p.valorEscala != null) {
       if (p.valorEscala >= 4) si += 1;
       else if (p.valorEscala === 3) par += 1;
@@ -277,7 +297,11 @@ function topBrechas(dimensiones: Progreso["dimensiones"]): Brecha[] {
     const meta = metaDe(d.dimension);
     for (const p of d.preguntas) {
       let prioridad: Prioridad | null = null;
-      if (p.valorCumplimiento === "NO_CUMPLE") prioridad = "Crítico";
+      if (
+        p.valorCumplimiento === "NO_CUMPLE" ||
+        p.valorCumplimiento === "PARCIAL"
+      )
+        prioridad = "Crítico";
       else if (p.valorEscala != null && p.valorEscala <= 2)
         prioridad =
           p.valorEscala === 1
@@ -726,13 +750,13 @@ export function DashboardResultados({
                 tamano={diag.empresa?.tamano ?? null}
               />
             )}
+            {/* Siempre flex-col: las secciones se reordenan con `order` (ver
+                "Lleva tu diagnóstico al siguiente nivel", que va al final). */}
             <div
               className={
                 vistaGuia
                   ? "hidden"
-                  : embebido
-                    ? "flex flex-col gap-10"
-                    : "space-y-10"
+                  : "flex flex-col gap-10"
               }
             >
               {/* ① Hero card estilo encuesta */}
@@ -773,10 +797,11 @@ export function DashboardResultados({
                 </div>
               </section>
 
-              {/* Plan: Lleva tu diagnóstico al siguiente nivel. En la Suite
-                  (embebido) baja al final, sobre "¿Qué sigue ahora?", para que
-                  primero se vea el porcentaje. */}
-              <section className={`dg-fade-up ${embebido ? "order-[90]" : ""}`}>
+              {/* Plan: Lleva tu diagnóstico al siguiente nivel. Va al final,
+                  justo sobre "¿Qué sigue ahora?" (pedido de Patricio,
+                  ago-2026): primero el cliente ve su resultado completo y
+                  recién al final la oferta. */}
+              <section className="dg-fade-up order-[90]">
                 <h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                   Lleva tu diagnóstico al siguiente nivel
                 </h2>
@@ -1414,7 +1439,7 @@ export function DashboardResultados({
               )}
 
               {/* Pie: ¿Qué sigue ahora? */}
-              <section className={`dg-fade-up ${embebido ? "order-[100]" : ""}`}>
+              <section className="dg-fade-up order-[100]">
                 <h2 className="font-display text-xl font-bold text-ink">
                   ¿Qué sigue ahora?
                 </h2>
@@ -1515,6 +1540,31 @@ export function DashboardResultados({
                     )}
                   </div>
                 </div>
+
+                {/* Rehacer: solo en la Suite (el cliente con cuenta es quien
+                    vuelve a medirse cada cierto tiempo). No borra nada: crea
+                    un diagnóstico nuevo y el anterior queda de histórico. */}
+                {embebido && (
+                  <div className="mt-5 flex flex-col gap-4 rounded-2xl border border-line bg-paper-2/40 p-6 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="font-display text-[15px] font-bold text-ink">
+                        ¿Ya aplicaste mejoras?
+                      </p>
+                      <p className="mt-1 text-[13px] leading-relaxed text-copy">
+                        Vuelve a responder el diagnóstico para medir cómo
+                        avanzó tu madurez. Este resultado se guarda como
+                        histórico, no se pierde.
+                      </p>
+                    </div>
+                    <button
+                      onClick={nuevoDiagnostico}
+                      disabled={reiniciando}
+                      className="w-full flex-none rounded-xl border border-navy-700 px-5 py-2.5 text-sm font-semibold text-navy-800 transition-colors hover:bg-navy-900 hover:text-ondark disabled:opacity-50 sm:w-auto"
+                    >
+                      {reiniciando ? "Creando…" : "Rehacer diagnóstico"}
+                    </button>
+                  </div>
+                )}
               </section>
             </div>
           </div>
