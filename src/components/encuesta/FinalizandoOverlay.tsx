@@ -2,33 +2,39 @@
 
 import { useEffect, useState } from "react";
 
-const ETAPAS = [
-  "Revisando tus respuestas…",
-  "Calculando tu resultado…",
-  "Guardando tu diagnóstico…",
-  "Preparando tu informe…",
+// Etapas con el segundo en que aparecen. La espera real la manda la
+// generación del Informe Ejecutivo con Claude (~1 minuto), así que las etapas
+// están repartidas a lo largo de todo ese rato: antes se quedaba congelado en
+// "Preparando tu informe…" al 90% durante un minuto entero y parecía colgado
+// (Patricio, ago-2026: "es lenta la cosa, llevó más de 1 min esperando").
+const ETAPAS: { desdeSeg: number; texto: string }[] = [
+  { desdeSeg: 0, texto: "Revisando tus respuestas…" },
+  { desdeSeg: 3, texto: "Calculando tu nivel de madurez…" },
+  { desdeSeg: 8, texto: "Guardando tu diagnóstico…" },
+  { desdeSeg: 14, texto: "Preparando tu Informe Ejecutivo…" },
+  { desdeSeg: 30, texto: "Redactando el análisis de tu empresa…" },
+  { desdeSeg: 50, texto: "Afinando los últimos detalles…" },
+  { desdeSeg: 75, texto: "Ya casi, gracias por la paciencia…" },
 ];
 
-// El POST a /finalizar responde rápido a propósito (el Informe Ejecutivo y
-// el correo se generan después, en segundo plano — ver EncuestasService).
-// No hay eventos reales de progreso que consultar, así que estas etapas son
-// un ritmo visual del lado del cliente: avanzan solas hasta un tope de 90%
-// mientras la llamada real está en curso (si tarda más que las 4 etapas, se
-// queda mostrando la última a 90%, nunca vacío) y saltan a 100% apenas
-// `listo` se vuelve true.
+// A los 90s la barra llega al 90% y ahí se queda hasta que `listo` la manda a
+// 100%: nunca se llena sola, para no prometer un final que no controlamos.
+const SEGUNDOS_AL_90 = 90;
+
 export function FinalizandoOverlay({ listo }: { listo: boolean }) {
-  const [etapaIdx, setEtapaIdx] = useState(0);
+  const [seg, setSeg] = useState(0);
 
   useEffect(() => {
-    if (listo || etapaIdx >= ETAPAS.length - 1) return;
-    const t = setTimeout(() => setEtapaIdx((i) => i + 1), 900);
-    return () => clearTimeout(t);
-  }, [etapaIdx, listo]);
+    if (listo) return;
+    const t = setInterval(() => setSeg((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [listo]);
 
+  const etapa = [...ETAPAS].reverse().find((e) => seg >= e.desdeSeg) ?? ETAPAS[0];
   const progreso = listo
     ? 100
-    : Math.round(((etapaIdx + 1) / ETAPAS.length) * 90);
-  const mensaje = listo ? "¡Listo!" : ETAPAS[etapaIdx];
+    : Math.min(90, Math.round((seg / SEGUNDOS_AL_90) * 90));
+  const mensaje = listo ? "¡Listo!" : etapa.texto;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -63,17 +69,14 @@ export function FinalizandoOverlay({ listo }: { listo: boolean }) {
               className="h-5 w-5 animate-spin"
               aria-hidden="true"
             >
-              <path
-                strokeLinecap="round"
-                d="M12 3a9 9 0 1 0 9 9"
-              />
+              <path strokeLinecap="round" d="M12 3a9 9 0 1 0 9 9" />
             </svg>
           )}
         </div>
 
         <div className="relative mt-5 h-2 overflow-hidden rounded-full bg-paper-2">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-emerald-600 via-emerald-500 to-emerald-300 transition-[width] duration-500"
+            className="h-full rounded-full bg-gradient-to-r from-emerald-600 via-emerald-500 to-emerald-300 transition-[width] duration-1000"
             style={{ width: `${progreso}%` }}
           />
           {!listo && (
@@ -87,7 +90,11 @@ export function FinalizandoOverlay({ listo }: { listo: boolean }) {
         <p className="mt-4 font-display text-[15px] font-semibold text-ink">
           {mensaje}
         </p>
-        <p className="mt-1 text-[13px] text-muted">No cierres esta pantalla…</p>
+        <p className="mt-1 text-[13px] leading-relaxed text-muted">
+          {listo
+            ? "Te llevamos a tus resultados…"
+            : "Estamos procesando tu información y armando tu informe. Puede tardar hasta un minuto: no cierres esta pantalla."}
+        </p>
       </div>
     </div>
   );

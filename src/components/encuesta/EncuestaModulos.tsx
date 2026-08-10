@@ -94,13 +94,14 @@ function estaRespondida(r: Respuesta | undefined): boolean {
 // El Informe Ejecutivo se genera en segundo plano después de finalizar (ver
 // EncuestasService.generarInformeYAvisar) — no hay forma de esperarlo desde
 // el POST /finalizar sin repetir el bug del bloqueo original. En vez de eso,
-// pollea el estado liviano hasta que exista o hasta un tope de 80s (medido:
-// una generación normal con Claude tardó ~63s; si igual se agota, el informe
-// llega por correo cuando termine y la descarga en Resultados ya avisa "aún
-// se está preparando").
+// pollea el estado liviano hasta que exista o hasta un tope.
+// El tope es 150s y no 80s: los 80s se calibraron con `max_tokens` en 4000,
+// que cortaba el informe a la mitad; ahora son 16000 y la generación completa
+// tarda más. Si igual se agota, no se pierde nada — el informe llega por
+// correo al terminar y la descarga en Resultados avisa que se está preparando.
 async function esperarInforme(
   token: string,
-  timeoutMs = 80000,
+  timeoutMs = 150000,
   intervaloMs = 1500,
 ): Promise<void> {
   const limite = Date.now() + timeoutMs;
@@ -801,7 +802,6 @@ export function EncuestaModulos({ token }: { token: string }) {
             <ResumenVista
               empresa={empresa}
               global={global}
-              total={totalPreguntas}
               dimensiones={dimensionesOrdenadas}
               onAbrir={abrirVista}
               onIniciar={comenzarOContinuar}
@@ -841,15 +841,10 @@ export function EncuestaModulos({ token }: { token: string }) {
 /* ---------------------------- Resumen (dashboard) ---------------------------- */
 
 // Paleta de estado (heatmap cálido, sin rojo): emerald → ámbar → ámbar tostado.
+// Sin tarjeta "Respondidas X/total": Patricio pidió que no se muestre en
+// ninguna parte la cantidad de preguntas del diagnóstico (ago-2026). El avance
+// se sigue viendo con la barra de progreso y el % de cada módulo.
 const KPIS = [
-  {
-    key: "respondidas" as const,
-    label: "Respondidas",
-    sub: "del diagnóstico",
-    bg: "bg-paper-2",
-    text: "text-ink",
-    accent: "bg-navy-700",
-  },
   {
     key: "maduro" as const,
     label: "Maduro",
@@ -935,7 +930,6 @@ const INSTRUCCIONES = [
 function ResumenVista({
   empresa,
   global,
-  total,
   dimensiones,
   onAbrir,
   onIniciar,
@@ -944,7 +938,6 @@ function ResumenVista({
 }: {
   empresa: string | null;
   global: Stats;
-  total: number;
   dimensiones: DimensionProgreso[];
   onAbrir: (dimension: string) => void;
   onIniciar: () => void;
@@ -1043,10 +1036,9 @@ function ResumenVista({
       {/* Avance */}
       <div>
         <h2 className="font-display text-lg font-bold text-ink">Tu avance</h2>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
           {KPIS.map((k, i) => {
-            const valor =
-              k.key === "respondidas" ? global.respondidas : global[k.key];
+            const valor = global[k.key];
             return (
               <div
                 key={k.key}
@@ -1061,9 +1053,6 @@ function ResumenVista({
                   className={`mt-0.5 font-display text-3xl font-bold tabular-nums ${k.text}`}
                 >
                   {valor}
-                  {k.key === "respondidas" && (
-                    <span className="text-lg text-muted">/{total}</span>
-                  )}
                 </p>
                 <p className="mt-0.5 text-[12px] text-muted">{k.sub}</p>
               </div>
@@ -1173,7 +1162,10 @@ function calcMultaExposicion(preguntas: PreguntaProgreso[], utmClp: number) {
   let count = 0;
   let variable = false;
   for (const p of preguntas) {
-    if (p.valorCumplimiento !== "NO_CUMPLE") continue;
+    // PARCIAL expone a multa igual que NO_CUMPLE: la obligación le aplica a
+    // la empresa y está a medias. NA no, porque no le aplica.
+    if (p.valorCumplimiento !== "NO_CUMPLE" && p.valorCumplimiento !== "PARCIAL")
+      continue;
     count += 1;
     if (p.multaUtmMin == null || p.multaUtmMax == null) {
       variable = true;
