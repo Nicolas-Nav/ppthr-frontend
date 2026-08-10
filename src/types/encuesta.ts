@@ -1,6 +1,6 @@
 export type TipoRespuesta = "ESCALA_1_5" | "CUMPLIMIENTO" | "FACTUAL";
 export type TipoFactual = "BOOLEANO" | "SELECCION" | "NUMERICO";
-export type ValorCumplimiento = "CUMPLE" | "NO_CUMPLE" | "NA";
+export type ValorCumplimiento = "CUMPLE" | "NO_CUMPLE" | "PARCIAL" | "NA";
 /** Estilo de render de una pregunta ESCALA_1_5: 5 botones o Sí/Parcial/No (5/3/1). */
 export type EstiloEscala = "UNO_A_CINCO" | "SI_PARCIAL_NO";
 
@@ -20,6 +20,8 @@ export interface PreguntaProgreso {
   gravedad: string | null;
   multaUtmMin: number | null;
   multaUtmMax: number | null;
+  /** Cumplimiento Legal: la 3a opcion es "No aplica" (NA) en vez de "Parcial". */
+  permiteNoAplica: boolean;
   preguntaCondicionId: number | null;
   respondida: boolean;
   valorEscala: number | null;
@@ -72,6 +74,8 @@ export interface PreguntaBank {
   gravedad: string | null;
   multaUtmMin: number | null;
   multaUtmMax: number | null;
+  /** Cumplimiento Legal: la 3a opcion es "No aplica" (NA) en vez de "Parcial". */
+  permiteNoAplica: boolean;
   preguntaCondicionId: number | null;
   gateTipo: GateTipo | null;
   gateValores: string[];

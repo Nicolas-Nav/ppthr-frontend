@@ -2,8 +2,8 @@ import type { PreguntaProgreso, Progreso } from "@/types/encuesta";
 
 /**
  * Estado de madurez de un conjunto de respuestas, tal como el dashboard del
- * mockup: cuántas maduras (nivel 4–5 o cumple), parciales (nivel 3) y brechas
- * (nivel 1–2 o no cumple). Las preguntas factual y las "no aplica" son neutras.
+ * mockup: cuántas maduras (nivel 4–5, cumple o no aplica), parciales (nivel 3)
+ * y brechas (nivel 1–2, no cumple o parcial). Las FACTUAL no puntúan.
  */
 export interface Stats {
   total: number;
@@ -26,12 +26,20 @@ export function statsDe(preguntas: PreguntaProgreso[]): Stats {
       if (p.valorEscala >= 4) maduro += 1;
       else if (p.valorEscala === 3) parcial += 1;
       else brecha += 1; // 1–2
-    } else if (p.valorCumplimiento === "CUMPLE") {
+    } else if (
+      p.valorCumplimiento === "CUMPLE" ||
+      p.valorCumplimiento === "NA"
+    ) {
+      // NA suma como cumple: la obligación no le aplica a esta empresa.
       maduro += 1;
-    } else if (p.valorCumplimiento === "NO_CUMPLE") {
+    } else if (
+      p.valorCumplimiento === "NO_CUMPLE" ||
+      p.valorCumplimiento === "PARCIAL"
+    ) {
+      // PARCIAL es brecha: la obligación aplica y está a medias (y paga multa).
       brecha += 1;
     }
-    // NA y FACTUAL no puntúan.
+    // Las FACTUAL no puntúan.
   }
 
   return { total: preguntas.length, respondidas, maduro, parcial, brecha };

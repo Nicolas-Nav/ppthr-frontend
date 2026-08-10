@@ -1,6 +1,6 @@
 export type TipoRespuesta = "ESCALA_1_5" | "CUMPLIMIENTO" | "FACTUAL";
 export type EstiloEscala = "UNO_A_CINCO" | "SI_PARCIAL_NO";
-export type ValorCumplimiento = "CUMPLE" | "NO_CUMPLE" | "NA";
+export type ValorCumplimiento = "CUMPLE" | "NO_CUMPLE" | "PARCIAL" | "NA";
 export type EstadoDiagnostico = "FORMULARIO" | "INICIADO" | "COMPLETADO";
 export type TipoInforme = "EJECUTIVO" | "HOJA_RUTA" | "GANTT";
 export type EstadoInforme = "GENERADO" | "ACTIVADO";
