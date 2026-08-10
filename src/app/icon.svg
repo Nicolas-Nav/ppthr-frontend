@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="PPT HR Solutions">
+  <!-- Marca reducida para la pestaña: el logotipo completo ("PPT" + regla +
+       "HR SOLUTIONS") es ilegible a 16-32px, así que se queda el wordmark
+       "PPT" sobre el navy de marca con la regla emerald debajo. Mismos
+       colores que globals.css: navy-900 #0c1a33 y emerald-400 #22b98a. -->
+  <rect width="64" height="64" rx="14" fill="#0c1a33"/>
+  <text
+    x="32" y="35"
+    text-anchor="middle"
+    font-family="Verdana, Geneva, DejaVu Sans, sans-serif"
+    font-weight="700"
+    font-size="21"
+    letter-spacing="0.5"
+    fill="#ffffff"
+  >PPT</text>
+  <rect x="15" y="42" width="34" height="4.5" rx="2.25" fill="#22b98a"/>
+</svg>

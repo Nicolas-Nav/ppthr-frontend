@@ -25,11 +25,34 @@ export function Presentacion() {
     <>
       <main className="flex-1 bg-paper pb-28">
         {/* Identidad */}
-        <div className="dg-shell flex items-center justify-between py-7">
+        <div className="dg-shell flex items-center justify-between gap-4 py-7">
           <Logo variant="dark" height={46} />
-          <span className="hidden text-sm text-muted sm:block">
-            Diagnóstico de Madurez de RR.HH.
-          </span>
+          <div className="flex items-center gap-5">
+            <span className="hidden text-sm text-muted lg:block">
+              Diagnóstico de Madurez de RR.HH.
+            </span>
+            {/* Entrada para quien ya es cliente: la cuenta se crea al contratar
+                un plan, así que no es un "registrarse", es volver a su Suite. */}
+            <Link
+              href="/login"
+              className="flex flex-none items-center gap-1.5 rounded-xl border border-line px-3.5 py-2 text-sm font-semibold text-navy-800 transition-colors hover:border-emerald-300 hover:text-emerald-700"
+            >
+              <svg
+                className="h-4 w-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                <path d="M10 17l5-5-5-5M15 12H3" />
+              </svg>
+              Iniciar sesión
+            </Link>
+          </div>
         </div>
 
         {/* Apertura */}
