@@ -86,7 +86,8 @@ function validar(f: FormState): Errores {
   const e: Errores = {};
   if (!f.razonSocial.trim()) e.razonSocial = "Ingresa el nombre o razón social.";
   if (!f.rut.trim()) e.rut = "Ingresa el RUT de la empresa.";
-  else if (!rutValido(f.rut)) e.rut = "Revisa el formato del rut.";
+  else if (!rutValido(f.rut))
+    e.rut = "Revisa el RUT: el número o el dígito verificador no calzan.";
   if (!f.region) e.region = "Selecciona una región.";
   const n = Number(f.nTrabajadores);
   if (!f.nTrabajadores.trim() || !Number.isInteger(n) || n < 1)
@@ -131,6 +132,10 @@ export function FormularioEmpresa() {
   const [acepto, setAcepto] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
+  // El backend responde 409 si el RUT es de una empresa que ya tiene cuenta:
+  // ese caso se resuelve iniciando sesión, así que va con link en vez de solo
+  // el texto de error.
+  const [yaTieneCuenta, setYaTieneCuenta] = useState(false);
 
   function set<K extends keyof FormState>(campo: K, valor: string) {
     setForm((f) => ({ ...f, [campo]: valor }));
@@ -186,10 +191,14 @@ export function FormularioEmpresa() {
       // Si el backend devolvió un motivo (ej. validación), lo mostramos; si no
       // (caída de red), el mensaje genérico.
       const motivo = err instanceof Error ? err.message : "";
+      const tieneCuenta = motivo.includes("ya tiene una cuenta");
+      setYaTieneCuenta(tieneCuenta);
       setErrorEnvio(
-        motivo && !motivo.startsWith("Error ")
-          ? `No pudimos guardar tus datos: ${motivo}`
-          : "No pudimos guardar tus datos. Revisa tu conexión e inténtalo de nuevo.",
+        tieneCuenta
+          ? motivo
+          : motivo && !motivo.startsWith("Error ")
+            ? `No pudimos guardar tus datos: ${motivo}`
+            : "No pudimos guardar tus datos. Revisa tu conexión e inténtalo de nuevo.",
       );
       setEnviando(false);
     }
@@ -384,6 +393,14 @@ export function FormularioEmpresa() {
       {errorEnvio && (
         <p className="mt-8 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {errorEnvio}
+          {yaTieneCuenta && (
+            <>
+              {" "}
+              <Link href="/login" className="font-semibold underline">
+                Ir a iniciar sesión
+              </Link>
+            </>
+          )}
         </p>
       )}
 
