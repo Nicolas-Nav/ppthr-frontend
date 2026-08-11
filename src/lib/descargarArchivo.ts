@@ -13,13 +13,28 @@ export async function descargarArchivo(
   method: "POST" | "GET" = "POST",
 ): Promise<void> {
   const token = leerToken();
-  const res = await fetch(`${API_URL}${path}`, {
-    method,
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      "ngrok-skip-browser-warning": "true",
-    },
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method,
+      // Corte generoso a propósito: la primera descarga del Informe Ejecutivo
+      // puede generarlo en el momento si la generación automática falló, y eso
+      // se va cerca del minuto. Sin ningún corte, en cambio, una descarga que
+      // no responde deja el botón en "Descargando…" para siempre.
+      signal: AbortSignal.timeout(180_000),
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        "ngrok-skip-browser-warning": "true",
+      },
+    });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "TimeoutError") {
+      throw new Error(
+        "La descarga está tardando demasiado. Inténtalo de nuevo en un momento.",
+      );
+    }
+    throw new Error("No pudimos conectar con el servidor para descargar.");
+  }
   if (!res.ok) throw new Error(`Descarga fallida (${res.status})`);
 
   const blob = await res.blob();
