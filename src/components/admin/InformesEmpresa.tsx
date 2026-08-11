@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { api, TIMEOUT_INFORMES } from "@/lib/api";
 import { descargarArchivo } from "@/lib/descargarArchivo";
 import { useToast } from "@/components/ui/Toast";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -100,7 +100,12 @@ export function InformesEmpresa({
     setConfirmar(null);
     setOcupado(`gen-${tipo}`);
     try {
-      await api.post(`/informes/diagnostico/${diagnosticoId}/${tipo}`);
+      // Lo genera Claude: bastante más que el corte por defecto de 30 s.
+      await api.post(
+        `/informes/diagnostico/${diagnosticoId}/${tipo}`,
+        undefined,
+        TIMEOUT_INFORMES,
+      );
       await cargar();
       toast.exito(`${nombre} generado.`);
     } catch (err) {

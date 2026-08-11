@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { api } from "@/lib/api";
+import { api, TIMEOUT_INFORMES } from "@/lib/api";
 import { sesionActiva } from "@/lib/auth";
 import { descargarArchivo } from "@/lib/descargarArchivo";
 import { useToast } from "@/components/ui/Toast";
@@ -161,7 +161,9 @@ export function MisInformes() {
     setGenerando(true);
     setError(null);
     try {
-      await api.post(`/informes/ejecutivo/${diagId}`, {});
+      // Genera el informe con Claude: tarda ~1 min, muy por encima del corte
+      // por defecto de 30 s.
+      await api.post(`/informes/ejecutivo/${diagId}`, {}, TIMEOUT_INFORMES);
       const lista = await api.get<InformeItem[]>(
         `/informes/diagnostico/${diagId}`,
       );
