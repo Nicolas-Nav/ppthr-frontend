@@ -7,7 +7,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 # ── Stage 1: build ──
-FROM node:20-slim AS build
+FROM node:22-slim AS build
 WORKDIR /app
 
 ARG NEXT_PUBLIC_API_URL
@@ -22,16 +22,19 @@ COPY . .
 RUN npm run build
 
 # ── Stage 2: runtime ──
-FROM node:20-slim AS runtime
+FROM node:22-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV HOSTNAME=0.0.0.0
 # Cloud Run inyecta PORT=8080; server.js de Next lo respeta.
 
 # La salida standalone trae solo server.js + node_modules mínimos.
-COPY --from=build /app/.next/standalone ./
-COPY --from=build /app/.next/static ./.next/static
-COPY --from=build /app/public ./public
+COPY --from=build --chown=node:node /app/.next/standalone ./
+COPY --from=build --chown=node:node /app/.next/static ./.next/static
+COPY --from=build --chown=node:node /app/public ./public
+
+# El proceso corría como root dentro del contenedor (F-16).
+USER node
 
 EXPOSE 8080
 CMD ["node", "server.js"]

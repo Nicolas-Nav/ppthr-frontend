@@ -87,6 +87,8 @@ async function request<T>(
         typeof window !== "undefined" &&
         !window.location.pathname.startsWith("/login")
       ) {
+        // Recarga completa a propósito (no router.push): la sesión murió, y
+        // así se descarta todo el estado del cliente que quedó colgado de ella.
         window.location.href = "/login";
       }
     }
