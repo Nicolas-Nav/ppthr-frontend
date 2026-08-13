@@ -95,7 +95,7 @@ a `desarrollo`).
 
 6. ✅ **Panel de Empresas (admin)** (`TablaEmpresas` + `DetalleEmpresa`). Listar (`GET /empresas`), ver detalle (`GET /empresas/:id` con diagnósticos/solicitudes/clienteSuite), estados, acciones `PATCH`/`DELETE` y botón "convertir en ClienteSuite" (`POST /clientes-suite`).
 
-7. ✅ **Informes (admin)** — **se generan/activan/descargan desde la ficha de la empresa** (`InformesEmpresa` dentro de `/empresas/[id]`; **ya no hay ruta `/informes`**). Listar por diagnóstico (`GET /informes/diagnostico/:id`), **activar** Hoja de Ruta / Carta Gantt (`PATCH /informes/:id/activar`) y **descargar** (`POST /informes/:id/descargar`).
+7. ✅ **Informes (admin)** — **se generan y descargan desde la ficha de la empresa** (`InformesEmpresa` dentro de `/empresas/[id]`; **ya no hay ruta `/informes`**). Listar por diagnóstico (`GET /informes/diagnostico/:id`) y **descargar** (`POST /informes/:id/descargar`). **Ago-2026: se eliminó el paso "Activar"** — generar es la entrega completa (el informe nace `ACTIVADO` y los de pago salen por correo con el adjunto), y los 3 se ofrecen para cualquier empresa, sea Cliente Suite o no. Con eso **el gate de pago desapareció**: es una decisión tomada — se cobra antes de generar.
 
 8. ✅ **Marco Estratégico** (`/marco` en la Suite, **solo con login**). Embudo/acordeón de 9 capas (porteado de `Marco-estrategico_v10.html`); "Ver mi Marco completo →" arma la declaración (vista resumen) con alertas de coherencia locales y exportar (.txt / .json / imprimir / PDF). Carga/guarda por `clienteSuiteId` (1:1 con ClienteSuite). Se **retiró** el modo libre por token (`marco_libre`) y el botón de revisión con IA.
 

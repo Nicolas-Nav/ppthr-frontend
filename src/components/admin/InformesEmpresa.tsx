@@ -18,7 +18,7 @@ const TIPOS: {
   {
     tipo: "EJECUTIVO",
     nombre: "Informe Ejecutivo",
-    desc: "Diagnóstico narrativo por las 8 dimensiones. Gratis, se activa solo.",
+    desc: "Diagnóstico narrativo por las 8 dimensiones. Gratis, lo descarga el cliente desde sus resultados.",
     ext: "pdf",
     gratis: true,
     icono: (
@@ -31,7 +31,7 @@ const TIPOS: {
   {
     tipo: "HOJA_RUTA",
     nombre: "Hoja de Ruta",
-    desc: "Plan por etapas en formato SMART. Requiere activación (pago).",
+    desc: "Plan por etapas en formato SMART. De pago: al generarlo se le manda por correo.",
     ext: "pptx",
     gratis: false,
     icono: (
@@ -46,7 +46,7 @@ const TIPOS: {
   {
     tipo: "GANTT",
     nombre: "Carta Gantt",
-    desc: "Cronograma operativo con cuadro de mando. Requiere activación (pago).",
+    desc: "Cronograma operativo con cuadro de mando. De pago: al generarlo se le manda por correo.",
     ext: "xlsx",
     gratis: false,
     icono: (
@@ -80,10 +80,15 @@ export function InformesEmpresa({
   const [confirmar, setConfirmar] = useState<{
     tipo: TipoInforme;
     nombre: string;
+    // Regenerar reemplaza un informe que ya existe: el aviso no puede ser el
+    // mismo que el de crearlo por primera vez.
+    regenera: boolean;
   } | null>(null);
 
-  // Cliente Suite: los 3 informes. Empresa normal: solo el Ejecutivo (gratis).
-  const visibles = esCliente ? TIPOS : TIPOS.filter((t) => t.gratis);
+  // El admin ve y puede generar los 3 para cualquier empresa, sea Cliente Suite
+  // o no: la Hoja de Ruta y la Carta Gantt se venden sueltas y se entregan por
+  // correo al generarlas. `esCliente` solo cambia el texto de ayuda.
+  const visibles = TIPOS;
 
   const cargar = useCallback(() => {
     return api
@@ -120,19 +125,6 @@ export function InformesEmpresa({
     }
   };
 
-  const activar = async (id: number, nombre: string) => {
-    setOcupado(`act-${id}`);
-    try {
-      await api.patch(`/informes/${id}/activar`);
-      await cargar();
-      toast.exito(`${nombre} activado. La empresa ya puede descargarlo.`);
-    } catch {
-      toast.error("No se pudo activar el informe.");
-    } finally {
-      setOcupado(null);
-    }
-  };
-
   const descargar = async (inf: InformeItem, ext: string, nombre: string) => {
     setOcupado(`dl-${inf.id}`);
     try {
@@ -153,15 +145,14 @@ export function InformesEmpresa({
       <h2 className="font-display text-lg font-bold text-ink">Informes</h2>
       <p className="mt-1 text-[13px] text-muted">
         {esCliente
-          ? "Los 3 entregables: Informe Ejecutivo (gratis), Hoja de Ruta y Carta Gantt."
-          : "Informe Ejecutivo (gratuito). Los otros dos se habilitan al pasar a Cliente Suite."}
+          ? "Los 3 entregables. Al generar la Hoja de Ruta o la Carta Gantt se le mandan por correo."
+          : "Los 3 entregables. Al generar la Hoja de Ruta o la Carta Gantt se le mandan por correo, aunque la empresa todavía no sea Cliente Suite."}
       </p>
 
       <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {visibles.map((t) => {
           const inf = informes?.find((i) => i.tipo === t.tipo);
           const generando = ocupado === `gen-${t.tipo}`;
-          const activado = inf?.estado === "ACTIVADO";
           return (
             <div
               key={t.tipo}
@@ -189,19 +180,9 @@ export function InformesEmpresa({
                   </svg>
                 </span>
                 {inf ? (
-                  <span
-                    className={`inline-flex flex-none items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                      activado
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "bg-amber-50 text-amber-700"
-                    }`}
-                  >
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        activado ? "bg-emerald-500" : "bg-amber-500"
-                      }`}
-                    />
-                    {activado ? "Activado" : "Generado"}
+                  <span className="inline-flex flex-none items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    Entregado
                   </span>
                 ) : (
                   <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">
@@ -223,7 +204,13 @@ export function InformesEmpresa({
                 ) : !inf ? (
                   <button
                     type="button"
-                    onClick={() => setConfirmar({ tipo: t.tipo, nombre: t.nombre })}
+                    onClick={() =>
+                      setConfirmar({
+                        tipo: t.tipo,
+                        nombre: t.nombre,
+                        regenera: false,
+                      })
+                    }
                     disabled={generando}
                     className="rounded-lg bg-emerald-600 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
                   >
@@ -231,16 +218,6 @@ export function InformesEmpresa({
                   </button>
                 ) : (
                   <>
-                    {inf.estado === "GENERADO" && (
-                      <button
-                        type="button"
-                        onClick={() => activar(inf.id, t.nombre)}
-                        disabled={ocupado === `act-${inf.id}`}
-                        className="rounded-lg border border-emerald-300 px-4 py-2 text-[13px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 disabled:opacity-50"
-                      >
-                        {ocupado === `act-${inf.id}` ? "Activando…" : "Activar"}
-                      </button>
-                    )}
                     <button
                       type="button"
                       onClick={() => descargar(inf, t.ext, t.nombre)}
@@ -251,7 +228,13 @@ export function InformesEmpresa({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setConfirmar({ tipo: t.tipo, nombre: t.nombre })}
+                      onClick={() =>
+                        setConfirmar({
+                          tipo: t.tipo,
+                          nombre: t.nombre,
+                          regenera: true,
+                        })
+                      }
                       disabled={generando}
                       className="rounded-lg px-3 py-2 text-[13px] font-medium text-muted transition-colors hover:text-ink disabled:opacity-50"
                     >
@@ -268,14 +251,22 @@ export function InformesEmpresa({
       <ConfirmDialog
         abierto={confirmar !== null}
         tono="emerald"
-        titulo="Generar informe"
+        titulo={confirmar?.regenera ? 'Regenerar informe' : 'Generar informe'}
         mensaje={
           <>
-            ¿Estás seguro de generar el <strong>{confirmar?.nombre}</strong> para
-            la empresa <strong>{empresaNombre}</strong>?
+            <span className="block">
+              Estás {confirmar?.regenera ? 'regenerando' : 'creando'} el
+              documento <strong>{confirmar?.nombre}</strong> para la empresa{' '}
+              <strong>{empresaNombre}</strong>.
+            </span>
+            <span className="mt-2 block text-[13px] text-muted">
+              {confirmar?.regenera
+                ? 'Reemplaza el informe actual y se lo vuelve a mandar por correo a la empresa.'
+                : 'Al crearlo se le manda por correo a la empresa con el archivo adjunto.'}
+            </span>
           </>
         }
-        confirmarLabel="Generar"
+        confirmarLabel={confirmar?.regenera ? 'Regenerar' : 'Generar'}
         procesando={ocupado?.startsWith("gen-") ?? false}
         onConfirmar={() =>
           confirmar && generar(confirmar.tipo, confirmar.nombre)
