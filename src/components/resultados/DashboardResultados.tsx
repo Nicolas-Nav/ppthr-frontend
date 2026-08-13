@@ -857,7 +857,7 @@ export function DashboardResultados({
                     estado="bloqueado"
                     paso="Paso 2"
                     titulo="Plan de acción"
-                    precio="1 UF"
+                    precio="0,5 UF"
                     precioSuffix="pago único"
                     bullets={[
                       "Tu hoja de ruta con plazos",
@@ -1462,7 +1462,7 @@ export function DashboardResultados({
                         <p className="font-display text-[15px] font-bold text-ink">
                           Plan de acción
                         </p>
-                        <p className="text-[12px] text-muted">1 UF · pago único</p>
+                        <p className="text-[12px] text-muted">0,5 UF · pago único</p>
                       </div>
                     </div>
                     <p className="text-[13px] leading-relaxed text-copy">

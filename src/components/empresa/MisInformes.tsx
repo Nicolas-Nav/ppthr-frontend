@@ -310,7 +310,7 @@ export function MisInformes() {
                     </span>
                   ) : (
                     <span className="rounded-full bg-paper-2 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted">
-                      Plan · 1 UF
+                      Plan · 0,5 UF
                     </span>
                   )}
                 </div>
