@@ -29,6 +29,8 @@ interface ClienteSuiteDet {
   id: number;
   razonSocial: string;
   fechaAlta: string;
+  // true cuando la empresa ya usó la invitación y creó su contraseña.
+  cuentaActiva: boolean;
 }
 
 interface EmpresaDet {
@@ -218,12 +220,24 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
   async function convertir() {
     setProcesando(true);
     try {
-      await api.post("/clientes-suite", { empresaId });
+      const creado = await api.post<{ invitacionEnviada: boolean }>(
+        "/clientes-suite",
+        { empresaId },
+      );
       setConfirmacion(null);
       await cargar();
-      toast.exito(
-        `${empresa?.razonSocial ?? "La empresa"} ya es Cliente Suite. Ahora puedes enviarle la invitación de cuenta.`,
-      );
+      const nombre = empresa?.razonSocial ?? "La empresa";
+      if (creado?.invitacionEnviada) {
+        toast.exito(
+          `${nombre} ya es Cliente Suite. Le enviamos la invitación a ${empresa?.correo ?? "su correo"} para que cree su contraseña.`,
+        );
+      } else {
+        // La conversión es lo importante y ya quedó; el correo se reintenta a
+        // mano con "Reenviar invitación".
+        toast.error(
+          `${nombre} ya es Cliente Suite, pero no pudimos enviarle la invitación. Revisa su correo y reenvíala.`,
+        );
+      }
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "No se pudo convertir.");
     } finally {
@@ -239,7 +253,7 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
         clienteSuiteId: empresa.clienteSuite.id,
       });
       toast.exito(
-        `Invitación enviada a ${empresa.correo}. La empresa recibirá un correo con el link para crear su contraseña y entrar a su Suite.`,
+        `Invitación reenviada a ${empresa.correo}. El link anterior queda sin efecto.`,
       );
     } catch (e: unknown) {
       toast.error(
@@ -482,15 +496,18 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
               Convertir en Cliente Suite
             </button>
           )}
-          {esCliente && (
+          {/* La invitación ya sale al convertir. Este botón queda solo como
+              recuperación —el link caduca a los 7 días, o el correo puede
+              rebotar— y desaparece apenas la empresa activa su cuenta. */}
+          {esCliente && !empresa.clienteSuite?.cuentaActiva && (
             <button
               type="button"
               onClick={invitar}
               disabled={invitando}
-              title="Envía al correo de la empresa un link para que cree su contraseña"
-              className="rounded-xl bg-emerald-600 px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-50"
+              title="Vuelve a enviar el link para crear la contraseña (el anterior caduca a los 7 días)"
+              className="rounded-xl border border-emerald-300 px-4 py-2.5 text-[13px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 disabled:opacity-50"
             >
-              {invitando ? "Enviando…" : "Enviar invitación de cuenta"}
+              {invitando ? "Enviando…" : "Reenviar invitación"}
             </button>
           )}
           <button
@@ -515,9 +532,16 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
         titulo="Convertir en Cliente Suite"
         mensaje={
           <>
-            <strong>{empresa.razonSocial}</strong> pasará a ser Cliente Suite y
-            podrá acceder a su plataforma. Después podrás enviarle la invitación
-            de cuenta. Esta acción es irreversible.
+            <span className="block">
+              Estás convirtiendo la empresa{" "}
+              <strong>{empresa.razonSocial}</strong> en{" "}
+              <strong>Cliente Suite</strong>.
+            </span>
+            <span className="mt-2 block text-[13px] text-muted">
+              Le enviaremos de inmediato la invitación a{" "}
+              <strong>{empresa.correo}</strong> para que cree su contraseña y
+              entre a su plataforma. Esta acción es irreversible.
+            </span>
           </>
         }
         confirmarLabel="Convertir"

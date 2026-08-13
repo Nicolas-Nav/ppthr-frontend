@@ -25,6 +25,8 @@ interface EmpresaAdmin {
   region: string;
   createdAt: string;
   diagnosticos: DiagnosticoAdmin[];
+  // Solo el id: el listado únicamente necesita saber si contrató, no sus datos.
+  clienteSuite: { id: number } | null;
 }
 
 const PAGINA_SIZE = 10;
@@ -354,6 +356,7 @@ export function TablaEmpresas() {
                 <th className="px-4 py-3.5 font-semibold">Sector</th>
                 <th className="px-4 py-3.5 font-semibold">Contacto</th>
                 <th className="px-4 py-3.5 font-semibold">Estado</th>
+                <th className="px-4 py-3.5 font-semibold">Cliente</th>
                 <th className="px-4 py-3.5 font-semibold">Madurez</th>
                 <th className="px-4 py-3.5 font-semibold">Fecha</th>
                 <th className="px-4 py-3.5 text-center font-semibold">Ficha</th>
@@ -376,14 +379,20 @@ export function TablaEmpresas() {
                         >
                           {inicialDe(e.razonSocial)}
                         </span>
-                        <div className="min-w-0">
+                        {/* Tope de 22 caracteres: sin él, una razón social larga
+                            ensancha la tabla y empuja la página hacia la
+                            derecha. El nombre completo queda en el title. */}
+                        <div className="min-w-0 max-w-[22ch]">
                           <Link
                             href={`/empresas/${e.id}`}
+                            title={e.razonSocial}
                             className="block truncate font-semibold text-ink underline-offset-2 hover:text-emerald-700 hover:underline"
                           >
                             {e.razonSocial}
                           </Link>
-                          <div className="text-[12px] text-muted">{e.rut}</div>
+                          <div className="truncate text-[12px] text-muted">
+                            {e.rut}
+                          </div>
                         </div>
                       </div>
                     </td>
@@ -402,6 +411,27 @@ export function TablaEmpresas() {
                         />
                         {estado.label}
                       </span>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      {e.clienteSuite ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-navy-900/[0.06] px-2.5 py-1 text-[12px] font-semibold text-navy-800">
+                          <svg
+                            className="h-3 w-3"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={2.4}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden
+                          >
+                            <path d="m5 12 5 5L20 7" />
+                          </svg>
+                          Suite
+                        </span>
+                      ) : (
+                        <span className="text-[12px] text-muted">—</span>
+                      )}
                     </td>
                     <td className="px-4 py-3.5">
                       {madurez != null ? (
