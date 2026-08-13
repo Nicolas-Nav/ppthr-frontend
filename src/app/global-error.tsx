@@ -40,6 +40,11 @@ export default function GlobalError({
             >
               Reintentar
             </button>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages --
+                global-error reemplaza al layout raíz: el árbol de la app (y con
+                él el router de next/link) es justamente lo que falló. Un <a>
+                fuerza una recarga completa, que es lo único que garantiza
+                volver a un estado sano. */}
             <a
               href="/"
               className="rounded-xl border border-line px-5 py-2.5 text-sm font-semibold text-copy transition hover:bg-paper-2"

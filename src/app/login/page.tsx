@@ -76,7 +76,8 @@ export default function LoginPage() {
 
           <p className="max-w-xs text-[15px] leading-relaxed text-ondark-soft">
             ¿Aún no tienes cuenta? Se crea al contratar un plan después de tu
-            diagnóstico.
+            diagnóstico. Si ya te invitamos, revisa tu correo: la contraseña la
+            defines desde ese enlace.
           </p>
         </div>
       </aside>
