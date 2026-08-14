@@ -62,6 +62,32 @@ jobs:
       # que tsc solo no ve (rutas, uso de APIs de servidor en cliente, etc.).
       - run: npm run build
 
+  sast:
+    name: Análisis estático de seguridad
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      # p/react suma las reglas de XSS del framework, que es lo que más importa
+      # acá: la CSP todavía lleva 'unsafe-inline' en script-src.
+      - run: semgrep ci --config p/typescript --config p/react --config p/owasp-top-ten
+        env:
+          SEMGREP_RULES: p/secrets
+
+  imagen:
+    name: Vulnerabilidades de la imagen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ppthr-frontend:ci .
+      - uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ppthr-frontend:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
   cabeceras:
     name: Cabeceras de seguridad en producción
     runs-on: ubuntu-latest
