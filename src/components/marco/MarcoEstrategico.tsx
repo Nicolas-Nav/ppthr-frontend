@@ -277,6 +277,15 @@ const CAMPOS_MARCO = [
   "objetivos", "estrategias", "iniciativas", "kpis", "seguimiento", "puenteRrhh",
 ] as const;
 
+// El estado `marco` lleva además `empresa` (razón social, tamaño, sector,
+// rubro), que se muestra en el encabezado pero NO se guarda acá: vive en el
+// ClienteSuite y no está en el DTO del backend. Antes se mandaba igual y el
+// servidor lo descartaba en silencio; ahora el backend rechaza los campos que
+// no conoce, así que hay que mandar exactamente lo que es del Marco.
+function soloCamposMarco(m: Marco) {
+  return Object.fromEntries(CAMPOS_MARCO.map((k) => [k, m[k]]));
+}
+
 export function MarcoEstrategico({
   embedded = false,
 }: {
@@ -364,7 +373,7 @@ export function MarcoEstrategico({
       setGuardado(false);
       setGuardando(true);
       api
-        .put(`/marco-estrategico/${clienteSuiteId}`, marco)
+        .put(`/marco-estrategico/${clienteSuiteId}`, soloCamposMarco(marco))
         .then(() => {
           setGuardado(true);
           setGuardarError(false);
