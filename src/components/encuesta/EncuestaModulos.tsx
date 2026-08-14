@@ -107,8 +107,9 @@ async function esperarInforme(
   const limite = Date.now() + timeoutMs;
   while (Date.now() < limite) {
     try {
-      const { listo } = await api.get<{ listo: boolean }>(
-        `/encuestas/${token}/informe-ejecutivo/estado`,
+      const { listo } = await api.getConToken<{ listo: boolean }>(
+        "/encuestas/diagnostico/informe-ejecutivo/estado",
+        token,
       );
       if (listo) return;
     } catch {
@@ -171,17 +172,17 @@ export function EncuestaModulos({ token }: { token: string }) {
       try {
         const [preguntas, prog, diag, utm] = await Promise.all([
           api.get<PreguntaBank[]>(`/preguntas`),
-          api.get<Progreso>(`/encuestas/${token}/progreso`),
-          api.get<
+          api.getConToken<Progreso>("/encuestas/diagnostico/progreso", token),
+          api.getConToken<
             Diagnostico & { empresa?: { razonSocial: string; tamano?: string } }
-          >(`/encuestas/${token}`),
+          >("/encuestas/diagnostico", token),
           api
             .get<{ utmClp: number }>(`/configuracion/utm`)
             .catch(() => ({ utmClp: UTM_CLP_REFERENCIA })),
         ]);
         if (!vivo) return;
         if (diag?.estado === "COMPLETADO") {
-          router.replace(`/resultados/${token}`);
+          router.replace(`/resultados#${token}`);
           return;
         }
         // Semilla de respuestas desde el progreso (las ya respondidas).
@@ -395,7 +396,7 @@ export function EncuestaModulos({ token }: { token: string }) {
       setGuardando(true);
       colaRef.current = colaRef.current.then(async () => {
         try {
-          await api.post(`/encuestas/${token}/respuestas`, {
+          await api.postConToken("/encuestas/diagnostico/respuestas", token, {
             preguntaId: pregunta.id,
             ...campos,
           });
@@ -424,7 +425,7 @@ export function EncuestaModulos({ token }: { token: string }) {
     setErrorGuardado(null);
     try {
       await colaRef.current; // asegura que todas las respuestas quedaron guardadas
-      await api.post(`/encuestas/${token}/finalizar`);
+      await api.postConToken("/encuestas/diagnostico/finalizar", token);
       // El diagnóstico ya quedó COMPLETADO; espera (con tope) a que el
       // informe termine de generarse para que la descarga en Resultados
       // funcione al primer intento.
@@ -432,7 +433,7 @@ export function EncuestaModulos({ token }: { token: string }) {
       setFinalizarListo(true);
       // Deja ver el "¡Listo!" del overlay antes de navegar.
       await new Promise((r) => setTimeout(r, 450));
-      router.push(`/resultados/${token}`);
+      router.push(`/resultados#${token}`);
     } catch (e) {
       // api.ts ya extrae el mensaje real del backend (ej. "Faltan 3 preguntas
       // por responder" del 400 de completitud) — mostrarlo tal cual en vez de
@@ -490,7 +491,16 @@ export function EncuestaModulos({ token }: { token: string }) {
             className="flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-white/10 text-ondark transition-colors hover:bg-white/20 lg:hidden"
             aria-label="Abrir menú"
           >
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <svg
+              className="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
               <path d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
@@ -546,7 +556,16 @@ export function EncuestaModulos({ token }: { token: string }) {
                 className="flex h-8 w-8 items-center justify-center rounded-lg bg-paper-2 text-muted hover:text-ink"
                 aria-label="Cerrar menú"
               >
-                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <svg
+                  className="h-4 w-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.5}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
                   <path d="M18 6 6 18M6 6l12 12" />
                 </svg>
               </button>
@@ -566,37 +585,73 @@ export function EncuestaModulos({ token }: { token: string }) {
               )}
               <nav className="flex flex-col gap-1">
                 <button
-                  onClick={() => { abrirVista(RESUMEN); setMenuMovilAbierto(false); }}
+                  onClick={() => {
+                    abrirVista(RESUMEN);
+                    setMenuMovilAbierto(false);
+                  }}
                   className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
                     enResumen
                       ? "border-emerald-300 bg-white shadow-sm"
                       : "border-transparent hover:bg-paper-2"
                   }`}
                 >
-                  <span className={`flex h-8 w-8 flex-none items-center justify-center rounded-lg ${enResumen ? "bg-emerald-500 text-white" : "bg-paper-2 text-navy-700"}`}>
-                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      <path d="m3 10.5 9-7 9 7" /><path d="M5 9.5V21h5v-6h4v6h5V9.5" />
+                  <span
+                    className={`flex h-8 w-8 flex-none items-center justify-center rounded-lg ${enResumen ? "bg-emerald-500 text-white" : "bg-paper-2 text-navy-700"}`}
+                  >
+                    <svg
+                      className="h-4 w-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden
+                    >
+                      <path d="m3 10.5 9-7 9 7" />
+                      <path d="M5 9.5V21h5v-6h4v6h5V9.5" />
                     </svg>
                   </span>
-                  <span className="text-[13px] font-semibold text-ink">Inicio</span>
+                  <span className="text-[13px] font-semibold text-ink">
+                    Inicio
+                  </span>
                 </button>
 
                 <button
-                  onClick={() => { abrirVista(GUIA); setMenuMovilAbierto(false); }}
+                  onClick={() => {
+                    abrirVista(GUIA);
+                    setMenuMovilAbierto(false);
+                  }}
                   className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
                     vista === GUIA
                       ? "border-emerald-300 bg-white shadow-sm"
                       : "border-transparent hover:bg-paper-2"
                   }`}
                 >
-                  <span className={`flex h-8 w-8 flex-none items-center justify-center rounded-lg ${vista === GUIA ? "bg-emerald-500 text-white" : "bg-paper-2 text-navy-700"}`}>
-                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      <rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 9h4M4 13h4M4 17h4" />
+                  <span
+                    className={`flex h-8 w-8 flex-none items-center justify-center rounded-lg ${vista === GUIA ? "bg-emerald-500 text-white" : "bg-paper-2 text-navy-700"}`}
+                  >
+                    <svg
+                      className="h-4 w-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden
+                    >
+                      <rect x="4" y="4" width="16" height="16" rx="2" />
+                      <path d="M4 9h4M4 13h4M4 17h4" />
                     </svg>
                   </span>
                   <span>
-                    <span className="block text-[13px] font-semibold text-ink">Guía por tamaño</span>
-                    <span className="block text-[11px] text-muted">Buenas prácticas RR.HH.</span>
+                    <span className="block text-[13px] font-semibold text-ink">
+                      Guía por tamaño
+                    </span>
+                    <span className="block text-[11px] text-muted">
+                      Buenas prácticas RR.HH.
+                    </span>
                   </span>
                 </button>
 
@@ -612,14 +667,19 @@ export function EncuestaModulos({ token }: { token: string }) {
                   return (
                     <button
                       key={d.dimension}
-                      onClick={() => { abrirVista(d.dimension); setMenuMovilAbierto(false); }}
+                      onClick={() => {
+                        abrirVista(d.dimension);
+                        setMenuMovilAbierto(false);
+                      }}
                       className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
                         activo
                           ? "border-emerald-300 bg-white shadow-sm"
                           : "border-transparent hover:bg-paper-2"
                       }`}
                     >
-                      <span className={`flex h-8 w-8 flex-none items-center justify-center rounded-lg text-[12px] font-bold tabular-nums ${activo ? "bg-emerald-500 text-white" : "bg-paper-2 text-navy-700"}`}>
+                      <span
+                        className={`flex h-8 w-8 flex-none items-center justify-center rounded-lg text-[12px] font-bold tabular-nums ${activo ? "bg-emerald-500 text-white" : "bg-paper-2 text-navy-700"}`}
+                      >
                         {i + 1}
                       </span>
                       <span className="min-w-0 flex-1">
@@ -636,7 +696,16 @@ export function EncuestaModulos({ token }: { token: string }) {
                         </span>
                       </span>
                       {listo && (
-                        <svg className="h-4 w-4 flex-none text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <svg
+                          className="h-4 w-4 flex-none text-emerald-500"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={2.5}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden
+                        >
                           <path d="M20 6 9 17l-5-5" />
                         </svg>
                       )}
@@ -1164,7 +1233,10 @@ function calcMultaExposicion(preguntas: PreguntaProgreso[], utmClp: number) {
   for (const p of preguntas) {
     // PARCIAL expone a multa igual que NO_CUMPLE: la obligación le aplica a
     // la empresa y está a medias. NA no, porque no le aplica.
-    if (p.valorCumplimiento !== "NO_CUMPLE" && p.valorCumplimiento !== "PARCIAL")
+    if (
+      p.valorCumplimiento !== "NO_CUMPLE" &&
+      p.valorCumplimiento !== "PARCIAL"
+    )
       continue;
     count += 1;
     if (p.multaUtmMin == null || p.multaUtmMax == null) {

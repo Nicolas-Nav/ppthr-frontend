@@ -30,7 +30,7 @@ export function RestablecerPassword({ token }: { token: string }) {
   useEffect(() => {
     let vivo = true;
     api
-      .get<DatosReset>(`/usuarios/reset/${token}`)
+      .getConToken<DatosReset>("/usuarios/reset", token)
       .then((d) => {
         if (vivo) setDatos(d);
       })
@@ -92,7 +92,10 @@ export function RestablecerPassword({ token }: { token: string }) {
           </p>
           <p className="mt-1 text-[13px] leading-relaxed text-muted">
             Pide uno nuevo desde{" "}
-            <Link href="/recuperar" className="font-semibold text-emerald-700 hover:underline">
+            <Link
+              href="/recuperar"
+              className="font-semibold text-emerald-700 hover:underline"
+            >
               recuperar contraseña
             </Link>
             .
