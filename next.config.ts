@@ -9,11 +9,11 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? "";
 // solo script inyectado puede leer el JWT de localStorage y exfiltrarlo
 // (hallazgo F-02 del análisis de seguridad).
 //
-// 'unsafe-inline' en script-src es una concesión temporal: Next inyecta scripts
-// inline para el bootstrap y el streaming de RSC. Quitarlo exige nonces por
-// petición, que a su vez obligan a renderizado dinámico — se hace cuando se
-// migre la sesión a cookies (F-02b). En style-src es permanente: Tailwind v4 y
-// next/font inyectan estilos inline.
+// 'unsafe-inline' en script-src es la política PERMISIVA, la que sigue vigente
+// mientras la estricta (con nonce, en src/proxy.ts) va en Report-Only. Cuando se
+// active CSP_OBLIGATORIA=true, esta deja de emitirse para no solaparse con
+// aquella. En style-src es permanente: Tailwind v4 y next/font inyectan estilos
+// inline y no admiten nonce.
 const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
@@ -32,8 +32,14 @@ const CSP = [
   "upgrade-insecure-requests",
 ].join("; ");
 
+// Con la CSP estricta ya obligatoria, esta sobra: dos cabeceras se aplican a la
+// vez y la intersección confunde a quien depure una violación.
+const CSP_ESTRICTA_ACTIVA = process.env.CSP_OBLIGATORIA === "true";
+
 const CABECERAS_SEGURIDAD = [
-  { key: "Content-Security-Policy", value: CSP },
+  ...(CSP_ESTRICTA_ACTIVA
+    ? []
+    : [{ key: "Content-Security-Policy", value: CSP }]),
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
