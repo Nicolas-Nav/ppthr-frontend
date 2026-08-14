@@ -84,7 +84,8 @@ function rutValido(rut: string): boolean {
 
 function validar(f: FormState): Errores {
   const e: Errores = {};
-  if (!f.razonSocial.trim()) e.razonSocial = "Ingresa el nombre o razón social.";
+  if (!f.razonSocial.trim())
+    e.razonSocial = "Ingresa el nombre o razón social.";
   if (!f.rut.trim()) e.rut = "Ingresa el RUT de la empresa.";
   else if (!rutValido(f.rut))
     e.rut = "Revisa el RUT: el número o el dígito verificador no calzan.";
@@ -165,7 +166,8 @@ export function FormularioEmpresa() {
       contacto: form.contacto.trim(),
       correo: form.correo.trim(),
       ...(form.telefono.trim() && { telefono: form.telefono.trim() }),
-      ...(esServicios && form.areaServicio && { areaServicio: form.areaServicio }),
+      ...(esServicios &&
+        form.areaServicio && { areaServicio: form.areaServicio }),
       ...(esServicios &&
         form.industriaCliente && { industriaCliente: form.industriaCliente }),
     };
@@ -186,7 +188,7 @@ export function FormularioEmpresa() {
           versionPolitica: VERSION_POLITICA,
         },
       );
-      router.push(`/encuesta/${empresa.diagnostico.tokenContinuacion}`);
+      router.push(`/encuesta#${empresa.diagnostico.tokenContinuacion}`);
     } catch (err) {
       // Si el backend devolvió un motivo (ej. validación), lo mostramos; si no
       // (caída de red), el mensaje genérico.
@@ -264,8 +266,7 @@ export function FormularioEmpresa() {
           />
         </Campo>
 
-        <Campo label="Tamaño de la empresa"
-          hint="según el N de trabajadores">
+        <Campo label="Tamaño de la empresa" hint="según el N de trabajadores">
           <div
             aria-readonly="true"
             className={`${inputCls()} flex items-center ${
@@ -321,10 +322,7 @@ export function FormularioEmpresa() {
                 />
               </Campo>
 
-              <Campo
-                label="¿A qué industria presta servicios?"
-                hint="opcional"
-              >
+              <Campo label="¿A qué industria presta servicios?" hint="opcional">
                 <SelectConOtro
                   opciones={OPCIONES_FIJAS.INDUSTRIA}
                   value={form.industriaCliente}

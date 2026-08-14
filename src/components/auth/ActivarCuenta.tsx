@@ -30,7 +30,7 @@ export function ActivarCuenta({ token }: { token: string }) {
   useEffect(() => {
     let vivo = true;
     api
-      .get<DatosActivacion>(`/usuarios/activacion/${token}`)
+      .getConToken<DatosActivacion>("/usuarios/activacion", token)
       .then((d) => {
         if (vivo) setDatos(d);
       })
@@ -144,7 +144,10 @@ export function ActivarCuenta({ token }: { token: string }) {
           </form>
           <p className="mt-4 text-center text-[12px] text-muted">
             ¿Ya tienes cuenta?{" "}
-            <Link href="/login" className="font-semibold text-emerald-700 hover:underline">
+            <Link
+              href="/login"
+              className="font-semibold text-emerald-700 hover:underline"
+            >
               Inicia sesión
             </Link>
           </p>

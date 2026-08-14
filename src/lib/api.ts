@@ -39,13 +39,17 @@ async function enviar(
     // La sesión va en cookie HttpOnly (F-02b): sin esto el navegador no la
     // manda, porque en producción el backend está en otro dominio.
     credentials: "include",
+    ...options,
+    // Va DESPUÉS del spread y fusionando: si `options` trajera su propio
+    // `headers` y se dejara que el spread ganara, se perderían el
+    // Content-Type y el token CSRF, y toda escritura empezaría a dar 403.
     headers: {
       "Content-Type": "application/json",
       // Contra CSRF: el backend compara esta cabecera con su cookie. Una
       // página de otro sitio no puede ponerla porque no puede leer el valor.
       ...(csrf && !SEGUROS.has(metodo) ? { "X-CSRF-Token": csrf } : {}),
+      ...(options?.headers as Record<string, string> | undefined),
     },
-    ...options,
   });
 }
 
@@ -145,9 +149,38 @@ async function request<T>(
   }
 }
 
+/**
+ * Cabecera por la que viajan los tokens de un solo uso (H-01).
+ *
+ * No van en la URL: Cloud Run escribe la URL completa de cada petición en sus
+ * logs, y ahí quedaba un token de reset válido —suficiente para tomar la
+ * cuenta— a la vista de cualquiera con acceso a los logs del proyecto. Las
+ * cabeceras no se registran.
+ */
+export const CABECERA_TOKEN = "X-Ppthr-Token";
+
 export const api = {
   get: <T>(path: string, timeoutMs?: number) =>
     request<T>(path, undefined, timeoutMs),
+  /** GET con un token de un solo uso en la cabecera (reset, activación). */
+  getConToken: <T>(path: string, token: string, timeoutMs?: number) =>
+    request<T>(path, { headers: { [CABECERA_TOKEN]: token } }, timeoutMs),
+  /** POST autorizado por token de diagnóstico (encuesta pública). */
+  postConToken: <T>(
+    path: string,
+    token: string,
+    body?: unknown,
+    timeoutMs?: number,
+  ) =>
+    request<T>(
+      path,
+      {
+        method: "POST",
+        headers: { [CABECERA_TOKEN]: token },
+        body: body ? JSON.stringify(body) : undefined,
+      },
+      timeoutMs,
+    ),
   post: <T>(path: string, body?: unknown, timeoutMs?: number) =>
     request<T>(
       path,

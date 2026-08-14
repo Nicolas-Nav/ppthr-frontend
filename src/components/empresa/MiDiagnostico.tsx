@@ -16,13 +16,19 @@ interface DiagnosticoCli {
   fecha: string;
 }
 interface ClienteSuiteResp {
-  empresa: { id: number; razonSocial: string; diagnosticos: DiagnosticoCli[] } | null;
+  empresa: {
+    id: number;
+    razonSocial: string;
+    diagnosticos: DiagnosticoCli[];
+  } | null;
 }
 
 export function MiDiagnostico() {
   const router = useRouter();
   const [csId] = useState<number | null>(() =>
-    typeof window === "undefined" ? null : (sesionActiva()?.clienteSuiteId ?? null),
+    typeof window === "undefined"
+      ? null
+      : (sesionActiva()?.clienteSuiteId ?? null),
   );
   const [data, setData] = useState<ClienteSuiteResp | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +45,7 @@ export function MiDiagnostico() {
       const diag = await api.post<{ tokenContinuacion: string }>(
         `/encuestas/iniciar`,
       );
-      router.push(`/encuesta/${diag.tokenContinuacion}`);
+      router.push(`/encuesta#${diag.tokenContinuacion}`);
     } catch {
       setError("No se pudo crear el diagnóstico. Intenta de nuevo.");
       setCreando(false);
@@ -104,9 +110,11 @@ export function MiDiagnostico() {
 
       {data && !completado && enCurso && (
         <section className="mt-6 max-w-xl rounded-2xl border border-line bg-white p-6">
-          <p className="text-[15px] text-ink">Tienes un diagnóstico en curso.</p>
+          <p className="text-[15px] text-ink">
+            Tienes un diagnóstico en curso.
+          </p>
           <Link
-            href={`/encuesta/${enCurso.tokenContinuacion}`}
+            href={`/encuesta#${enCurso.tokenContinuacion}`}
             className="mt-4 inline-block rounded-xl bg-emerald-600 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-emerald-700"
           >
             Continuar mi diagnóstico →

@@ -238,7 +238,7 @@ function fortMej(preguntas: PreguntaProgreso[]) {
   return { forts, mejs };
 }
 
-// ── Tipos de la respuesta del backend (GET /encuestas/:token) ────────────────
+// ── Tipos de la respuesta del backend (GET /encuestas/diagnostico) ──────────
 interface DimensionResultadoApi {
   dimension: string;
   porcentaje: string | number;
@@ -394,15 +394,21 @@ export function DashboardResultados({
     (async () => {
       try {
         const [d, prog, utm] = await Promise.all([
-          api.get<DiagnosticoResultadoApi>(`/encuestas/${diagnosticoId}`),
-          api.get<Progreso>(`/encuestas/${diagnosticoId}/progreso`),
+          api.getConToken<DiagnosticoResultadoApi>(
+            "/encuestas/diagnostico",
+            diagnosticoId,
+          ),
+          api.getConToken<Progreso>(
+            "/encuestas/diagnostico/progreso",
+            diagnosticoId,
+          ),
           api
             .get<{ utmClp: number }>(`/configuracion/utm`)
             .catch(() => ({ utmClp: UTM_CLP_REFERENCIA })),
         ]);
         if (!vivo) return;
         if (d.estado !== "COMPLETADO") {
-          router.replace(`/encuesta/${diagnosticoId}`);
+          router.replace(`/encuesta#${diagnosticoId}`);
           return;
         }
         setDiag(d);
@@ -444,9 +450,10 @@ export function DashboardResultados({
     setDescargandoInforme(true);
     try {
       await descargarArchivo(
-        `/encuestas/${diagnosticoId}/informe-ejecutivo`,
+        "/encuestas/diagnostico/informe-ejecutivo",
         "Informe_Ejecutivo.pdf",
         "GET",
+        diagnosticoId,
       );
     } catch {
       toast.error(
@@ -466,10 +473,11 @@ export function DashboardResultados({
       // Autorizado por el token del diagnóstico actual (esta página es pública
       // y no hay sesión): el backend saca de ahí la empresa, sin recibir un id
       // que se pueda cambiar por el de otra.
-      const nuevo = await api.post<{ tokenContinuacion: string }>(
-        `/encuestas/${diagnosticoId}/rehacer`,
+      const nuevo = await api.postConToken<{ tokenContinuacion: string }>(
+        "/encuestas/diagnostico/rehacer",
+        diagnosticoId,
       );
-      router.push(`/encuesta/${nuevo.tokenContinuacion}`);
+      router.push(`/encuesta#${nuevo.tokenContinuacion}`);
     } catch {
       setReiniciando(false);
     }
@@ -557,190 +565,194 @@ export function DashboardResultados({
       {/* Barra superior estilo encuesta — 100 % completado. Oculta al embeber
           en la Suite (que ya tiene su propia topbar). */}
       {!embebido && (
-      <header className="sticky top-0 z-30 border-b border-line bg-navy-900 text-ondark shadow-[0_1px_0_rgba(255,255,255,0.04)]">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4">
-          <Logo variant="light" height={40} />
-          <div className="order-3 w-full sm:order-2 sm:w-auto sm:flex-1">
-            <div className="flex items-center gap-3">
-              <div className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-white/10">
-                <div className="h-full w-full rounded-full bg-gradient-to-r from-emerald-600 via-emerald-500 to-emerald-300" />
+        <header className="sticky top-0 z-30 border-b border-line bg-navy-900 text-ondark shadow-[0_1px_0_rgba(255,255,255,0.04)]">
+          <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4">
+            <Logo variant="light" height={40} />
+            <div className="order-3 w-full sm:order-2 sm:w-auto sm:flex-1">
+              <div className="flex items-center gap-3">
+                <div className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full w-full rounded-full bg-gradient-to-r from-emerald-600 via-emerald-500 to-emerald-300" />
+                </div>
+                <span className="text-[13px] font-bold tabular-nums text-emerald-300">
+                  100%
+                </span>
               </div>
-              <span className="text-[13px] font-bold tabular-nums text-emerald-300">
-                100%
-              </span>
+              <p className="mt-1 text-[12px] text-ondark-soft">
+                Diagnóstico completado
+              </p>
             </div>
-            <p className="mt-1 text-[12px] text-ondark-soft">
-              Diagnóstico completado
-            </p>
           </div>
-        </div>
-      </header>
+        </header>
       )}
 
-      <div className={embebido ? "w-full" : "mx-auto w-full max-w-[1440px] px-6 py-8"}>
+      <div
+        className={
+          embebido ? "w-full" : "mx-auto w-full max-w-[1440px] px-6 py-8"
+        }
+      >
         <div className={embebido ? "" : "grid gap-8 lg:grid-cols-[264px_1fr]"}>
           {/* Sidebar estilo encuesta: Inicio + las 8 categorías. Oculto al
               embeber en la Suite (que ya tiene sus menús laterales). */}
           {!embebido && (
-          <aside className="hidden lg:block">
-            <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto">
-              {diag.empresa?.razonSocial && (
-                <div className="mb-5 px-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-700">
-                    Empresa
-                  </p>
-                  <p className="mt-0.5 font-display text-xl font-bold leading-tight text-ink">
-                    {diag.empresa.razonSocial}
-                  </p>
-                </div>
-              )}
-              <nav className="flex flex-col gap-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setVistaGuia(false);
-                    irA("top");
-                  }}
-                  className={`flex items-center gap-3 rounded-xl border px-3 py-1.5 text-left transition-colors ${
-                    vistaGuia
-                      ? "border-transparent hover:bg-white hover:shadow-sm"
-                      : "border-emerald-300 bg-white shadow-sm"
-                  }`}
-                >
-                  <span
-                    className={`flex h-7 w-7 flex-none items-center justify-center rounded-lg ${
+            <aside className="hidden lg:block">
+              <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto">
+                {diag.empresa?.razonSocial && (
+                  <div className="mb-5 px-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-700">
+                      Empresa
+                    </p>
+                    <p className="mt-0.5 font-display text-xl font-bold leading-tight text-ink">
+                      {diag.empresa.razonSocial}
+                    </p>
+                  </div>
+                )}
+                <nav className="flex flex-col gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVistaGuia(false);
+                      irA("top");
+                    }}
+                    className={`flex items-center gap-3 rounded-xl border px-3 py-1.5 text-left transition-colors ${
                       vistaGuia
-                        ? "bg-paper-2 text-navy-700"
-                        : "bg-emerald-500 text-white"
+                        ? "border-transparent hover:bg-white hover:shadow-sm"
+                        : "border-emerald-300 bg-white shadow-sm"
                     }`}
                   >
-                    <svg
-                      className="h-5 w-5"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden
+                    <span
+                      className={`flex h-7 w-7 flex-none items-center justify-center rounded-lg ${
+                        vistaGuia
+                          ? "bg-paper-2 text-navy-700"
+                          : "bg-emerald-500 text-white"
+                      }`}
                     >
-                      <path d="m3 10.5 9-7 9 7" />
-                      <path d="M5 9.5V21h5v-6h4v6h5V9.5" />
-                    </svg>
-                  </span>
-                  <span className="text-[13px] font-semibold text-ink">
-                    Inicio
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setVistaGuia(true);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                  className={`flex items-center gap-3 rounded-xl border px-3 py-1.5 text-left transition-colors ${
-                    vistaGuia
-                      ? "border-emerald-300 bg-white shadow-sm"
-                      : "border-transparent hover:bg-white hover:shadow-sm"
-                  }`}
-                >
-                  <span
-                    className={`flex h-7 w-7 flex-none items-center justify-center rounded-lg ${
-                      vistaGuia
-                        ? "bg-emerald-500 text-white"
-                        : "bg-paper-2 text-navy-700"
-                    }`}
-                  >
-                    <svg
-                      className="h-5 w-5"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden
-                    >
-                      <rect x="4" y="4" width="16" height="16" rx="2" />
-                      <path d="M4 9h4M4 13h4M4 17h4" />
-                    </svg>
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-[13px] font-semibold text-ink">
-                      Guía por tamaño
-                    </span>
-                    <span className="block text-[11px] text-muted">
-                      Nivel esperado a tu tamaño
-                    </span>
-                  </span>
-                </button>
-
-                <div className="my-1.5 h-px bg-line" />
-                <button
-                  type="button"
-                  onClick={() => setCatMenuAbierto((v) => !v)}
-                  className="flex items-center justify-between px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted transition-colors hover:text-ink"
-                >
-                  Categorías
-                  <svg
-                    className={`h-3.5 w-3.5 transition-transform ${
-                      catMenuAbierto ? "" : "-rotate-90"
-                    }`}
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2.5}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden
-                  >
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                </button>
-
-                {catMenuAbierto &&
-                  categorias.map((c) => {
-                    const s = semaforo(c.pct);
-                    return (
-                      <button
-                        key={c.meta.dimension}
-                        type="button"
-                        onClick={() =>
-                          irACategoria(c.meta.dimension, c.meta.slug)
-                        }
-                        className="flex items-center gap-3 rounded-xl border border-transparent px-3 py-1.5 text-left transition-colors hover:bg-white hover:shadow-sm"
+                      <svg
+                        className="h-5 w-5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden
                       >
-                        <span className="flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-paper-2 text-navy-700">
-                          <DimensionIcon
-                            slug={c.meta.slug}
-                            className="h-5 w-5"
-                          />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13px] font-semibold text-ink">
-                            {c.meta.nombre}
+                        <path d="m3 10.5 9-7 9 7" />
+                        <path d="M5 9.5V21h5v-6h4v6h5V9.5" />
+                      </svg>
+                    </span>
+                    <span className="text-[13px] font-semibold text-ink">
+                      Inicio
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVistaGuia(true);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className={`flex items-center gap-3 rounded-xl border px-3 py-1.5 text-left transition-colors ${
+                      vistaGuia
+                        ? "border-emerald-300 bg-white shadow-sm"
+                        : "border-transparent hover:bg-white hover:shadow-sm"
+                    }`}
+                  >
+                    <span
+                      className={`flex h-7 w-7 flex-none items-center justify-center rounded-lg ${
+                        vistaGuia
+                          ? "bg-emerald-500 text-white"
+                          : "bg-paper-2 text-navy-700"
+                      }`}
+                    >
+                      <svg
+                        className="h-5 w-5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden
+                      >
+                        <rect x="4" y="4" width="16" height="16" rx="2" />
+                        <path d="M4 9h4M4 13h4M4 17h4" />
+                      </svg>
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[13px] font-semibold text-ink">
+                        Guía por tamaño
+                      </span>
+                      <span className="block text-[11px] text-muted">
+                        Nivel esperado a tu tamaño
+                      </span>
+                    </span>
+                  </button>
+
+                  <div className="my-1.5 h-px bg-line" />
+                  <button
+                    type="button"
+                    onClick={() => setCatMenuAbierto((v) => !v)}
+                    className="flex items-center justify-between px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted transition-colors hover:text-ink"
+                  >
+                    Categorías
+                    <svg
+                      className={`h-3.5 w-3.5 transition-transform ${
+                        catMenuAbierto ? "" : "-rotate-90"
+                      }`}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2.5}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden
+                    >
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </button>
+
+                  {catMenuAbierto &&
+                    categorias.map((c) => {
+                      const s = semaforo(c.pct);
+                      return (
+                        <button
+                          key={c.meta.dimension}
+                          type="button"
+                          onClick={() =>
+                            irACategoria(c.meta.dimension, c.meta.slug)
+                          }
+                          className="flex items-center gap-3 rounded-xl border border-transparent px-3 py-1.5 text-left transition-colors hover:bg-white hover:shadow-sm"
+                        >
+                          <span className="flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-paper-2 text-navy-700">
+                            <DimensionIcon
+                              slug={c.meta.slug}
+                              className="h-5 w-5"
+                            />
                           </span>
-                          <span className="mt-1 flex items-center gap-2">
-                            <span className="h-1 flex-1 overflow-hidden rounded-full bg-paper-2">
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13px] font-semibold text-ink">
+                              {c.meta.nombre}
+                            </span>
+                            <span className="mt-1 flex items-center gap-2">
+                              <span className="h-1 flex-1 overflow-hidden rounded-full bg-paper-2">
+                                <span
+                                  className={`block h-full rounded-full ${s.barra}`}
+                                  style={{ width: `${Math.max(c.pct, 2)}%` }}
+                                />
+                              </span>
                               <span
-                                className={`block h-full rounded-full ${s.barra}`}
-                                style={{ width: `${Math.max(c.pct, 2)}%` }}
-                              />
-                            </span>
-                            <span
-                              className={`text-[11px] font-bold tabular-nums ${s.texto}`}
-                            >
-                              {c.pct}%
+                                className={`text-[11px] font-bold tabular-nums ${s.texto}`}
+                              >
+                                {c.pct}%
+                              </span>
                             </span>
                           </span>
-                        </span>
-                      </button>
-                    );
-                  })}
-              </nav>
-            </div>
-          </aside>
+                        </button>
+                      );
+                    })}
+                </nav>
+              </div>
+            </aside>
           )}
 
           <div className="min-w-0">
@@ -752,13 +764,7 @@ export function DashboardResultados({
             )}
             {/* Siempre flex-col: las secciones se reordenan con `order` (ver
                 "Lleva tu diagnóstico al siguiente nivel", que va al final). */}
-            <div
-              className={
-                vistaGuia
-                  ? "hidden"
-                  : "flex flex-col gap-10"
-              }
-            >
+            <div className={vistaGuia ? "hidden" : "flex flex-col gap-10"}>
               {/* ① Hero card estilo encuesta */}
               <section className="dg-fade-up relative overflow-hidden rounded-3xl bg-navy-900 text-ondark">
                 <RadarDiagnostico
@@ -790,8 +796,8 @@ export function DashboardResultados({
                     {diag.empresa?.razonSocial
                       ? `${diag.empresa.razonSocial} · `
                       : ""}
-                    Basado en tus respuestas (escala 1–5) y organizado por las
-                    8 categorías de la suite, este es tu Nivel de Madurez
+                    Basado en tus respuestas (escala 1–5) y organizado por las 8
+                    categorías de la suite, este es tu Nivel de Madurez
                     Organizacional.
                   </p>
                 </div>
@@ -950,7 +956,6 @@ export function DashboardResultados({
               {/* Banner de puntaje: barras + dona + nivel + chips */}
               <section className="dg-fade-up rounded-2xl border border-line bg-white p-6 sm:p-8">
                 <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-end">
-
                   {/* Dona */}
                   <div className="relative flex-none">
                     <svg viewBox="0 0 80 80" className="h-28 w-28 -rotate-90">
@@ -1011,7 +1016,10 @@ export function DashboardResultados({
 
                   {/* Gráfico de barras — derecha, solo sm+ */}
                   <div className="hidden flex-none sm:block">
-                    <div className="flex items-end gap-2.5" style={{ height: 140 }}>
+                    <div
+                      className="flex items-end gap-2.5"
+                      style={{ height: 140 }}
+                    >
                       {NIVELES.map((n, i) => {
                         const activo = i === iNivel;
                         const superado = i < iNivel;
@@ -1181,7 +1189,16 @@ export function DashboardResultados({
                   <div className="rounded-xl bg-emerald-50/70 p-4">
                     <div className="mb-4 flex items-center gap-2.5">
                       <span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-emerald-500 text-white">
-                        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <svg
+                          className="h-3.5 w-3.5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={2.5}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden
+                        >
                           <path d="M20 6 9 17l-5-5" />
                         </svg>
                       </span>
@@ -1219,7 +1236,16 @@ export function DashboardResultados({
                   <div className="rounded-xl bg-rose-50/70 p-4">
                     <div className="mb-4 flex items-center gap-2.5">
                       <span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-rose-500 text-white">
-                        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <svg
+                          className="h-3.5 w-3.5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={2.5}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden
+                        >
                           <path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
                         </svg>
                       </span>
@@ -1362,8 +1388,8 @@ export function DashboardResultados({
                               </div>
                               <div>
                                 <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-rose-600">
-                                  {esLegal ? "No cumple" : "Puntos a mejorar"}{" "}
-                                  ({mejs.length})
+                                  {esLegal ? "No cumple" : "Puntos a mejorar"} (
+                                  {mejs.length})
                                 </p>
                                 {mejs.length ? (
                                   <ul className="space-y-1.5">
@@ -1453,7 +1479,16 @@ export function DashboardResultados({
                   <div className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6">
                     <div className="flex items-start gap-3">
                       <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-navy-900 text-ondark">
-                        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <svg
+                          className="h-5 w-5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={2}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden
+                        >
                           <path d="M9 11l3 3L22 4" />
                           <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
                         </svg>
@@ -1462,7 +1497,9 @@ export function DashboardResultados({
                         <p className="font-display text-[15px] font-bold text-ink">
                           Plan de acción
                         </p>
-                        <p className="text-[12px] text-muted">0,5 UF · pago único</p>
+                        <p className="text-[12px] text-muted">
+                          0,5 UF · pago único
+                        </p>
                       </div>
                     </div>
                     <p className="text-[13px] leading-relaxed text-copy">
@@ -1471,7 +1508,18 @@ export function DashboardResultados({
                     </p>
                     {solicitados.has("plan") ? (
                       <p className="flex items-center gap-1.5 text-[13px] font-semibold text-emerald-700">
-                        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6 9 17l-5-5"/></svg>
+                        <svg
+                          className="h-4 w-4"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={2.5}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden
+                        >
+                          <path d="M20 6 9 17l-5-5" />
+                        </svg>
                         Solicitud enviada. Te contactaremos pronto.
                       </p>
                     ) : (
@@ -1498,7 +1546,16 @@ export function DashboardResultados({
                   <div className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6">
                     <div className="flex items-start gap-3">
                       <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-emerald-600 text-white">
-                        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <svg
+                          className="h-5 w-5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={2}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden
+                        >
                           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
                           <circle cx="9" cy="7" r="4" />
                           <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
@@ -1517,7 +1574,18 @@ export function DashboardResultados({
                     </p>
                     {solicitados.has("acompanamiento") ? (
                       <p className="flex items-center gap-1.5 text-[13px] font-semibold text-emerald-700">
-                        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6 9 17l-5-5"/></svg>
+                        <svg
+                          className="h-4 w-4"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={2.5}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden
+                        >
+                          <path d="M20 6 9 17l-5-5" />
+                        </svg>
                         Solicitud enviada. Te contactaremos pronto.
                       </p>
                     ) : (
@@ -1551,9 +1619,9 @@ export function DashboardResultados({
                         ¿Ya aplicaste mejoras?
                       </p>
                       <p className="mt-1 text-[13px] leading-relaxed text-copy">
-                        Vuelve a responder el diagnóstico para medir cómo
-                        avanzó tu madurez. Este resultado se guarda como
-                        histórico, no se pierde.
+                        Vuelve a responder el diagnóstico para medir cómo avanzó
+                        tu madurez. Este resultado se guarda como histórico, no
+                        se pierde.
                       </p>
                     </div>
                     <button

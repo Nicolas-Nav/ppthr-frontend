@@ -1,4 +1,5 @@
 import { API_URL } from "./apiBase";
+import { CABECERA_TOKEN } from "./api";
 import { tokenCsrf } from "./auth";
 
 // Descarga un archivo binario del backend (los informes se sirven por POST).
@@ -9,6 +10,9 @@ export async function descargarArchivo(
   path: string,
   fallbackNombre: string,
   method: "POST" | "GET" = "POST",
+  // Token de diagnóstico para las descargas públicas. Va por cabecera y no en
+  // la ruta porque Cloud Run registra la URL de cada petición (H-01).
+  tokenDiagnostico?: string,
 ): Promise<void> {
   const csrf = tokenCsrf();
   let res: Response;
@@ -25,6 +29,7 @@ export async function descargarArchivo(
       headers: {
         // Las descargas van por POST, así que pasan por el guard CSRF.
         ...(csrf && method !== "GET" ? { "X-CSRF-Token": csrf } : {}),
+        ...(tokenDiagnostico ? { [CABECERA_TOKEN]: tokenDiagnostico } : {}),
       },
     });
   } catch (e) {
