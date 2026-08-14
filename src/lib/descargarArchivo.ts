@@ -24,7 +24,6 @@ export async function descargarArchivo(
       signal: AbortSignal.timeout(180_000),
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        "ngrok-skip-browser-warning": "true",
       },
     });
   } catch (e) {

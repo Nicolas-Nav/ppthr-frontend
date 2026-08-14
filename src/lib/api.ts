@@ -1,11 +1,8 @@
 import { leerToken, borrarToken } from "./auth";
 
-// "/api" (relativo) pasa por el rewrite de next.config.ts, que reenvía al
-// backend local — esto es lo que permite que un único túnel de ngrok
-// (solo del frontend) funcione, evitando además el bloqueo de CORS.
-// TODO(borrar en prod): en producción define NEXT_PUBLIC_API_URL con el
-// dominio real del backend para que las llamadas vayan directo, sin pasar
-// por este rewrite.
+// En producción NEXT_PUBLIC_API_URL trae el dominio del backend y las llamadas
+// van directo. En local queda "/api" (relativo), que pasa por el rewrite de
+// next.config.ts: así el navegador habla con un solo origen y no hay CORS.
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "/api";
 
 /**
@@ -36,14 +33,6 @@ async function request<T>(
         "Content-Type": "application/json",
         // Sesión (JWT) si hay: el backend la exige en los endpoints protegidos.
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        // TODO(borrar en prod): sin esto, ngrok intercepta CADA llamada fetch
-        // con su página de advertencia (interstitial) y devuelve HTML en vez
-        // del JSON real — rompía la encuesta al mostrarla a un navegador real
-        // (confirmado: curl sin User-Agent de navegador no la mostraba, pero
-        // con uno sí, con header "Ngrok-Error-Code: ERR_NGROK_6024"). Este
-        // header le dice a ngrok que la salte. Solo aplica mientras se use
-        // ngrok para demos; no afecta nada en producción sin túnel.
-        "ngrok-skip-browser-warning": "true",
       },
       ...options,
     });
