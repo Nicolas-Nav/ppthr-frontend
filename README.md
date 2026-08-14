@@ -49,7 +49,7 @@ src/
     (public)/          rutas sin cuenta: / (→ /diagnostico), /diagnostico, /diagnostico/datos, /encuesta/[id], /resultados/[id], /activar/[token], /privacidad
     (admin)/           panel admin (guard rol ADMIN): /empresas, /reportes
     (empresa)/         Suite del cliente (guard rol EMPRESA): /portada, /dimension/[slug], /mi-diagnostico, /mis-informes, /marco
-    login/             login (JWT)
+    login/             login (cookie de sesión; ADMIN pide código por correo)
     layout.tsx         layout raíz
   components/
     diagnostico/    formulario de empresa (captación pública)
@@ -65,7 +65,7 @@ src/
     ui/             Button base (del starter)
   lib/
     api.ts          wrapper de fetch al backend (Bearer + manejo de 401)
-    auth.ts         sesión (JWT en localStorage), decodificar rol, guards
+    auth.ts         sesión (cookie HttpOnly): la identidad se pide a /auth/session
     marco.ts        datos del Marco Estratégico (9 capas, opciones, ejemplos)
     ...
   types/            tipos TypeScript compartidos (calzan con los enums/modelos de Prisma)
@@ -94,7 +94,7 @@ npm run lint    # lint
 - ✅ **Captación** (`/diagnostico` → `/diagnostico/datos`): formulario de empresa con validación (RUT con dígito verificador, correo, teléfono) → crea empresa e inicia diagnóstico. Sector / Área del servicio / Industria son selects con opción **"Otro"** (`SelectConOtro`) que revela un input; el valor nuevo lo normaliza el backend y queda en la empresa. Rubro es texto libre.
 - ✅ **Encuesta** (`/encuesta/[id]`): 9 dimensiones, gates, escala/cumplimiento/factual, guía por tamaño (vista propia dentro de la encuesta) y contador de exposición a multa en vivo. Cada módulo tiene un botón **siempre habilitado**: si faltan preguntas, lleva (scroll + **resaltado animado**) a la primera pendiente; si el módulo está completo, avanza al siguiente; en el último, **finaliza** el diagnóstico cuando toda la encuesta está lista. El botón "Continuar" del inicio también resalta la pregunta pendiente.
 - ✅ **Resultados** (`/resultados/[id]`): fiel al HTML — dona + nivel HRBP, barras de niveles, top brechas, madurez por categoría, exposición a multas, fortalezas/brechas y planes (**0,5 UF / 4 UF**). **Sidebar** estilo encuesta (Inicio + Guía por tamaño inline + las 8 categorías que saltan a su detalle). Botón **Descargar Informe Ejecutivo** (endpoint público por token) y contacto `contacto@ppthr.cl` bajo los planes. Los botones "Solicitar plan"/"Acompañamiento" crean la solicitud real (**A1**, `POST /solicitudes/publica`).
-- ✅ **Auth** (`/login`): login JWT, guards de rol por layout (`AuthGuard`), cerrar sesión, campo de contraseña con **ojito** (`PasswordInput`) y link "¿Olvidaste tu contraseña?" a `/recuperar`.
+- ✅ **Auth** (`/login`): sesión en cookie `HttpOnly` (el token ya no se puede leer desde JS), segundo paso con código por correo para cuentas de administración, guards de rol por layout (`AuthGuard`), cerrar sesión, campo de contraseña con **ojito** (`PasswordInput`) y link "¿Olvidaste tu contraseña?" a `/recuperar`.
 - ✅ **Admin — Empresas** (`TablaEmpresas`): columna **Cliente** (chip "Suite" o "—"), razón social acotada a 22 caracteres con el nombre completo en el `title` y `min-w-0` en el layout admin para que la tabla scrollee dentro de su caja en vez de desplazar la página. Convertir en Cliente Suite **manda la invitación en el mismo paso**; el botón aparte quedó como **"Reenviar invitación"**, visible solo mientras la cuenta siga pendiente.
 - ✅ **Activar cuenta** (`/activar/[token]`, público): **A2** — el cliente invitado define su contraseña (`ActivarCuenta`) con **checklist de fuerza en vivo** (`PasswordStrengthHint`: 8+ caracteres, mayúscula, minúscula, número); luego entra a la Suite.
 - ✅ **Recuperar contraseña** (`/recuperar` → `/restablecer/[token]`, público): pide el correo (`RecuperarPassword`, siempre el mismo mensaje de éxito exista o no la cuenta) y define una contraseña nueva con el token del correo (`RestablecerPassword`, clon de `ActivarCuenta` con el mismo ojito + checklist).
@@ -112,4 +112,4 @@ npm run lint    # lint
 
 - ✅ El Marco vive en la Suite conectado al `MarcoEstrategico` del `ClienteSuite` (carga/guarda por `clienteSuiteId`); la página pública libre se retiró.
 - ✅ Consentimiento Ley 21.719: el backend ya persiste `aceptoPrivacidad`/`versionPolitica`/`fechaConsentimiento` en `Empresa` y exige la aceptación.
-- La sesión es client-side (localStorage); si se quiere guard sin "flash" o SSR, migrar el token a cookie + middleware. La seguridad real ya la hace el backend (verifica la firma del JWT en cada request).
+- La sesión ya es una cookie `HttpOnly` (ago-2026, F-02b): `localStorage` no guarda nada. `AuthGuard` bloquea el render hasta resolver `GET /auth/session`, por eso los componentes de dentro pueden seguir leyendo `sesionActiva()` de forma síncrona. Si se quiere quitar el "Verificando sesión…" del primer render, el paso siguiente es un `middleware.ts` que decida en el servidor — es experiencia, no seguridad: esa la hace el backend en cada request.
