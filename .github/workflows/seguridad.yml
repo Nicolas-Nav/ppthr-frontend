@@ -1,0 +1,89 @@
+name: Seguridad
+
+on:
+  pull_request:
+  push:
+    branches: [main, desarrollo]
+  # Lunes 09:00 UTC: detecta CVEs nuevos aunque nadie haya subido código.
+  schedule:
+    - cron: "0 9 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  dependencias:
+    name: Dependencias
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      # Bloqueante: hoy el frontend está en cero vulnerabilidades, así que acá
+      # no hay lista de excepciones. Si algún día hace falta una, se copia el
+      # esquema del backend (scripts/auditar.mjs + audit-excepciones.json) en
+      # vez de bajar el --audit-level.
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm audit --audit-level=moderate || true
+
+  secretos:
+    name: Secretos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Instalar gitleaks
+        run: |
+          VER=8.28.0
+          curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${VER}/gitleaks_${VER}_linux_x64.tar.gz" \
+            | tar -xz -C /usr/local/bin gitleaks
+      - name: Buscar secretos en el historial
+        run: gitleaks detect --redact --verbose --exit-code 1
+
+  tipos-lint-build:
+    name: Tipos, lint y build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx eslint src --ext .ts,.tsx
+      # El build es parte de la verificación: Next falla en build por errores
+      # que tsc solo no ve (rutas, uso de APIs de servidor en cliente, etc.).
+      - run: npm run build
+
+  cabeceras:
+    name: Cabeceras de seguridad en producción
+    runs-on: ubuntu-latest
+    # Comprueba lo DESPLEGADO, no el PR: solo en el cron o a mano.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Verificar cabeceras
+        env:
+          URL: ${{ vars.FRONTEND_URL }}
+        run: |
+          if [ -z "$URL" ]; then
+            echo "Falta la variable FRONTEND_URL del repo; se omite."
+            exit 0
+          fi
+          h=$(curl -sSI "$URL")
+          echo "$h"
+          falta=0
+          # Las que pone next.config.ts (F-02a). Si alguna desaparece, la CSP
+          # dejó de aplicarse y el JWT de localStorage vuelve a estar expuesto
+          # ante cualquier XSS.
+          for c in content-security-policy x-frame-options x-content-type-options \
+                   referrer-policy permissions-policy strict-transport-security; do
+            echo "$h" | grep -qi "^$c:" || { echo "FALTA la cabecera $c"; falta=1; }
+          done
+          # Y la que NO debe estar.
+          echo "$h" | grep -qi "^x-powered-by:" && { echo "SOBRA x-powered-by"; falta=1; }
+          exit $falta
