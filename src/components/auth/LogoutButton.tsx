@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { borrarToken } from "@/lib/auth";
+import { cerrarSesion } from "@/lib/auth";
 
 export function LogoutButton({ className }: { className?: string }) {
   const router = useRouter();
@@ -9,8 +9,10 @@ export function LogoutButton({ className }: { className?: string }) {
     <button
       type="button"
       onClick={() => {
-        borrarToken();
-        router.replace("/login");
+        // Se avisa al backend para que revoque el refresh: si solo se olvidara
+        // la sesión de este lado, quien tuviera la cookie podría seguir
+        // renovándola durante días.
+        void cerrarSesion().finally(() => router.replace("/login"));
       }}
       className={className}
     >
