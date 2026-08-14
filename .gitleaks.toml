@@ -1,0 +1,10 @@
+# Configuración de gitleaks (job "secretos" de .github/workflows/seguridad.yml).
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = """
+Plantilla de configuración: sus valores son marcadores de posición. El fichero
+real (.env.local) está en .gitignore y nunca ha estado en el historial.
+"""
+paths = ['''\.env\.local\.example$''']
