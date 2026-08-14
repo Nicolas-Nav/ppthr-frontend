@@ -80,10 +80,14 @@ const nextConfig: NextConfig = {
   // el navegador va directo y no hace falta proxy.
   async rewrites() {
     if (process.env.NEXT_PUBLIC_API_URL) return [];
+    // El puerto se puede cambiar con BACKEND_LOCAL_URL: 3001 choca con otros
+    // proyectos y, sobre todo, la sesión por cookie solo funciona en local si
+    // frontend y backend comparten origen a través de este rewrite.
+    const backend = process.env.BACKEND_LOCAL_URL ?? "http://localhost:3001";
     return [
       {
         source: "/api/:path*",
-        destination: "http://localhost:3001/:path*",
+        destination: `${backend}/:path*`,
       },
     ];
   },

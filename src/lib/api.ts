@@ -1,9 +1,10 @@
-import { leerToken, borrarToken } from "./auth";
-
-// En producción NEXT_PUBLIC_API_URL trae el dominio del backend y las llamadas
-// van directo. En local queda "/api" (relativo), que pasa por el rewrite de
-// next.config.ts: así el navegador habla con un solo origen y no hay CORS.
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "/api";
+import { API_URL } from "./apiBase";
+import {
+  cargarSesion,
+  limpiarSesion,
+  refrescarSesion,
+  tokenCsrf,
+} from "./auth";
 
 /**
  * Corte por defecto. Sin esto, si el backend no responde —instancia fría de
@@ -19,23 +20,70 @@ const TIMEOUT_MS = 30_000;
 /** Para las llamadas que esperan a que Claude genere un informe. */
 export const TIMEOUT_INFORMES = 180_000;
 
+/** Las que no cambian estado no llevan token CSRF (el backend tampoco lo pide). */
+const SEGUROS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+function metodoDe(options?: RequestInit): string {
+  return options?.method ?? "GET";
+}
+
+async function enviar(
+  path: string,
+  options: RequestInit | undefined,
+  timeoutMs: number,
+): Promise<Response> {
+  const metodo = metodoDe(options);
+  const csrf = tokenCsrf();
+  return fetch(`${API_URL}${path}`, {
+    signal: AbortSignal.timeout(timeoutMs),
+    // La sesión va en cookie HttpOnly (F-02b): sin esto el navegador no la
+    // manda, porque en producción el backend está en otro dominio.
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      // Contra CSRF: el backend compara esta cabecera con su cookie. Una
+      // página de otro sitio no puede ponerla porque no puede leer el valor.
+      ...(csrf && !SEGUROS.has(metodo) ? { "X-CSRF-Token": csrf } : {}),
+    },
+    ...options,
+  });
+}
+
 async function request<T>(
   path: string,
   options?: RequestInit,
   timeoutMs: number = TIMEOUT_MS,
 ): Promise<T> {
-  const token = leerToken();
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, {
-      signal: AbortSignal.timeout(timeoutMs),
-      headers: {
-        "Content-Type": "application/json",
-        // Sesión (JWT) si hay: el backend la exige en los endpoints protegidos.
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      ...options,
-    });
+    res = await enviar(path, options, timeoutMs);
+
+    // El access token dura 15 minutos. Cuando vence, se renueva con el refresh
+    // (cookie) y se reintenta UNA vez, de forma transparente: si no, el usuario
+    // vería un cierre de sesión cada cuarto de hora.
+    //
+    // No se reintenta el propio login ni el refresh: ahí un 401 significa
+    // "credenciales incorrectas" o "refresh agotado", y reintentar solo
+    // escondería el error real.
+    const esRutaDeSesion = path.startsWith("/auth/");
+    if (res.status === 401 && !esRutaDeSesion) {
+      if (await refrescarSesion()) {
+        res = await enviar(path, options, timeoutMs);
+      }
+    }
+
+    // 403 por CSRF desincronizado. Pasa con varias pestañas abiertas: si en una
+    // se renueva la sesión, la cookie de CSRF cambia y la otra se queda con el
+    // valor viejo en memoria. Se vuelve a pedir el actual y se reintenta una
+    // vez; sin esto el usuario vería fallar un guardado sin motivo aparente.
+    if (
+      res.status === 403 &&
+      !esRutaDeSesion &&
+      !SEGUROS.has(metodoDe(options))
+    ) {
+      await cargarSesion();
+      if (tokenCsrf()) res = await enviar(path, options, timeoutMs);
+    }
   } catch (e) {
     // AbortSignal.timeout aborta con TimeoutError; el resto son caídas de red.
     // Se traduce a un Error normal para que los `catch` de la UI muestren algo
@@ -68,10 +116,11 @@ async function request<T>(
     } catch {
       // respuesta sin cuerpo JSON: nos quedamos con el status
     }
-    // 401: sesión vencida o inválida → limpiamos y mandamos a login (salvo que
-    // ya estemos ahí, para no romper el mensaje "credenciales inválidas").
+    // 401 que sobrevivió al intento de renovación: la sesión murió de verdad.
+    // Se limpia y se manda a login (salvo que ya estemos ahí, para no romper el
+    // mensaje "credenciales inválidas").
     if (res.status === 401) {
-      borrarToken();
+      limpiarSesion();
       if (
         typeof window !== "undefined" &&
         !window.location.pathname.startsWith("/login")
@@ -106,8 +155,14 @@ export const api = {
       timeoutMs,
     ),
   patch: <T>(path: string, body?: unknown) =>
-    request<T>(path, { method: "PATCH", body: body ? JSON.stringify(body) : undefined }),
+    request<T>(path, {
+      method: "PATCH",
+      body: body ? JSON.stringify(body) : undefined,
+    }),
   put: <T>(path: string, body?: unknown) =>
-    request<T>(path, { method: "PUT", body: body ? JSON.stringify(body) : undefined }),
+    request<T>(path, {
+      method: "PUT",
+      body: body ? JSON.stringify(body) : undefined,
+    }),
   del: <T>(path: string) => request<T>(path, { method: "DELETE" }),
 };

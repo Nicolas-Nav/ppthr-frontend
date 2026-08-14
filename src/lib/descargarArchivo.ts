@@ -1,7 +1,5 @@
-import { leerToken } from "./auth";
-
-// Misma base que lib/api.ts (pasa por el rewrite de Next en dev).
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "/api";
+import { API_URL } from "./apiBase";
+import { tokenCsrf } from "./auth";
 
 // Descarga un archivo binario del backend (los informes se sirven por POST).
 // A diferencia de `api` (que parsea JSON), esto maneja la respuesta como blob
@@ -12,18 +10,21 @@ export async function descargarArchivo(
   fallbackNombre: string,
   method: "POST" | "GET" = "POST",
 ): Promise<void> {
-  const token = leerToken();
+  const csrf = tokenCsrf();
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
       method,
+      // La sesión viaja en cookie HttpOnly (F-02b).
+      credentials: "include",
       // Corte generoso a propósito: la primera descarga del Informe Ejecutivo
       // puede generarlo en el momento si la generación automática falló, y eso
       // se va cerca del minuto. Sin ningún corte, en cambio, una descarga que
       // no responde deja el botón en "Descargando…" para siempre.
       signal: AbortSignal.timeout(180_000),
       headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        // Las descargas van por POST, así que pasan por el guard CSRF.
+        ...(csrf && method !== "GET" ? { "X-CSRF-Token": csrf } : {}),
       },
     });
   } catch (e) {
