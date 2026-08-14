@@ -7,6 +7,8 @@ on:
   # Lunes 09:00 UTC: detecta CVEs nuevos aunque nadie haya subido código.
   schedule:
     - cron: "0 9 * * 1"
+  # Para lanzar a mano la comprobación de cabeceras tras un despliegue.
+  workflow_dispatch:
 
 permissions:
   contents: read
