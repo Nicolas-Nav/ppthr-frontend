@@ -5,6 +5,13 @@ import type { NextConfig } from "next";
 // por el rewrite /api, que es mismo origen.
 const API = process.env.NEXT_PUBLIC_API_URL ?? "";
 
+// React usa eval() SOLO en desarrollo, para reconstruir en el navegador las
+// trazas de error que vienen del servidor. Sin 'unsafe-eval' la consola se
+// llena de "eval() is not supported in this environment" y se pierden esas
+// trazas justo cuando más sirven. En producción React no usa eval, así que la
+// política se queda estricta donde importa.
+const EN_DESARROLLO = process.env.NODE_ENV === "development";
+
 // Content-Security-Policy. Es la red de contención ante un XSS: sin ella, un
 // solo script inyectado puede leer el JWT de localStorage y exfiltrarlo
 // (hallazgo F-02 del análisis de seguridad).
@@ -16,7 +23,7 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? "";
 // inline y no admiten nonce.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline'${EN_DESARROLLO ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   // data: para los PNG embebidos; blob: para las descargas que arma el
   // navegador (jsPDF, docx, y el createObjectURL de descargarArchivo).
