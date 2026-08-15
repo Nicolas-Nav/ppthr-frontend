@@ -26,12 +26,14 @@ export const dotacion: FilaDotacion[] = [
   {
     tamano: "Pequeña (10–49)",
     dotacion: "0,3 a 0,9 jornada",
-    modelo: "Compartida o part-time; el primer cargo dedicado aparece cerca de los 40 trabajadores",
+    modelo:
+      "Compartida o part-time; el primer cargo dedicado aparece cerca de los 40 trabajadores",
   },
   {
     tamano: "Mediana (50–199)",
     dotacion: "1 a 3",
-    modelo: "Cargo dedicado que crece a equipo (generalista, selección, capacitación)",
+    modelo:
+      "Cargo dedicado que crece a equipo (generalista, selección, capacitación)",
   },
   {
     tamano: "Grande (200–499)",
@@ -42,12 +44,14 @@ export const dotacion: FilaDotacion[] = [
   {
     tamano: "Corporativa (500–1.999)",
     dotacion: "1 por cada 80 a 100",
-    modelo: "Gerencia de RR.HH. con sub-equipos (selección, capacitación, compensaciones, relaciones laborales, administración)",
+    modelo:
+      "Gerencia de RR.HH. con sub-equipos (selección, capacitación, compensaciones, relaciones laborales, administración)",
   },
   {
     tamano: "Enterprise (2.000+)",
     dotacion: "1 por cada 100 a 150",
-    modelo: "Modelo Ulrich: HRBP + Centros de Excelencia + Servicios Compartidos",
+    modelo:
+      "Modelo Ulrich: HRBP + Centros de Excelencia + Servicios Compartidos",
   },
 ];
 
@@ -56,7 +60,12 @@ export const dotacion: FilaDotacion[] = [
 export type Nivel = "L" | "E" | "R" | "O";
 
 /** Columnas de la matriz; el índice calza con el orden de `niveles` en cada fila. */
-export const columnasMatriz = ["Micro", "Pequeña", "Mediana", "Grande"] as const;
+export const columnasMatriz = [
+  "Micro",
+  "Pequeña",
+  "Mediana",
+  "Grande",
+] as const;
 
 export interface FilaMatriz {
   area: string;

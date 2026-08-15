@@ -12,7 +12,9 @@ interface LogoProps {
 export function Logo({ variant = "dark", height = 34, className }: LogoProps) {
   const text = variant === "light" ? "#ffffff" : "var(--color-navy-900)";
   const accent =
-    variant === "light" ? "var(--color-emerald-400)" : "var(--color-emerald-500)";
+    variant === "light"
+      ? "var(--color-emerald-400)"
+      : "var(--color-emerald-500)";
 
   return (
     <svg

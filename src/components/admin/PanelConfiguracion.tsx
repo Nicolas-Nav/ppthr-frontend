@@ -58,8 +58,8 @@ export function PanelConfiguracion() {
         Valor UTM (exposición a multas)
       </h2>
       <p className="mt-1.5 max-w-2xl text-[13.5px] leading-relaxed text-copy">
-        Se usa para convertir a pesos la exposición a multas de la Dirección
-        del Trabajo que se muestra en la encuesta, en los resultados y en los
+        Se usa para convertir a pesos la exposición a multas de la Dirección del
+        Trabajo que se muestra en la encuesta, en los resultados y en los
         informes. Se consulta en vivo desde{" "}
         <a
           href="https://mindicador.cl"

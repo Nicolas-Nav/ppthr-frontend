@@ -26,7 +26,10 @@ interface ToastApi {
 const ToastCtx = createContext<ToastApi | null>(null);
 
 const ESTILO: Record<Tipo, { barra: string; chip: string }> = {
-  exito: { barra: "border-l-emerald-500", chip: "bg-emerald-50 text-emerald-600" },
+  exito: {
+    barra: "border-l-emerald-500",
+    chip: "bg-emerald-50 text-emerald-600",
+  },
   error: { barra: "border-l-rose-500", chip: "bg-rose-50 text-rose-600" },
   info: { barra: "border-l-navy-800", chip: "bg-paper-2 text-navy-800" },
 };

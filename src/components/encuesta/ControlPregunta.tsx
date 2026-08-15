@@ -10,7 +10,11 @@ interface Props {
   deshabilitado?: boolean;
 }
 
-export function ControlPregunta({ pregunta, onResponder, deshabilitado }: Props) {
+export function ControlPregunta({
+  pregunta,
+  onResponder,
+  deshabilitado,
+}: Props) {
   // Sí / Parcial / No: se guarda como 5 / 3 / 1 en la escala 1–5.
   if (
     pregunta.tipoRespuesta === "ESCALA_1_5" &&
@@ -33,7 +37,11 @@ export function ControlPregunta({ pregunta, onResponder, deshabilitado }: Props)
               key={o.valor}
               disabled={deshabilitado}
               onClick={() => onResponder({ valorEscala: o.valor })}
-              style={sel ? { backgroundColor: o.color, borderColor: o.color } : undefined}
+              style={
+                sel
+                  ? { backgroundColor: o.color, borderColor: o.color }
+                  : undefined
+              }
               className={`flex-1 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors disabled:opacity-50 ${
                 sel
                   ? "text-white"
@@ -67,7 +75,9 @@ export function ControlPregunta({ pregunta, onResponder, deshabilitado }: Props)
               key={n.valor}
               disabled={deshabilitado}
               onClick={() => onResponder({ valorEscala: n.valor })}
-              style={sel ? { backgroundColor: color, borderColor: color } : undefined}
+              style={
+                sel ? { backgroundColor: color, borderColor: color } : undefined
+              }
               className={`flex min-w-[88px] flex-1 flex-col items-center gap-1 rounded-xl border px-3 py-3 transition-colors disabled:opacity-50 ${
                 sel
                   ? "text-white"
@@ -100,7 +110,11 @@ export function ControlPregunta({ pregunta, onResponder, deshabilitado }: Props)
       : { v: "PARCIAL" as const, label: "Parcial" };
     const opciones = [
       { v: "CUMPLE", label: "Cumple", on: "border-emerald-500 bg-emerald-500" },
-      { v: "NO_CUMPLE", label: "No cumple", on: "border-amber-700 bg-amber-700" },
+      {
+        v: "NO_CUMPLE",
+        label: "No cumple",
+        on: "border-amber-700 bg-amber-700",
+      },
       { v: tercera.v, label: tercera.label, on: "border-navy-700 bg-navy-700" },
     ] as const;
     return (
@@ -132,7 +146,8 @@ export function ControlPregunta({ pregunta, onResponder, deshabilitado }: Props)
     // En "Dotación y estructura de RR.HH." la tercera opción es "Parcial" en
     // vez de "No aplica" (pedido de Patricio, ago-2026) — el resto de las
     // preguntas BOOLEANO del sistema (ej. "¿tiene sindicato?") no cambian.
-    const esDotacionRrhh = pregunta.subarea === "Dotación y estructura de RR.HH.";
+    const esDotacionRrhh =
+      pregunta.subarea === "Dotación y estructura de RR.HH.";
     const opciones = esDotacionRrhh
       ? [
           { v: "si", label: "Sí" },

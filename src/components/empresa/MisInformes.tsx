@@ -277,8 +277,7 @@ export function MisInformes() {
           {TIPOS.map((t) => {
             const inf = informes.find((i) => i.tipo === t.tipo);
             const esPago = t.tipo !== "EJECUTIVO";
-            const descargable =
-              !!inf && (!esPago || inf.estado === "ACTIVADO");
+            const descargable = !!inf && (!esPago || inf.estado === "ACTIVADO");
             const bajando = !!inf && ocupado === inf.id;
 
             return (
@@ -298,7 +297,10 @@ export function MisInformes() {
                         : "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100"
                     }`}
                   >
-                    <IconoSuite nombre={t.icono} className="h-[22px] w-[22px]" />
+                    <IconoSuite
+                      nombre={t.icono}
+                      className="h-[22px] w-[22px]"
+                    />
                   </span>
                   {!esPago ? (
                     <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
@@ -384,8 +386,8 @@ export function MisInformes() {
                         {solicitando ? "Enviando…" : "Solicitar plan"}
                       </button>
                       <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
-                        Se desbloquea con el Plan de acción (incluye Hoja de Ruta
-                        y Carta Gantt).
+                        Se desbloquea con el Plan de acción (incluye Hoja de
+                        Ruta y Carta Gantt).
                       </p>
                     </>
                   )}

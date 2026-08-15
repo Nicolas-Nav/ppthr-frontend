@@ -115,7 +115,9 @@ export function GuiaTamano({
       }[tamano] ?? null)
     : null;
   const rangoMio = tamano
-    ? tamanos.find((t) => t.valor === tamano)?.rango.replace(" trabajadores", "")
+    ? tamanos
+        .find((t) => t.valor === tamano)
+        ?.rango.replace(" trabajadores", "")
     : null;
 
   return (

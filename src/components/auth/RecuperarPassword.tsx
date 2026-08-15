@@ -37,8 +37,8 @@ export function RecuperarPassword() {
       {enviado ? (
         <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-6">
           <p className="text-[15px] font-semibold text-emerald-800">
-            Si el correo está registrado, te enviamos un link para
-            restablecer tu contraseña.
+            Si el correo está registrado, te enviamos un link para restablecer
+            tu contraseña.
           </p>
           <p className="mt-1 text-[13px] leading-relaxed text-emerald-700">
             Revisa tu bandeja de entrada (y spam). El enlace vence en 1 hora.
@@ -77,7 +77,10 @@ export function RecuperarPassword() {
       )}
 
       <p className="mt-4 text-center text-[12px] text-muted">
-        <Link href="/login" className="font-semibold text-emerald-700 hover:underline">
+        <Link
+          href="/login"
+          className="font-semibold text-emerald-700 hover:underline"
+        >
           Volver a iniciar sesión
         </Link>
       </p>

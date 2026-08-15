@@ -48,7 +48,11 @@ export function RadarDiagnostico({
             }}
           />
         )}
-        <svg viewBox="0 0 360 360" className="relative h-full w-full" aria-hidden>
+        <svg
+          viewBox="0 0 360 360"
+          className="relative h-full w-full"
+          aria-hidden
+        >
           <defs>
             <linearGradient
               id="dg-sweep"

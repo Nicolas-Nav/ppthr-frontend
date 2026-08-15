@@ -30,7 +30,10 @@ export function ConfirmDialog({
 
   const acento =
     tono === "rose"
-      ? { btn: "bg-rose-600 hover:bg-rose-700", chip: "bg-rose-50 text-rose-600" }
+      ? {
+          btn: "bg-rose-600 hover:bg-rose-700",
+          chip: "bg-rose-50 text-rose-600",
+        }
       : {
           btn: "bg-emerald-600 hover:bg-emerald-700",
           chip: "bg-emerald-50 text-emerald-600",
@@ -74,7 +77,9 @@ export function ConfirmDialog({
           </svg>
         </div>
 
-        <h2 className="mt-4 font-display text-lg font-bold text-ink">{titulo}</h2>
+        <h2 className="mt-4 font-display text-lg font-bold text-ink">
+          {titulo}
+        </h2>
         <div className="mt-2 text-[13.5px] leading-relaxed text-copy">
           {mensaje}
         </div>

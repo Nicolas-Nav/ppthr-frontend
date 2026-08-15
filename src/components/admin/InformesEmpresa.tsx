@@ -224,7 +224,9 @@ export function InformesEmpresa({
                       disabled={ocupado === `dl-${inf.id}`}
                       className="rounded-lg border border-line bg-white px-4 py-2 text-[13px] font-semibold text-ink transition-colors hover:bg-paper-2 disabled:opacity-50"
                     >
-                      {ocupado === `dl-${inf.id}` ? "Descargando…" : "Descargar"}
+                      {ocupado === `dl-${inf.id}`
+                        ? "Descargando…"
+                        : "Descargar"}
                     </button>
                     <button
                       type="button"
@@ -251,22 +253,22 @@ export function InformesEmpresa({
       <ConfirmDialog
         abierto={confirmar !== null}
         tono="emerald"
-        titulo={confirmar?.regenera ? 'Regenerar informe' : 'Generar informe'}
+        titulo={confirmar?.regenera ? "Regenerar informe" : "Generar informe"}
         mensaje={
           <>
             <span className="block">
-              Estás {confirmar?.regenera ? 'regenerando' : 'creando'} el
-              documento <strong>{confirmar?.nombre}</strong> para la empresa{' '}
+              Estás {confirmar?.regenera ? "regenerando" : "creando"} el
+              documento <strong>{confirmar?.nombre}</strong> para la empresa{" "}
               <strong>{empresaNombre}</strong>.
             </span>
             <span className="mt-2 block text-[13px] text-muted">
               {confirmar?.regenera
-                ? 'Reemplaza el informe actual y se lo vuelve a mandar por correo a la empresa.'
-                : 'Al crearlo se le manda por correo a la empresa con el archivo adjunto.'}
+                ? "Reemplaza el informe actual y se lo vuelve a mandar por correo a la empresa."
+                : "Al crearlo se le manda por correo a la empresa con el archivo adjunto."}
             </span>
           </>
         }
-        confirmarLabel={confirmar?.regenera ? 'Regenerar' : 'Generar'}
+        confirmarLabel={confirmar?.regenera ? "Regenerar" : "Generar"}
         procesando={ocupado?.startsWith("gen-") ?? false}
         onConfirmar={() =>
           confirmar && generar(confirmar.tipo, confirmar.nombre)

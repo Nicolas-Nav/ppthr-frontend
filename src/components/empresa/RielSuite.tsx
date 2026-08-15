@@ -31,7 +31,10 @@ export function RielSuite() {
                       title="En preparación"
                     >
                       <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-paper-2 text-muted/60">
-                        <IconoSuite nombre={item.icono} className="h-[18px] w-[18px]" />
+                        <IconoSuite
+                          nombre={item.icono}
+                          className="h-[18px] w-[18px]"
+                        />
                       </span>
                       <span className="min-w-0 flex-1 leading-tight">
                         {item.nombre}
@@ -59,7 +62,10 @@ export function RielSuite() {
                           : "bg-emerald-500/10 text-emerald-700 group-hover:bg-emerald-500/20"
                       }`}
                     >
-                      <IconoSuite nombre={item.icono} className="h-[18px] w-[18px]" />
+                      <IconoSuite
+                        nombre={item.icono}
+                        className="h-[18px] w-[18px]"
+                      />
                     </span>
                     <span className="min-w-0 flex-1 leading-tight">
                       {item.nombre}

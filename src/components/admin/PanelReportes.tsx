@@ -309,7 +309,13 @@ function LineaArea({ items }: { items: { label: string; pct: number }[] }) {
               stroke="var(--color-line)"
               strokeWidth="1"
             />
-            <text x={pad - 8} y={y(g) + 3} textAnchor="end" fontSize="9" fill="var(--color-muted)">
+            <text
+              x={pad - 8}
+              y={y(g) + 3}
+              textAnchor="end"
+              fontSize="9"
+              fill="var(--color-muted)"
+            >
               {g}
             </text>
           </g>
@@ -325,10 +331,23 @@ function LineaArea({ items }: { items: { label: string; pct: number }[] }) {
         />
         {pts.map((p, i) => (
           <g key={items[i].label}>
-            <circle cx={p[0]} cy={p[1]} r="4" fill="#14a47a" stroke="#fff" strokeWidth="1.5">
+            <circle
+              cx={p[0]}
+              cy={p[1]}
+              r="4"
+              fill="#14a47a"
+              stroke="#fff"
+              strokeWidth="1.5"
+            >
               <title>{`${items[i].label}: ${items[i].pct}%`}</title>
             </circle>
-            <text x={p[0]} y={H - 9} textAnchor="middle" fontSize="9" fill="var(--color-muted)">
+            <text
+              x={p[0]}
+              y={H - 9}
+              textAnchor="middle"
+              fontSize="9"
+              fill="var(--color-muted)"
+            >
               {items[i].label}
             </text>
           </g>
@@ -417,10 +436,14 @@ function Funnel({ pasos }: { pasos: { label: string; valor: number }[] }) {
   return (
     <div className="space-y-2">
       {pasos.map((p, i) => {
-        const pct = pasos[0].valor ? Math.round((p.valor / pasos[0].valor) * 100) : 0;
+        const pct = pasos[0].valor
+          ? Math.round((p.valor / pasos[0].valor) * 100)
+          : 0;
         return (
           <div key={p.label} className="flex items-center gap-3">
-            <span className="w-44 shrink-0 text-[13px] text-copy">{p.label}</span>
+            <span className="w-44 shrink-0 text-[13px] text-copy">
+              {p.label}
+            </span>
             <div className="h-7 flex-1 rounded-lg bg-paper-2">
               <div
                 className="flex h-full items-center rounded-lg bg-gradient-to-r from-emerald-600 to-emerald-400 px-2.5 text-[12px] font-bold text-white transition-[width] duration-500"
@@ -552,7 +575,10 @@ function BarrasPct({ items }: { items: { label: string; pct: number }[] }) {
     <div className="space-y-2">
       {items.map((i) => (
         <div key={i.label} className="flex items-center gap-3">
-          <span className="w-44 shrink-0 truncate text-[13px] text-copy" title={i.label}>
+          <span
+            className="w-44 shrink-0 truncate text-[13px] text-copy"
+            title={i.label}
+          >
             {i.label}
           </span>
           <div className="h-2.5 flex-1 rounded-full bg-paper-2">
@@ -767,7 +793,11 @@ export function PanelReportes() {
                 titulo="Distribución por tamaño"
                 desc="Saber a qué segmento estás llegando (micro, pequeña, mediana…)."
               >
-                <Dona items={cartera.porTamano} colores={RAMPA} unidad="empresas" />
+                <Dona
+                  items={cartera.porTamano}
+                  colores={RAMPA}
+                  unidad="empresas"
+                />
               </Card>
               <Card
                 titulo="Servicios contratados"
@@ -811,10 +841,7 @@ export function PanelReportes() {
                 titulo="Madurez global promedio"
                 desc="Foto general del nivel de las PYMEs que atiendes."
               >
-                <Gauge
-                  pct={madurez.madurezGlobalPromedio ?? 0}
-                  sub="madurez"
-                />
+                <Gauge pct={madurez.madurezGlobalPromedio ?? 0} sub="madurez" />
                 <p className="mt-2 text-center text-[12px] text-muted">
                   {madurez.diagnosticosCompletados} diagnóstico
                   {madurez.diagnosticosCompletados === 1 ? "" : "s"} completado
@@ -947,10 +974,10 @@ export function PanelReportes() {
             >
               <RangoPercentiles items={benchmarking.percentilesPorDimension} />
               <p className="mt-4 border-t border-line pt-3 text-[12px] leading-relaxed text-muted">
-                Ejemplo: <b className="text-ink">50 · 70 · 79</b> significa que el
-                25 % de las empresas saca menos de 50 %, la mediana es 70 % y el
-                75 % saca menos de 79 %. Con pocos diagnósticos estos números son
-                referenciales; ganan precisión con más volumen de cartera.
+                Ejemplo: <b className="text-ink">50 · 70 · 79</b> significa que
+                el 25 % de las empresas saca menos de 50 %, la mediana es 70 % y
+                el 75 % saca menos de 79 %. Con pocos diagnósticos estos números
+                son referenciales; ganan precisión con más volumen de cartera.
               </p>
             </Card>
           </Familia>
@@ -1039,7 +1066,10 @@ export function PanelReportes() {
                 >
                   <Funnel
                     pasos={[
-                      { label: "Empresas registradas", valor: conversion.leads },
+                      {
+                        label: "Empresas registradas",
+                        valor: conversion.leads,
+                      },
                       {
                         label: "Completaron el diagnóstico",
                         valor: conversion.empresasConCompletado,
@@ -1115,7 +1145,6 @@ export function PanelReportes() {
               </Card>
             </div>
           </Familia>
-
         </>
       )}
     </div>

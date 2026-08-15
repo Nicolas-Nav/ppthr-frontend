@@ -142,7 +142,9 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
       .get<EmpresaDet>(`/empresas/${empresaId}`)
       .then((d) => setEmpresa(d))
       .catch((e: unknown) =>
-        setError(e instanceof Error ? e.message : "No se pudo cargar la empresa."),
+        setError(
+          e instanceof Error ? e.message : "No se pudo cargar la empresa.",
+        ),
       );
   }
 
@@ -442,7 +444,10 @@ export function DetalleEmpresa({ empresaId }: { empresaId: number }) {
                 <Campo label="Región" valor={empresa.region} />
                 <Campo label="Registrada" valor={fecha(empresa.createdAt)} />
                 {empresa.areaServicio && (
-                  <Campo label="Área de servicio" valor={empresa.areaServicio} />
+                  <Campo
+                    label="Área de servicio"
+                    valor={empresa.areaServicio}
+                  />
                 )}
                 {empresa.industriaCliente && (
                   <Campo

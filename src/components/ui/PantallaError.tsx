@@ -66,7 +66,8 @@ export function PantallaError({
 
       {error.digest && (
         <p className="mt-8 text-xs text-muted">
-          Código de referencia: <span className="font-mono">{error.digest}</span>
+          Código de referencia:{" "}
+          <span className="font-mono">{error.digest}</span>
         </p>
       )}
     </main>

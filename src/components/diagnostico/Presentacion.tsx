@@ -16,7 +16,8 @@ const entregables = [
   },
   {
     titulo: "Carta Gantt",
-    descripcion: "Cronograma con acciones, responsables y plazos para ejecutar.",
+    descripcion:
+      "Cronograma con acciones, responsables y plazos para ejecutar.",
   },
 ];
 
@@ -63,8 +64,8 @@ export function Presentacion() {
                 Diagnóstico de Madurez de RR.HH.
               </h1>
               <p className="mt-7 max-w-xl text-lg leading-relaxed text-copy">
-                El objetivo es darte una radiografía completa de cómo está hoy la
-                gestión de personas de tu empresa: reconocer tus fortalezas,
+                El objetivo es darte una radiografía completa de cómo está hoy
+                la gestión de personas de tu empresa: reconocer tus fortalezas,
                 detectar las brechas que te exponen a riesgos, y entregarte un
                 plan de acción y una hoja de ruta claros para avanzar.
               </p>
@@ -146,7 +147,10 @@ export function Presentacion() {
                     className="flex flex-col items-center text-center"
                   >
                     {/* Nodo */}
-                    <span className="dg-pop relative z-10 flex h-14 w-14 items-center justify-center" style={{ animationDelay: `${i * 0.18}s` }}>
+                    <span
+                      className="dg-pop relative z-10 flex h-14 w-14 items-center justify-center"
+                      style={{ animationDelay: `${i * 0.18}s` }}
+                    >
                       {/* Halo latiente */}
                       <span
                         aria-hidden

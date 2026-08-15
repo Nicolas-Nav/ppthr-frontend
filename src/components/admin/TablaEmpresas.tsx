@@ -345,172 +345,176 @@ export function TablaEmpresas() {
         </div>
       ) : (
         <>
-      {/* Tabla */}
-      <div className="dg-fade-up mt-5 overflow-hidden rounded-2xl border border-line bg-white">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-sm">
-            <thead>
-              <tr className="bg-navy-900 text-left text-[11px] uppercase tracking-wide text-ondark-soft">
-                <th className="px-5 py-3.5 font-semibold">Empresa</th>
-                <th className="px-4 py-3.5 font-semibold">Tamaño</th>
-                <th className="px-4 py-3.5 font-semibold">Sector</th>
-                <th className="px-4 py-3.5 font-semibold">Contacto</th>
-                <th className="px-4 py-3.5 font-semibold">Estado</th>
-                <th className="px-4 py-3.5 font-semibold">Cliente</th>
-                <th className="px-4 py-3.5 font-semibold">Madurez</th>
-                <th className="px-4 py-3.5 font-semibold">Fecha</th>
-                <th className="px-4 py-3.5 text-center font-semibold">Ficha</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibles.map((e, i) => {
-                const estado = estadoDe(e.diagnosticos);
-                const madurez = ultimaMadurez(e.diagnosticos);
-                return (
-                  <tr
-                    key={e.id}
-                    className="dg-fade-up border-b border-line transition-colors last:border-0 hover:bg-paper-2/60"
-                    style={{ animationDelay: `${i * 0.04}s` }}
-                  >
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <span
-                          className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl font-display text-[13px] font-bold text-white ${TONO_AVATAR[estado.tono]}`}
-                        >
-                          {inicialDe(e.razonSocial)}
-                        </span>
-                        {/* Tope de 22 caracteres: sin él, una razón social larga
+          {/* Tabla */}
+          <div className="dg-fade-up mt-5 overflow-hidden rounded-2xl border border-line bg-white">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] text-sm">
+                <thead>
+                  <tr className="bg-navy-900 text-left text-[11px] uppercase tracking-wide text-ondark-soft">
+                    <th className="px-5 py-3.5 font-semibold">Empresa</th>
+                    <th className="px-4 py-3.5 font-semibold">Tamaño</th>
+                    <th className="px-4 py-3.5 font-semibold">Sector</th>
+                    <th className="px-4 py-3.5 font-semibold">Contacto</th>
+                    <th className="px-4 py-3.5 font-semibold">Estado</th>
+                    <th className="px-4 py-3.5 font-semibold">Cliente</th>
+                    <th className="px-4 py-3.5 font-semibold">Madurez</th>
+                    <th className="px-4 py-3.5 font-semibold">Fecha</th>
+                    <th className="px-4 py-3.5 text-center font-semibold">
+                      Ficha
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibles.map((e, i) => {
+                    const estado = estadoDe(e.diagnosticos);
+                    const madurez = ultimaMadurez(e.diagnosticos);
+                    return (
+                      <tr
+                        key={e.id}
+                        className="dg-fade-up border-b border-line transition-colors last:border-0 hover:bg-paper-2/60"
+                        style={{ animationDelay: `${i * 0.04}s` }}
+                      >
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <span
+                              className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl font-display text-[13px] font-bold text-white ${TONO_AVATAR[estado.tono]}`}
+                            >
+                              {inicialDe(e.razonSocial)}
+                            </span>
+                            {/* Tope de 22 caracteres: sin él, una razón social larga
                             ensancha la tabla y empuja la página hacia la
                             derecha. El nombre completo queda en el title. */}
-                        <div className="min-w-0 max-w-[22ch]">
+                            <div className="min-w-0 max-w-[22ch]">
+                              <Link
+                                href={`/empresas/${e.id}`}
+                                title={e.razonSocial}
+                                className="block truncate font-semibold text-ink underline-offset-2 hover:text-emerald-700 hover:underline"
+                              >
+                                {e.razonSocial}
+                              </Link>
+                              <div className="truncate text-[12px] text-muted">
+                                {e.rut}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5 text-copy">{e.tamano}</td>
+                        <td className="px-4 py-3.5 text-copy">{e.sector}</td>
+                        <td className="px-4 py-3.5">
+                          <div className="text-copy">{e.contacto}</div>
+                          <div className="text-[12px] text-muted">
+                            {e.correo}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold ${TONO_CHIP[estado.tono]}`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${TONO_DOT[estado.tono]}`}
+                            />
+                            {estado.label}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          {e.clienteSuite ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-navy-900/[0.06] px-2.5 py-1 text-[12px] font-semibold text-navy-800">
+                              <svg
+                                className="h-3 w-3"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth={2.4}
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden
+                              >
+                                <path d="m5 12 5 5L20 7" />
+                              </svg>
+                              Suite
+                            </span>
+                          ) : (
+                            <span className="text-[12px] text-muted">—</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          {madurez != null ? (
+                            <div className="flex items-center gap-2">
+                              <span className="h-1.5 w-14 overflow-hidden rounded-full bg-paper-2">
+                                <span
+                                  className="block h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-400"
+                                  style={{ width: `${madurez}%` }}
+                                />
+                              </span>
+                              <span className="font-display text-[13px] font-bold tabular-nums text-emerald-700">
+                                {madurez}%
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-muted">s/d</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5 text-[12px] tabular-nums text-muted">
+                          {fecha(e.createdAt)}
+                        </td>
+                        <td className="px-4 py-3.5 text-center">
                           <Link
                             href={`/empresas/${e.id}`}
-                            title={e.razonSocial}
-                            className="block truncate font-semibold text-ink underline-offset-2 hover:text-emerald-700 hover:underline"
+                            title="Ver ficha y datos de la empresa"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-[12px] font-semibold text-ink transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
                           >
-                            {e.razonSocial}
+                            <svg
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth={1.7}
+                              className="h-4 w-4"
+                              aria-hidden="true"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Zm6-10.125a1.875 1.875 0 1 1-3.75 0 1.875 1.875 0 0 1 3.75 0ZM10.5 15.75a3 3 0 0 0-6 0v.75h6v-.75Z"
+                              />
+                            </svg>
+                            Ver ficha
                           </Link>
-                          <div className="truncate text-[12px] text-muted">
-                            {e.rut}
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3.5 text-copy">{e.tamano}</td>
-                    <td className="px-4 py-3.5 text-copy">{e.sector}</td>
-                    <td className="px-4 py-3.5">
-                      <div className="text-copy">{e.contacto}</div>
-                      <div className="text-[12px] text-muted">{e.correo}</div>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold ${TONO_CHIP[estado.tono]}`}
-                      >
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${TONO_DOT[estado.tono]}`}
-                        />
-                        {estado.label}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      {e.clienteSuite ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-navy-900/[0.06] px-2.5 py-1 text-[12px] font-semibold text-navy-800">
-                          <svg
-                            className="h-3 w-3"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth={2.4}
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden
-                          >
-                            <path d="m5 12 5 5L20 7" />
-                          </svg>
-                          Suite
-                        </span>
-                      ) : (
-                        <span className="text-[12px] text-muted">—</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      {madurez != null ? (
-                        <div className="flex items-center gap-2">
-                          <span className="h-1.5 w-14 overflow-hidden rounded-full bg-paper-2">
-                            <span
-                              className="block h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-400"
-                              style={{ width: `${madurez}%` }}
-                            />
-                          </span>
-                          <span className="font-display text-[13px] font-bold tabular-nums text-emerald-700">
-                            {madurez}%
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-muted">s/d</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3.5 text-[12px] tabular-nums text-muted">
-                      {fecha(e.createdAt)}
-                    </td>
-                    <td className="px-4 py-3.5 text-center">
-                      <Link
-                        href={`/empresas/${e.id}`}
-                        title="Ver ficha y datos de la empresa"
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-[12px] font-semibold text-ink transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
-                      >
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={1.7}
-                          className="h-4 w-4"
-                          aria-hidden="true"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Zm6-10.125a1.875 1.875 0 1 1-3.75 0 1.875 1.875 0 0 1 3.75 0ZM10.5 15.75a3 3 0 0 0-6 0v.75h6v-.75Z"
-                          />
-                        </svg>
-                        Ver ficha
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {totalPaginas > 1 && (
-        <div className="mt-4 flex items-center justify-end gap-3 text-[13px]">
-          <span className="text-muted">
-            Página {paginaActual + 1} de {totalPaginas}
-          </span>
-          <div className="flex gap-1.5">
-            <button
-              type="button"
-              onClick={() => setPagina((p) => Math.max(0, p - 1))}
-              disabled={paginaActual === 0}
-              className="rounded-lg border border-line px-3 py-1.5 font-medium text-ink transition-colors hover:border-emerald-300 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-transparent"
-            >
-              Anterior
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                setPagina((p) => Math.min(totalPaginas - 1, p + 1))
-              }
-              disabled={paginaActual >= totalPaginas - 1}
-              className="rounded-lg border border-line px-3 py-1.5 font-medium text-ink transition-colors hover:border-emerald-300 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-transparent"
-            >
-              Siguiente
-            </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
-      )}
+
+          {totalPaginas > 1 && (
+            <div className="mt-4 flex items-center justify-end gap-3 text-[13px]">
+              <span className="text-muted">
+                Página {paginaActual + 1} de {totalPaginas}
+              </span>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setPagina((p) => Math.max(0, p - 1))}
+                  disabled={paginaActual === 0}
+                  className="rounded-lg border border-line px-3 py-1.5 font-medium text-ink transition-colors hover:border-emerald-300 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-transparent"
+                >
+                  Anterior
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPagina((p) => Math.min(totalPaginas - 1, p + 1))
+                  }
+                  disabled={paginaActual >= totalPaginas - 1}
+                  className="rounded-lg border border-line px-3 py-1.5 font-medium text-ink transition-colors hover:border-emerald-300 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-transparent"
+                >
+                  Siguiente
+                </button>
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>

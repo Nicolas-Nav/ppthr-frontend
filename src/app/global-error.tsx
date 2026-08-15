@@ -29,8 +29,7 @@ export default function GlobalError({
             Algo salió mal
           </h1>
           <p className="mt-3 max-w-md text-[15px] leading-relaxed text-copy">
-            La aplicación no pudo cargarse. Inténtalo de nuevo en unos
-            segundos.
+            La aplicación no pudo cargarse. Inténtalo de nuevo en unos segundos.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <button

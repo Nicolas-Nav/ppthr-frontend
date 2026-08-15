@@ -71,8 +71,8 @@ export default function PortadaPage() {
             <br className="hidden sm:block" /> de Personas
           </h1>
           <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ondark-soft">
-            Ya tienes acceso a tu Diagnóstico, Marco Estratégico e Informes.
-            Las 8 dimensiones se irán habilitando por etapas.
+            Ya tienes acceso a tu Diagnóstico, Marco Estratégico e Informes. Las
+            8 dimensiones se irán habilitando por etapas.
           </p>
 
           <div className="mt-8 grid gap-3 sm:grid-cols-3">

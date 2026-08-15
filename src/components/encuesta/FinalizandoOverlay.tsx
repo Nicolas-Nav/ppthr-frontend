@@ -30,7 +30,8 @@ export function FinalizandoOverlay({ listo }: { listo: boolean }) {
     return () => clearInterval(t);
   }, [listo]);
 
-  const etapa = [...ETAPAS].reverse().find((e) => seg >= e.desdeSeg) ?? ETAPAS[0];
+  const etapa =
+    [...ETAPAS].reverse().find((e) => seg >= e.desdeSeg) ?? ETAPAS[0];
   const progreso = listo
     ? 100
     : Math.min(90, Math.round((seg / SEGUNDOS_AL_90) * 90));

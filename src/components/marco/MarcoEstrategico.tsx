@@ -64,7 +64,9 @@ function normalizarPuente(v: unknown): PuenteRrhh {
         ? [it.cap.trim()]
         : [];
     const areas = Array.isArray(it?.areas)
-      ? (it.areas as unknown[]).filter((x): x is string => typeof x === "string")
+      ? (it.areas as unknown[]).filter(
+          (x): x is string => typeof x === "string",
+        )
       : [];
     map[obj] = { caps, areas };
   }
@@ -114,9 +116,7 @@ const VACIO: Marco = {
   puenteRrhh: { map: {}, evp: "" },
 };
 
-
 // Capas "esenciales" vs "para profundizar" (como el HTML).
-
 
 // Paleta por etapa. Cada etapa del recorrido tiene un acento saturado (`fuerte`)
 // que se usa en el riel, el nodo numerado y el título; el tinte (`tinte`) es muy
@@ -273,8 +273,18 @@ function Cadena({ capaKey }: { capaKey: string }) {
 // Campos de contenido del Marco (para tomar solo estos del ClienteSuite y no
 // arrastrar id/clienteSuiteId/ultimaEdicion al estado).
 const CAMPOS_MARCO = [
-  "proposito", "mision", "vision", "propuestaValor", "foda", "valores",
-  "objetivos", "estrategias", "iniciativas", "kpis", "seguimiento", "puenteRrhh",
+  "proposito",
+  "mision",
+  "vision",
+  "propuestaValor",
+  "foda",
+  "valores",
+  "objetivos",
+  "estrategias",
+  "iniciativas",
+  "kpis",
+  "seguimiento",
+  "puenteRrhh",
 ] as const;
 
 // El estado `marco` lleva además `empresa` (razón social, tamaño, sector,
@@ -543,62 +553,62 @@ export function MarcoEstrategico({
         {/* Datos de la empresa (embebido: vienen del ClienteSuite, no se editan) */}
         {!embedded && (
           <section className="mt-8 rounded-2xl border border-line bg-white p-6">
-          <h2 className="font-display text-[15px] font-bold text-ink">
-            Datos de la empresa{" "}
-            <span className="ml-1 text-[12px] font-normal text-muted">
-              orientan los ejemplos de cada capa hacia tu negocio
-            </span>
-          </h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-[1.4fr_1fr_1.1fr]">
-            <label className="block text-[12.5px] font-semibold text-ink">
-              Nombre de la empresa
-              <input
-                value={marco.empresa.nombre}
-                onChange={(e) => setEmpresa({ nombre: e.target.value })}
-                placeholder="Ej: Muebles del Sur"
-                className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3.5 py-2 text-[14px] font-normal text-ink outline-none focus:border-emerald-500"
+            <h2 className="font-display text-[15px] font-bold text-ink">
+              Datos de la empresa{" "}
+              <span className="ml-1 text-[12px] font-normal text-muted">
+                orientan los ejemplos de cada capa hacia tu negocio
+              </span>
+            </h2>
+            <div className="mt-4 grid gap-4 sm:grid-cols-[1.4fr_1fr_1.1fr]">
+              <label className="block text-[12.5px] font-semibold text-ink">
+                Nombre de la empresa
+                <input
+                  value={marco.empresa.nombre}
+                  onChange={(e) => setEmpresa({ nombre: e.target.value })}
+                  placeholder="Ej: Muebles del Sur"
+                  className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3.5 py-2 text-[14px] font-normal text-ink outline-none focus:border-emerald-500"
+                />
+              </label>
+              <label className="block text-[12.5px] font-semibold text-ink">
+                Tamaño
+                <select
+                  value={marco.empresa.tamano}
+                  onChange={(e) => setEmpresa({ tamano: e.target.value })}
+                  className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3.5 py-2 text-[14px] font-normal text-ink outline-none focus:border-emerald-500"
+                >
+                  <option value="">Selecciona…</option>
+                  {TAMANOS.map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-[12.5px] font-semibold text-ink">
+                Sector / industria
+                <select
+                  value={marco.empresa.sector}
+                  onChange={(e) => setEmpresa({ sector: e.target.value })}
+                  className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3.5 py-2 text-[14px] font-normal text-ink outline-none focus:border-emerald-500"
+                >
+                  <option value="">Selecciona…</option>
+                  {SECTORES.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <label className="mt-4 block text-[12.5px] font-semibold text-ink">
+              ¿A qué se dedica la empresa?{" "}
+              <span className="font-normal text-muted">
+                qué vende, fabrica u ofrece
+              </span>
+              <textarea
+                value={marco.empresa.actividad}
+                onChange={(e) => setEmpresa({ actividad: e.target.value })}
+                rows={2}
+                placeholder="Ej: fabricamos y vendemos muebles a medida para hogares y oficinas."
+                className="mt-1.5 w-full resize-y rounded-xl border border-line bg-paper px-3.5 py-2.5 text-[14px] font-normal leading-relaxed text-ink outline-none focus:border-emerald-500"
               />
             </label>
-            <label className="block text-[12.5px] font-semibold text-ink">
-              Tamaño
-              <select
-                value={marco.empresa.tamano}
-                onChange={(e) => setEmpresa({ tamano: e.target.value })}
-                className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3.5 py-2 text-[14px] font-normal text-ink outline-none focus:border-emerald-500"
-              >
-                <option value="">Selecciona…</option>
-                {TAMANOS.map((t) => (
-                  <option key={t}>{t}</option>
-                ))}
-              </select>
-            </label>
-            <label className="block text-[12.5px] font-semibold text-ink">
-              Sector / industria
-              <select
-                value={marco.empresa.sector}
-                onChange={(e) => setEmpresa({ sector: e.target.value })}
-                className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3.5 py-2 text-[14px] font-normal text-ink outline-none focus:border-emerald-500"
-              >
-                <option value="">Selecciona…</option>
-                {SECTORES.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <label className="mt-4 block text-[12.5px] font-semibold text-ink">
-            ¿A qué se dedica la empresa?{" "}
-            <span className="font-normal text-muted">
-              qué vende, fabrica u ofrece
-            </span>
-            <textarea
-              value={marco.empresa.actividad}
-              onChange={(e) => setEmpresa({ actividad: e.target.value })}
-              rows={2}
-              placeholder="Ej: fabricamos y vendemos muebles a medida para hogares y oficinas."
-              className="mt-1.5 w-full resize-y rounded-xl border border-line bg-paper px-3.5 py-2.5 text-[14px] font-normal leading-relaxed text-ink outline-none focus:border-emerald-500"
-            />
-          </label>
           </section>
         )}
 
@@ -648,7 +658,9 @@ export function MarcoEstrategico({
                     className="font-display text-[13px] font-bold tabular-nums"
                     style={{ color: gc.fuerte }}
                   >
-                    {String(GRUPOS.findIndex((x) => x.grupo === g.grupo) + 1).padStart(2, "0")}
+                    {String(
+                      GRUPOS.findIndex((x) => x.grupo === g.grupo) + 1,
+                    ).padStart(2, "0")}
                   </span>
                   <h2
                     className="font-display text-[17px] font-bold tracking-tight"
@@ -737,7 +749,9 @@ export function MarcoEstrategico({
                         >
                           <button
                             id={`capa-${capa.key}`}
-                            onClick={() => (activa ? setAbierta(-1) : abrirCapa(i))}
+                            onClick={() =>
+                              activa ? setAbierta(-1) : abrirCapa(i)
+                            }
                             className="flex w-full scroll-mt-24 items-center gap-4 px-5 py-4 text-left transition-colors"
                             style={{
                               backgroundColor: activa ? gc.tinte : "#fff",
@@ -746,7 +760,9 @@ export function MarcoEstrategico({
                             <span className="min-w-0 flex-1">
                               <span
                                 className="block font-display text-[16.5px] font-bold leading-tight"
-                                style={{ color: activa ? gc.fuerte : undefined }}
+                                style={{
+                                  color: activa ? gc.fuerte : undefined,
+                                }}
                               >
                                 <span className={activa ? "" : "text-ink"}>
                                   {capa.titulo}
@@ -780,7 +796,10 @@ export function MarcoEstrategico({
                           </button>
 
                           {activa && (
-                            <div className="border-t" style={{ borderColor: gc.borde }}>
+                            <div
+                              className="border-t"
+                              style={{ borderColor: gc.borde }}
+                            >
                               {/* Contexto de la capa */}
                               <div
                                 className="px-5 py-4 sm:px-6"
@@ -916,7 +935,16 @@ export function MarcoEstrategico({
             className="inline-flex items-center gap-2 rounded-xl bg-navy-900 px-6 py-3 text-sm font-semibold text-ondark transition-colors hover:bg-navy-800"
           >
             Ver mi Marco completo
-            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <svg
+              className="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
               <path d="M5 12h14M12 5l7 7-7 7" />
             </svg>
           </button>
@@ -928,10 +956,32 @@ export function MarcoEstrategico({
 
 // ── Validadores en vivo por campo (paridad con el HTML) ──────────────────────
 const STOP_WORDS = new Set([
-  "para", "pymes", "nuestra", "nuestro", "nuestros", "nuestras", "clientes",
-  "cliente", "empresa", "empresas", "servicio", "servicios", "ofrecemos",
-  "entregamos", "brindamos", "todos", "todas", "mejor", "calidad", "forma",
-  "manera", "personas", "producto", "productos", "negocio", "trabajo",
+  "para",
+  "pymes",
+  "nuestra",
+  "nuestro",
+  "nuestros",
+  "nuestras",
+  "clientes",
+  "cliente",
+  "empresa",
+  "empresas",
+  "servicio",
+  "servicios",
+  "ofrecemos",
+  "entregamos",
+  "brindamos",
+  "todos",
+  "todas",
+  "mejor",
+  "calidad",
+  "forma",
+  "manera",
+  "personas",
+  "producto",
+  "productos",
+  "negocio",
+  "trabajo",
 ]);
 function norm(s: string) {
   return (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -960,7 +1010,11 @@ const SECTORS_KW: Record<string, string[]> = {
   "Producción / Manufactura": ["producción", "industrial"],
   Construcción: ["construcción"],
   "Logística / Transporte": ["logística", "transporte"],
-  "Servicios profesionales": ["servicios profesionales", "servicios", "técnicos"],
+  "Servicios profesionales": [
+    "servicios profesionales",
+    "servicios",
+    "técnicos",
+  ],
   "Tecnología / Software": ["tecnología", "ingeniería"],
   Salud: ["salud"],
   Educación: ["educación"],
@@ -979,10 +1033,44 @@ function ejemploParaRubro(sector: string, rubro: string): boolean {
 }
 const TOPICS: Record<string, string[]> = {
   ventas: ["venta", "vender", "participacion", "ticket", "recompra", "canal"],
-  margen: ["margen", "costo", "rentab", "merma", "flujo de caja", "cobranza", "precio"],
-  clientes: ["cliente", "satisfaccion", "nps", "fideliz", "reclamo", "devolucion", "retencion", "experiencia"],
-  personas: ["rotacion", "personal", "talento", "capacit", "equipo", "clima", "liderazgo", "ausentismo"],
-  procesos: ["proceso", "entrega", "digitaliz", "estandariz", "productividad", "inventario", "automatiz"],
+  margen: [
+    "margen",
+    "costo",
+    "rentab",
+    "merma",
+    "flujo de caja",
+    "cobranza",
+    "precio",
+  ],
+  clientes: [
+    "cliente",
+    "satisfaccion",
+    "nps",
+    "fideliz",
+    "reclamo",
+    "devolucion",
+    "retencion",
+    "experiencia",
+  ],
+  personas: [
+    "rotacion",
+    "personal",
+    "talento",
+    "capacit",
+    "equipo",
+    "clima",
+    "liderazgo",
+    "ausentismo",
+  ],
+  procesos: [
+    "proceso",
+    "entrega",
+    "digitaliz",
+    "estandariz",
+    "productividad",
+    "inventario",
+    "automatiz",
+  ],
 };
 const TOPIC_LABEL: Record<string, string> = {
   ventas: "ventas",
@@ -1000,7 +1088,9 @@ const TOPIC_KPI: Record<string, string> = {
 };
 function topicsOf(text: string): string[] {
   const t = norm(text);
-  return Object.keys(TOPICS).filter((k) => TOPICS[k].some((w) => t.includes(w)));
+  return Object.keys(TOPICS).filter((k) =>
+    TOPICS[k].some((w) => t.includes(w)),
+  );
 }
 function recortar(s: string, n: number) {
   const t = s.trim();
@@ -1036,7 +1126,11 @@ function validarCampo(campo: string, m: Marco): string | null {
   if (campo === "mision") {
     const v = m.mision;
     if (!v.trim()) return null;
-    if (!/(cliente|para |familia|empresa|persona|pyme|hogar|comunidad|usuario|barrio|paciente|alumno)/.test(norm(v)))
+    if (
+      !/(cliente|para |familia|empresa|persona|pyme|hogar|comunidad|usuario|barrio|paciente|alumno)/.test(
+        norm(v),
+      )
+    )
       return "¿Para quién? Tu misión debería decir a quién sirves (clientes, familias, empresas…).";
     if (v.trim().split(/\s+/).length < 6)
       return "Muy corta. Suma qué haces, para quién y qué te distingue.";
@@ -1089,30 +1183,156 @@ function validarCampo(campo: string, m: Marco): string | null {
 // Chips de palabras para armar la frase (modo "construir").
 const PALABRAS: Record<string, [string, string[]][]> = {
   proposito: [
-    ["Para empezar", ["Existimos para", "Ayudar a", "Hacer que", "Que cada", "Mejorar la vida de", "Cuidar a", "Impulsar a", "Facilitar", "Acompañar a", "Conectar a"]],
+    [
+      "Para empezar",
+      [
+        "Existimos para",
+        "Ayudar a",
+        "Hacer que",
+        "Que cada",
+        "Mejorar la vida de",
+        "Cuidar a",
+        "Impulsar a",
+        "Facilitar",
+        "Acompañar a",
+        "Conectar a",
+      ],
+    ],
   ],
   mision: [
-    ["Verbos (en presente)", ["Ofrecemos", "Entregamos", "Brindamos", "Fabricamos", "Producimos", "Comercializamos", "Diseñamos", "Vendemos", "Distribuimos", "Elaboramos", "Reparamos", "Creamos", "Acompañamos a", "Resolvemos", "Asesoramos a"]],
-    ["¿Para quién?", ["a las familias de nuestra comuna", "a las pymes de la región", "a empresas de todos los tamaños", "a nuestros clientes", "a hogares y oficinas", "a la industria local", "al comercio y al retail", "a personas y organizaciones"]],
-    ["¿Qué nos diferencia?", ["con un trato cercano y humano", "cumpliendo siempre los plazos", "con la mejor calidad del rubro", "a un precio justo", "con rapidez y flexibilidad", "con soluciones a la medida", "en un lenguaje simple y claro", "con la entrega más rápida del mercado"]],
+    [
+      "Verbos (en presente)",
+      [
+        "Ofrecemos",
+        "Entregamos",
+        "Brindamos",
+        "Fabricamos",
+        "Producimos",
+        "Comercializamos",
+        "Diseñamos",
+        "Vendemos",
+        "Distribuimos",
+        "Elaboramos",
+        "Reparamos",
+        "Creamos",
+        "Acompañamos a",
+        "Resolvemos",
+        "Asesoramos a",
+      ],
+    ],
+    [
+      "¿Para quién?",
+      [
+        "a las familias de nuestra comuna",
+        "a las pymes de la región",
+        "a empresas de todos los tamaños",
+        "a nuestros clientes",
+        "a hogares y oficinas",
+        "a la industria local",
+        "al comercio y al retail",
+        "a personas y organizaciones",
+      ],
+    ],
+    [
+      "¿Qué nos diferencia?",
+      [
+        "con un trato cercano y humano",
+        "cumpliendo siempre los plazos",
+        "con la mejor calidad del rubro",
+        "a un precio justo",
+        "con rapidez y flexibilidad",
+        "con soluciones a la medida",
+        "en un lenguaje simple y claro",
+        "con la entrega más rápida del mercado",
+      ],
+    ],
   ],
   vision: [
-    ["Verbo (a futuro)", ["Ser el referente en", "Liderar", "Convertirnos en", "Posicionarnos como", "Consolidarnos como", "Ser reconocidos como", "Duplicar", "Expandirnos a"]],
-    ["Ámbito (dónde)", ["en nuestra comuna", "en la Región Metropolitana", "en la zona centro", "en la zona sur", "a nivel nacional", "en nuestro rubro", "en el sur de Santiago"]],
-    ["Logro concreto", ["con 3 locales operando", "duplicando nuestras ventas", "siendo el mejor lugar para trabajar del rubro", "con la mejor reputación del sector", "con presencia en todo Chile"]],
-    ["Horizonte (cuándo)", ["hacia 2028", "hacia 2030", "en los próximos 5 años", "antes de 2032"]],
+    [
+      "Verbo (a futuro)",
+      [
+        "Ser el referente en",
+        "Liderar",
+        "Convertirnos en",
+        "Posicionarnos como",
+        "Consolidarnos como",
+        "Ser reconocidos como",
+        "Duplicar",
+        "Expandirnos a",
+      ],
+    ],
+    [
+      "Ámbito (dónde)",
+      [
+        "en nuestra comuna",
+        "en la Región Metropolitana",
+        "en la zona centro",
+        "en la zona sur",
+        "a nivel nacional",
+        "en nuestro rubro",
+        "en el sur de Santiago",
+      ],
+    ],
+    [
+      "Logro concreto",
+      [
+        "con 3 locales operando",
+        "duplicando nuestras ventas",
+        "siendo el mejor lugar para trabajar del rubro",
+        "con la mejor reputación del sector",
+        "con presencia en todo Chile",
+      ],
+    ],
+    [
+      "Horizonte (cuándo)",
+      ["hacia 2028", "hacia 2030", "en los próximos 5 años", "antes de 2032"],
+    ],
   ],
   pv: [
-    ["Para empezar", ["Entregamos", "Somos la opción que", "A diferencia de la competencia", "Lo que nos hace únicos es", "Elegirnos significa", "Nadie más te da"]],
-    ["El beneficio que das", ["ahorras tiempo", "ahorras dinero", "te evitas problemas", "tienes todo en un solo lugar", "recibes atención personal", "tienes la mejor calidad", "tienes tranquilidad"]],
-    ["Diferenciadores", ["más rápido", "más cercano", "más confiable", "a tu medida", "sin sorpresas", "a un precio justo", "sin letra chica", "con garantía"]],
+    [
+      "Para empezar",
+      [
+        "Entregamos",
+        "Somos la opción que",
+        "A diferencia de la competencia",
+        "Lo que nos hace únicos es",
+        "Elegirnos significa",
+        "Nadie más te da",
+      ],
+    ],
+    [
+      "El beneficio que das",
+      [
+        "ahorras tiempo",
+        "ahorras dinero",
+        "te evitas problemas",
+        "tienes todo en un solo lugar",
+        "recibes atención personal",
+        "tienes la mejor calidad",
+        "tienes tranquilidad",
+      ],
+    ],
+    [
+      "Diferenciadores",
+      [
+        "más rápido",
+        "más cercano",
+        "más confiable",
+        "a tu medida",
+        "sin sorpresas",
+        "a un precio justo",
+        "sin letra chica",
+        "con garantía",
+      ],
+    ],
   ],
 };
 
 // ── Vista de resumen (declaración del Marco) ─────────────────────────────────
 function alertasCoherencia(m: Marco): string[] {
   const out: string[] = [];
-  if (!m.mision.trim()) out.push("Falta la misión: define qué hace la empresa hoy.");
+  if (!m.mision.trim())
+    out.push("Falta la misión: define qué hace la empresa hoy.");
   if (!m.vision.trim())
     out.push("Falta la visión: dónde quieres estar en 3 a 5 años.");
   if (!m.propuestaValor.trim()) out.push("Falta la propuesta de valor.");
@@ -1152,8 +1372,7 @@ interface SeccionDoc {
 }
 
 function documentoMarco(m: Marco): SeccionDoc[] {
-  const etiqueta = (g: string) =>
-    GRUPOS.find((x) => x.grupo === g)?.label ?? g;
+  const etiqueta = (g: string) => GRUPOS.find((x) => x.grupo === g)?.label ?? g;
   const sec = (n: number, grupo: string, bloques: BloqueDoc[]): SeccionDoc => ({
     n,
     grupo,
@@ -1167,7 +1386,12 @@ function documentoMarco(m: Marco): SeccionDoc[] {
       { tipo: "texto", label: "Nuestro mayor desafío", valor: m.foda.desafio },
     ]),
     sec(2, "rumbo", [
-      { tipo: "texto", label: "Propósito", valor: m.proposito, destacado: true },
+      {
+        tipo: "texto",
+        label: "Propósito",
+        valor: m.proposito,
+        destacado: true,
+      },
       { tipo: "texto", label: "Misión", valor: m.mision },
       { tipo: "texto", label: "Visión", valor: m.vision },
       {
@@ -1221,7 +1445,15 @@ function descargarBlob(nombre: string, blob: Blob) {
 // Caracteres que Windows y macOS no aceptan en un nombre de archivo.
 // El 92 es la barra invertida, puesta por código para no depender del escapado.
 const ILEGALES_ARCHIVO = new Set([
-  "<", ">", ":", '"', "/", String.fromCharCode(92), "|", "?", "*",
+  "<",
+  ">",
+  ":",
+  '"',
+  "/",
+  String.fromCharCode(92),
+  "|",
+  "?",
+  "*",
 ]);
 
 /**
@@ -1231,19 +1463,19 @@ const ILEGALES_ARCHIVO = new Set([
  * los caracteres en vez de con una clase de regex, que es fácil de escapar mal.
  */
 function nombreArchivoMarco(nombreEmpresa: string): string {
-  const base = ['Marco Estratégico', nombreEmpresa.trim()]
+  const base = ["Marco Estratégico", nombreEmpresa.trim()]
     .filter(Boolean)
-    .join(' - ');
+    .join(" - ");
   let limpio = [...base]
     .filter((c) => !ILEGALES_ARCHIVO.has(c) && (c.codePointAt(0) ?? 0) > 31)
-    .join('')
+    .join("")
     .split(/\s+/)
-    .join(' ')
+    .join(" ")
     .trim();
   // Windows tampoco admite punto ni espacio al final del nombre.
-  while (limpio.endsWith('.') || limpio.endsWith(' '))
+  while (limpio.endsWith(".") || limpio.endsWith(" "))
     limpio = limpio.slice(0, -1);
-  return limpio || 'Marco Estratégico';
+  return limpio || "Marco Estratégico";
 }
 
 // ── Paleta y tipografía compartidas por Word y PDF ───────────────────────────
@@ -1398,7 +1630,11 @@ async function descargarWord(m: Marco, nombreArchivo: string) {
         new Paragraph({
           spacing: { after: 30 },
           children: [
-            txt(titulo, { pt: DOC_PT.fodaTitulo, bold: true, color: hex(color) }),
+            txt(titulo, {
+              pt: DOC_PT.fodaTitulo,
+              bold: true,
+              color: hex(color),
+            }),
           ],
         }),
         new Paragraph({
@@ -1476,14 +1712,38 @@ async function descargarWord(m: Marco, nombreArchivo: string) {
           rows: [
             new TableRow({
               children: [
-                celdaFoda("Fortalezas", "interno - a favor", b.foda.fortalezas, "#0F9168", "#F0FAF5"),
-                celdaFoda("Oportunidades", "externo - a favor", b.foda.oportunidades, "#2563EB", "#F1F6FE"),
+                celdaFoda(
+                  "Fortalezas",
+                  "interno - a favor",
+                  b.foda.fortalezas,
+                  "#0F9168",
+                  "#F0FAF5",
+                ),
+                celdaFoda(
+                  "Oportunidades",
+                  "externo - a favor",
+                  b.foda.oportunidades,
+                  "#2563EB",
+                  "#F1F6FE",
+                ),
               ],
             }),
             new TableRow({
               children: [
-                celdaFoda("Debilidades", "interno - en contra", b.foda.debilidades, "#B87708", "#FFF8EC"),
-                celdaFoda("Amenazas", "externo - en contra", b.foda.amenazas, "#BE3455", "#FEF2F4"),
+                celdaFoda(
+                  "Debilidades",
+                  "interno - en contra",
+                  b.foda.debilidades,
+                  "#B87708",
+                  "#FFF8EC",
+                ),
+                celdaFoda(
+                  "Amenazas",
+                  "externo - en contra",
+                  b.foda.amenazas,
+                  "#BE3455",
+                  "#FEF2F4",
+                ),
               ],
             }),
           ],
@@ -1658,9 +1918,7 @@ async function descargarWord(m: Marco, nombreArchivo: string) {
             new Paragraph({
               bullet: { level: 0 },
               spacing: { after: 50 },
-              children: [
-                txt(a, { pt: DOC_PT.avisoItem, color: C.ambarTexto }),
-              ],
+              children: [txt(a, { pt: DOC_PT.avisoItem, color: C.ambarTexto })],
             }),
         ),
       ]
@@ -1679,7 +1937,11 @@ async function descargarWord(m: Marco, nombreArchivo: string) {
     styles: {
       default: {
         document: {
-          run: { font: DOC_FUENTE_WORD, size: hp(DOC_PT.cuerpo), color: C.tinta },
+          run: {
+            font: DOC_FUENTE_WORD,
+            size: hp(DOC_PT.cuerpo),
+            color: C.tinta,
+          },
         },
       },
     },
@@ -1798,7 +2060,10 @@ async function descargarPdf(m: Marco, nombreArchivo: string) {
     const lh = opts.lh ?? size * 1.45;
     const x = opts.x ?? MX;
     const ancho = opts.ancho ?? ANCHO;
-    doc.setFont("helvetica", opts.bold ? "bold" : opts.italic ? "italic" : "normal");
+    doc.setFont(
+      "helvetica",
+      opts.bold ? "bold" : opts.italic ? "italic" : "normal",
+    );
     doc.setFontSize(size);
     doc.setTextColor(...(opts.color ?? TINTA));
     for (const linea of doc.splitTextToSize(seguro(txt), ancho) as string[]) {
@@ -1810,7 +2075,13 @@ async function descargarPdf(m: Marco, nombreArchivo: string) {
   };
 
   const vacio = (x?: number) =>
-    escribir("Sin completar", { size: 9, italic: true, color: GRIS, x, after: 2 });
+    escribir("Sin completar", {
+      size: 9,
+      italic: true,
+      color: GRIS,
+      x,
+      after: 2,
+    });
 
   const subtitulo = (txt: string) => {
     espacio(30);
@@ -1826,7 +2097,8 @@ async function descargarPdf(m: Marco, nombreArchivo: string) {
   const lineasAct = actividad
     ? (doc.splitTextToSize(seguro(actividad), ANCHO) as string[])
     : [];
-  const altoBanda = 116 + (meta ? 16 : 0) + (lineasAct.length ? 14 + lineasAct.length * 14 : 0);
+  const altoBanda =
+    116 + (meta ? 16 : 0) + (lineasAct.length ? 14 + lineasAct.length * 14 : 0);
 
   doc.setFillColor(...NAVY);
   doc.rect(0, 0, W, altoBanda, "F");
@@ -1878,7 +2150,12 @@ async function descargarPdf(m: Marco, nombreArchivo: string) {
   if (alerts.length) {
     escribir(
       `Antes de compartirlo, revisa ${alerts.length} ${alerts.length === 1 ? "punto" : "puntos"}`,
-      { size: DOC_PT.avisoTitulo, bold: true, color: rgb(C.ambarTexto), after: 3 },
+      {
+        size: DOC_PT.avisoTitulo,
+        bold: true,
+        color: rgb(C.ambarTexto),
+        after: 3,
+      },
     );
     for (const a of alerts) {
       escribir(`•  ${a}`, {
@@ -1911,7 +2188,9 @@ async function descargarPdf(m: Marco, nombreArchivo: string) {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(DOC_PT.etapaNumero);
     doc.setTextColor(255, 255, 255);
-    doc.text(String(s.n).padStart(2, "0"), MX + 13, y + 17.5, { align: "center" });
+    doc.text(String(s.n).padStart(2, "0"), MX + 13, y + 17.5, {
+      align: "center",
+    });
     doc.setFontSize(DOC_PT.etapaNombre);
     doc.setTextColor(...c);
     doc.text(seguro(s.etapa), MX + 36, y + 18);
@@ -1948,7 +2227,12 @@ async function descargarPdf(m: Marco, nombreArchivo: string) {
           doc.setFontSize(DOC_PT.listaNumero);
           doc.setTextColor(...c);
           doc.text(n, MX, y + 9);
-          escribir(it, { size: DOC_PT.cuerpo, x: MX + 20, ancho: ANCHO - 20, after: 2 });
+          escribir(it, {
+            size: DOC_PT.cuerpo,
+            x: MX + 20,
+            ancho: ANCHO - 20,
+            after: 2,
+          });
         });
         continue;
       }
@@ -1956,10 +2240,34 @@ async function descargarPdf(m: Marco, nombreArchivo: string) {
       if (b.tipo === "foda") {
         subtitulo(b.label);
         const cuad: [string, string, string[], string, string][] = [
-          ["Fortalezas", "interno - a favor", b.foda.fortalezas, "#0F9168", "#F0FAF5"],
-          ["Oportunidades", "externo - a favor", b.foda.oportunidades, "#2563EB", "#F1F6FE"],
-          ["Debilidades", "interno - en contra", b.foda.debilidades, "#B87708", "#FFF8EC"],
-          ["Amenazas", "externo - en contra", b.foda.amenazas, "#BE3455", "#FEF2F4"],
+          [
+            "Fortalezas",
+            "interno - a favor",
+            b.foda.fortalezas,
+            "#0F9168",
+            "#F0FAF5",
+          ],
+          [
+            "Oportunidades",
+            "externo - a favor",
+            b.foda.oportunidades,
+            "#2563EB",
+            "#F1F6FE",
+          ],
+          [
+            "Debilidades",
+            "interno - en contra",
+            b.foda.debilidades,
+            "#B87708",
+            "#FFF8EC",
+          ],
+          [
+            "Amenazas",
+            "externo - en contra",
+            b.foda.amenazas,
+            "#BE3455",
+            "#FEF2F4",
+          ],
         ];
         const celda = (q: (typeof cuad)[number]) =>
           `${q[0]}\n(${q[1]})\n\n${q[2].length ? q[2].map((x) => `•  ${x}`).join("\n") : "Sin completar"}`;
@@ -2018,7 +2326,12 @@ async function descargarPdf(m: Marco, nombreArchivo: string) {
           espacio(30);
           // Barra lateral en el color de la etapa
           const yIni = y;
-          escribir(v.nombre, { size: DOC_PT.valorNombre, bold: true, x: MX + 10, ancho: ANCHO - 10 });
+          escribir(v.nombre, {
+            size: DOC_PT.valorNombre,
+            bold: true,
+            x: MX + 10,
+            ancho: ANCHO - 10,
+          });
           if (v.conducta.trim())
             escribir(v.conducta, {
               size: DOC_PT.valorConducta,
@@ -2054,11 +2367,22 @@ async function descargarPdf(m: Marco, nombreArchivo: string) {
         escribir(f.objetivo, { size: DOC_PT.cuerpo, bold: true, after: 2 });
         escribir(
           `Capacidades que necesita: ${f.caps.length ? f.caps.join(", ") : "sin completar"}`,
-          { size: DOC_PT.valorConducta, color: f.caps.length ? TINTA : GRIS, x: MX + 12, ancho: ANCHO - 12 },
+          {
+            size: DOC_PT.valorConducta,
+            color: f.caps.length ? TINTA : GRIS,
+            x: MX + 12,
+            ancho: ANCHO - 12,
+          },
         );
         escribir(
           `Módulos de personas: ${f.areas.length ? f.areas.join(", ") : "sin completar"}`,
-          { size: DOC_PT.valorConducta, color: f.areas.length ? TINTA : GRIS, x: MX + 12, ancho: ANCHO - 12, after: 4 },
+          {
+            size: DOC_PT.valorConducta,
+            color: f.areas.length ? TINTA : GRIS,
+            x: MX + 12,
+            ancho: ANCHO - 12,
+            after: 4,
+          },
         );
       }
     }
@@ -2090,12 +2414,22 @@ function Vacio() {
 /** Subtítulo de bloque: un título real, no una etiqueta. */
 function Subtitulo({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="font-display text-[14.5px] font-bold text-ink">{children}</h3>
+    <h3 className="font-display text-[14.5px] font-bold text-ink">
+      {children}
+    </h3>
   );
 }
 
 /** Cabecera de etapa: el número del recorrido + su nombre, en su color. */
-function CabeceraEtapa({ n, etapa, color }: { n: number; etapa: string; color: string }) {
+function CabeceraEtapa({
+  n,
+  etapa,
+  color,
+}: {
+  n: number;
+  etapa: string;
+  color: string;
+}) {
   return (
     <div className="flex items-center gap-3">
       <span
@@ -2116,7 +2450,13 @@ function CabeceraEtapa({ n, etapa, color }: { n: number; etapa: string; color: s
 }
 
 /** Un bloque del documento, con su subtítulo y su contenido. */
-function BloqueDocumento({ bloque, color }: { bloque: BloqueDoc; color: string }) {
+function BloqueDocumento({
+  bloque,
+  color,
+}: {
+  bloque: BloqueDoc;
+  color: string;
+}) {
   if (bloque.tipo === "texto")
     return (
       <div>
@@ -2147,7 +2487,10 @@ function BloqueDocumento({ bloque, color }: { bloque: BloqueDoc; color: string }
         {bloque.items.length ? (
           <ol className="mt-2 space-y-1.5">
             {bloque.items.map((it, i) => (
-              <li key={i} className="flex gap-2.5 text-[15px] leading-relaxed text-copy">
+              <li
+                key={i}
+                className="flex gap-2.5 text-[15px] leading-relaxed text-copy"
+              >
                 <span
                   className="mt-0.5 flex-none font-display text-[12px] font-bold tabular-nums"
                   style={{ color }}
@@ -2169,10 +2512,38 @@ function BloqueDocumento({ bloque, color }: { bloque: BloqueDoc; color: string }
   if (bloque.tipo === "foda") {
     // FODA es una matriz de verdad: interno/externo × a favor/en contra.
     const celdas = [
-      { t: "Fortalezas", eje: "interno · a favor", items: bloque.foda.fortalezas, c: "#0F9168", bg: "#F0FAF5", bd: "#CBEBDC" },
-      { t: "Oportunidades", eje: "externo · a favor", items: bloque.foda.oportunidades, c: "#2563EB", bg: "#F1F6FE", bd: "#CFDFFB" },
-      { t: "Debilidades", eje: "interno · en contra", items: bloque.foda.debilidades, c: "#B87708", bg: "#FFF8EC", bd: "#F5DFB8" },
-      { t: "Amenazas", eje: "externo · en contra", items: bloque.foda.amenazas, c: "#BE3455", bg: "#FEF2F4", bd: "#F8D2DB" },
+      {
+        t: "Fortalezas",
+        eje: "interno · a favor",
+        items: bloque.foda.fortalezas,
+        c: "#0F9168",
+        bg: "#F0FAF5",
+        bd: "#CBEBDC",
+      },
+      {
+        t: "Oportunidades",
+        eje: "externo · a favor",
+        items: bloque.foda.oportunidades,
+        c: "#2563EB",
+        bg: "#F1F6FE",
+        bd: "#CFDFFB",
+      },
+      {
+        t: "Debilidades",
+        eje: "interno · en contra",
+        items: bloque.foda.debilidades,
+        c: "#B87708",
+        bg: "#FFF8EC",
+        bd: "#F5DFB8",
+      },
+      {
+        t: "Amenazas",
+        eje: "externo · en contra",
+        items: bloque.foda.amenazas,
+        c: "#BE3455",
+        bg: "#FEF2F4",
+        bd: "#F8D2DB",
+      },
     ];
     return (
       <div>
@@ -2194,7 +2565,10 @@ function BloqueDocumento({ bloque, color }: { bloque: BloqueDoc; color: string }
               {q.items.length ? (
                 <ul className="mt-2.5 space-y-1.5">
                   {q.items.map((it, i) => (
-                    <li key={i} className="flex gap-2 text-[14px] leading-snug text-ink">
+                    <li
+                      key={i}
+                      className="flex gap-2 text-[14px] leading-snug text-ink"
+                    >
                       <span
                         className="mt-[7px] h-1 w-1 flex-none rounded-full"
                         style={{ backgroundColor: q.c }}
@@ -2255,7 +2629,10 @@ function BloqueDocumento({ bloque, color }: { bloque: BloqueDoc; color: string }
       {bloque.filas.length ? (
         <div className="mt-2.5 space-y-2.5">
           {bloque.filas.map((f, i) => (
-            <div key={i} className="rounded-xl border border-line bg-paper/50 p-4">
+            <div
+              key={i}
+              className="rounded-xl border border-line bg-paper/50 p-4"
+            >
               <p className="font-display text-[14.5px] font-semibold leading-snug text-ink">
                 {f.objetivo}
               </p>
@@ -2267,7 +2644,10 @@ function BloqueDocumento({ bloque, color }: { bloque: BloqueDoc; color: string }
                   {f.caps.length ? (
                     <ul className="mt-1 space-y-1">
                       {f.caps.map((c) => (
-                        <li key={c} className="text-[13.5px] leading-snug text-copy">
+                        <li
+                          key={c}
+                          className="text-[13.5px] leading-snug text-copy"
+                        >
                           {c}
                         </li>
                       ))}
@@ -2364,7 +2744,9 @@ function ResumenMarco({
           className={`flex items-center justify-between gap-3 py-3.5 ${embedded ? "px-1" : "dg-shell"}`}
         >
           {embedded ? (
-            <p className="text-[13px] font-semibold text-ink">Tu Marco completo</p>
+            <p className="text-[13px] font-semibold text-ink">
+              Tu Marco completo
+            </p>
           ) : (
             <Logo variant="light" height={30} />
           )}
@@ -2377,7 +2759,16 @@ function ResumenMarco({
               disabled={exportando !== null}
               className={`inline-flex items-center gap-1.5 ${btnPrimary} disabled:opacity-50`}
             >
-              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <svg
+                className="h-3.5 w-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
               </svg>
               {exportando === "word" ? "Generando…" : "Word"}
@@ -2387,7 +2778,16 @@ function ResumenMarco({
               disabled={exportando !== null}
               className={`inline-flex items-center gap-1.5 ${btnPrimary} disabled:opacity-50`}
             >
-              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <svg
+                className="h-3.5 w-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
               </svg>
               {exportando === "pdf" ? "Generando…" : "PDF"}
@@ -2429,8 +2829,19 @@ function ResumenMarco({
           {alerts.length ? (
             <div className="border-b border-amber-200 bg-amber-50 px-6 py-5 sm:px-10">
               <h2 className="flex items-center gap-2 font-display text-[14.5px] font-bold text-amber-900">
-                <svg className="h-4 w-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+                <svg
+                  className="h-4 w-4 flex-none"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                  <line x1="12" y1="9" x2="12" y2="13" />
+                  <line x1="12" y1="17" x2="12.01" y2="17" />
                 </svg>
                 Antes de compartirlo, revisa {alerts.length}{" "}
                 {alerts.length === 1 ? "punto" : "puntos"}
@@ -2449,7 +2860,16 @@ function ResumenMarco({
             </div>
           ) : (
             <div className="flex items-center gap-2 border-b border-emerald-200 bg-emerald-50 px-6 py-3.5 text-[13.5px] font-semibold text-emerald-800 sm:px-10">
-              <svg className="h-4 w-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <svg
+                className="h-4 w-4 flex-none"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
                 <polyline points="20 6 9 17 4 12" />
               </svg>
               Tu Marco está completo y coherente.
@@ -2772,7 +3192,8 @@ function SelectorChips({
 
   const disponibles = opciones.filter((o) => !seleccion.includes(o));
   const disponiblesFiltrados = disponibles.filter(
-    (o) => !busca.trim() || o.toLowerCase().includes(busca.trim().toLowerCase()),
+    (o) =>
+      !busca.trim() || o.toLowerCase().includes(busca.trim().toLowerCase()),
   );
   const tieneAyuda = !!guia || disponibles.length > 0;
   const acento = useContext(AcentoCtx);
@@ -2790,7 +3211,9 @@ function SelectorChips({
         <h3 className="font-display text-[15px] font-bold text-ink">
           {label}
           {sub && (
-            <span className="ml-2 text-[12px] font-normal text-muted">{sub}</span>
+            <span className="ml-2 text-[12px] font-normal text-muted">
+              {sub}
+            </span>
           )}
         </h3>
         {lleno && (
@@ -2851,7 +3274,10 @@ function SelectorChips({
                 className="flex items-center gap-2 rounded-lg py-1.5 pl-3 pr-2"
                 style={
                   pendiente
-                    ? { backgroundColor: "#FFF8EC", boxShadow: "inset 0 0 0 1.5px #F0C97A" }
+                    ? {
+                        backgroundColor: "#FFF8EC",
+                        boxShadow: "inset 0 0 0 1.5px #F0C97A",
+                      }
                     : { backgroundColor: acento }
                 }
               >
@@ -2950,11 +3376,24 @@ function SelectorChips({
 
       {validacion && (
         <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3">
-          <svg className="mt-0.5 h-4 w-4 flex-none text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+          <svg
+            className="mt-0.5 h-4 w-4 flex-none text-amber-600"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
           </svg>
           <div className="min-w-0 flex-1">
-            <p className="text-[12.5px] leading-relaxed text-amber-800">{validacion}</p>
+            <p className="text-[12.5px] leading-relaxed text-amber-800">
+              {validacion}
+            </p>
             {sugerido && !seleccion.includes(sugerido) && (
               <button
                 onClick={() => onChange([...seleccion, sugerido])}
@@ -2986,13 +3425,29 @@ function SelectorChips({
             className="mt-3 inline-flex items-center gap-2 text-[13px] font-semibold underline decoration-dotted decoration-1 underline-offset-4 transition-opacity hover:opacity-70"
             style={{ color: acento }}
           >
-            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" />
+            <svg
+              className="h-3.5 w-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 16v-4M12 8h.01" />
             </svg>
             Ayúdame a construirla
             <svg
               className={`h-3.5 w-3.5 transition-transform ${ayuda ? "rotate-180" : ""}`}
-              viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
             >
               <path d="m6 9 6 6 6-6" />
             </svg>
@@ -3064,8 +3519,8 @@ function SelectorChips({
                   </div>
                   {disponiblesFiltrados.some((o) => o.includes("__")) && (
                     <p className="mt-2 text-[11.5px] text-muted">
-                      Las marcadas con lápiz son plantillas: al tocarlas se cargan
-                      abajo para que escribas la cifra y el plazo.
+                      Las marcadas con lápiz son plantillas: al tocarlas se
+                      cargan abajo para que escribas la cifra y el plazo.
                     </p>
                   )}
                 </div>
@@ -3135,7 +3590,9 @@ function CampoTexto({
         <h3 className="font-display text-[15px] font-bold text-ink">
           {label}
           {sub && (
-            <span className="ml-2 text-[12px] font-normal text-muted">{sub}</span>
+            <span className="ml-2 text-[12px] font-normal text-muted">
+              {sub}
+            </span>
           )}
         </h3>
       </div>
@@ -3161,10 +3618,23 @@ function CampoTexto({
       />
       {validacion && (
         <div className="mt-2 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3">
-          <svg className="mt-0.5 h-4 w-4 flex-none text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+          <svg
+            className="mt-0.5 h-4 w-4 flex-none text-amber-600"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
           </svg>
-          <p className="text-[12.5px] leading-relaxed text-amber-800">{validacion}</p>
+          <p className="text-[12.5px] leading-relaxed text-amber-800">
+            {validacion}
+          </p>
         </div>
       )}
       {tieneAyuda && (
@@ -3174,13 +3644,29 @@ function CampoTexto({
             className="mt-3 inline-flex items-center gap-2 text-[13px] font-semibold underline decoration-dotted decoration-1 underline-offset-4 transition-opacity hover:opacity-70"
             style={{ color: acento }}
           >
-            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" />
+            <svg
+              className="h-3.5 w-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 16v-4M12 8h.01" />
             </svg>
             Ayúdame a construirla
             <svg
               className={`h-3.5 w-3.5 transition-transform ${ayuda ? "rotate-180" : ""}`}
-              viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
             >
               <path d="m6 9 6 6 6-6" />
             </svg>
@@ -3199,7 +3685,9 @@ function CampoTexto({
               )}
               {palabras?.map(([titulo, ws]) => (
                 <div key={titulo}>
-                  <p className="text-[12px] font-semibold text-muted">{titulo}</p>
+                  <p className="text-[12px] font-semibold text-muted">
+                    {titulo}
+                  </p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {ws.map((w) => (
                       <button
@@ -3240,7 +3728,9 @@ function CampoTexto({
                           key={texto}
                           onClick={() => onChange(texto)}
                           className={`rounded-xl border bg-white px-3.5 py-2 text-left text-[13px] leading-relaxed text-copy transition-colors hover:bg-emerald-50 ${
-                            match ? "border-emerald-300" : "border-line hover:border-emerald-300"
+                            match
+                              ? "border-emerald-300"
+                              : "border-line hover:border-emerald-300"
                           }`}
                         >
                           {match && (
@@ -3288,8 +3778,8 @@ function EditorValores({
         </span>
       </h3>
       <p className="mt-1 text-[13px] text-muted">
-        Entre 3 y 6. Cada valor lleva una conducta observable (qué se ve cuando se
-        vive).
+        Entre 3 y 6. Cada valor lleva una conducta observable (qué se ve cuando
+        se vive).
       </p>
 
       {valores.length > 0 && (
@@ -3380,8 +3870,9 @@ function Puente({
   if (marco.objetivos.length === 0)
     return (
       <div className="rounded-2xl border border-amber-300 bg-amber-50/70 p-5 text-[13px] leading-relaxed text-amber-800">
-        Primero define tus <strong>objetivos estratégicos</strong> (capa 4). Esta
-        capa toma cada uno y te ayuda a bajarlo a las personas que necesitas.
+        Primero define tus <strong>objetivos estratégicos</strong> (capa 4).
+        Esta capa toma cada uno y te ayuda a bajarlo a las personas que
+        necesitas.
       </div>
     );
 
@@ -3397,7 +3888,10 @@ function Puente({
         const quitarCap = (v: string) =>
           setMapObj(obj, { caps: it.caps.filter((x) => x !== v) });
         return (
-          <div key={obj} className="rounded-2xl border border-line bg-paper/40 p-5">
+          <div
+            key={obj}
+            className="rounded-2xl border border-line bg-paper/40 p-5"
+          >
             <div className="flex items-start gap-2.5">
               <span className="flex h-6 w-6 flex-none items-center justify-center rounded-lg bg-navy-900 text-[12px] font-bold text-ondark">
                 {i + 1}
@@ -3450,7 +3944,8 @@ function Puente({
               </div>
             ) : (
               <p className="mt-2 rounded-lg border border-dashed border-line px-3 py-2.5 text-[12.5px] text-muted">
-                Aún no eliges capacidades. Toca una sugerencia o escribe la tuya.
+                Aún no eliges capacidades. Toca una sugerencia o escribe la
+                tuya.
               </p>
             )}
 

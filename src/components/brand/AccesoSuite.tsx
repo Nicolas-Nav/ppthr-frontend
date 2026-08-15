@@ -58,10 +58,10 @@ export function AccesoSuite({
   const dark = tone === "dark";
   const linea = dark ? "var(--color-emerald-400)" : "var(--color-navy-700)";
   const satBg = dark ? "rgba(255,255,255,0.06)" : "var(--color-paper-2)";
-  const satBorder = dark
-    ? "rgba(97,211,174,0.35)"
-    : "var(--color-emerald-300)";
-  const iconColor = dark ? "var(--color-emerald-300)" : "var(--color-emerald-600)";
+  const satBorder = dark ? "rgba(97,211,174,0.35)" : "var(--color-emerald-300)";
+  const iconColor = dark
+    ? "var(--color-emerald-300)"
+    : "var(--color-emerald-600)";
 
   return (
     <div className={className}>

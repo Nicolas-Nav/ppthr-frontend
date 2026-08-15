@@ -79,7 +79,10 @@ export default function PrivacidadPage() {
 
                 <div className="mt-4 space-y-4 border-l-2 border-line pl-5">
                   {s.parrafos?.map((p, i) => (
-                    <p key={i} className="text-[15px] leading-relaxed text-copy">
+                    <p
+                      key={i}
+                      className="text-[15px] leading-relaxed text-copy"
+                    >
                       {conCorreo(p)}
                     </p>
                   ))}

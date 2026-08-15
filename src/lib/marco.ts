@@ -332,11 +332,20 @@ export const OPCIONES: Record<string, string[]> = {
 // tu rubro" según el sector de la empresa.
 export const EJEMPLOS: Record<string, [string, string][]> = {
   "foda.desafio": [
-    ["Crecer sin perder la cercanía con el cliente que nos hizo conocidos.", "general"],
+    [
+      "Crecer sin perder la cercanía con el cliente que nos hizo conocidos.",
+      "general",
+    ],
     ["Ordenar y profesionalizar la gestión para poder escalar.", "general"],
     ["Dejar de depender de pocas personas clave.", "general"],
-    ["Diferenciarnos por servicio para no competir solo por precio.", "servicios"],
-    ["Digitalizar la operación y empezar a medir lo que hacemos.", "tecnología"],
+    [
+      "Diferenciarnos por servicio para no competir solo por precio.",
+      "servicios",
+    ],
+    [
+      "Digitalizar la operación y empezar a medir lo que hacemos.",
+      "tecnología",
+    ],
     ["Aumentar la rentabilidad sin tener que subir los precios.", "general"],
     ["Atraer y retener buen talento en un mercado competitivo.", "general"],
     ["Hacer que el negocio funcione sin depender del dueño.", "general"],
@@ -344,65 +353,197 @@ export const EJEMPLOS: Record<string, [string, string][]> = {
     ["Recuperar margen frente al alza de costos.", "general"],
     ["Ordenar las finanzas y separar la caja del dueño.", "general"],
     ["Construir una marca reconocida más allá del boca a boca.", "general"],
-    ["Formalizar y estandarizar la calidad del producto o servicio.", "producción"],
+    [
+      "Formalizar y estandarizar la calidad del producto o servicio.",
+      "producción",
+    ],
     ["Pasar de apagar incendios a trabajar con planificación.", "general"],
   ],
   "id.proposito": [
-    ["Que cada barrio tenga pan fresco y un lugar cálido donde encontrarse.", "alimentos"],
-    ["Que cualquier pyme acceda a herramientas de gestión que antes solo tenían las grandes empresas.", "servicios tecnología"],
-    ["Ayudar a las familias a vivir en hogares más cómodos, seguros y a su medida.", "productos hogar"],
+    [
+      "Que cada barrio tenga pan fresco y un lugar cálido donde encontrarse.",
+      "alimentos",
+    ],
+    [
+      "Que cualquier pyme acceda a herramientas de gestión que antes solo tenían las grandes empresas.",
+      "servicios tecnología",
+    ],
+    [
+      "Ayudar a las familias a vivir en hogares más cómodos, seguros y a su medida.",
+      "productos hogar",
+    ],
     ["Que cada cliente se sienta cuidado y escuchado de verdad.", "servicios"],
-    ["Mejorar la salud y el bienestar de nuestra comunidad con cercanía y profesionalismo.", "salud"],
-    ["Crear empleo de calidad y oportunidades de desarrollo en nuestra región.", "industrial"],
-    ["Cuidar el medio ambiente mientras hacemos crecer un negocio rentable.", "sostenibilidad"],
+    [
+      "Mejorar la salud y el bienestar de nuestra comunidad con cercanía y profesionalismo.",
+      "salud",
+    ],
+    [
+      "Crear empleo de calidad y oportunidades de desarrollo en nuestra región.",
+      "industrial",
+    ],
+    [
+      "Cuidar el medio ambiente mientras hacemos crecer un negocio rentable.",
+      "sostenibilidad",
+    ],
     ["Hacer accesible la educación de calidad para más personas.", "educación"],
-    ["Impulsar el crecimiento de nuestros clientes entregándoles más que un producto: una solución.", "consultoría"],
-    ["Conectar a los productores locales con quienes valoran lo hecho cerca.", "alimentos retail"],
-    ["Entregar tranquilidad resolviendo bien y a la primera.", "servicios técnicos"],
+    [
+      "Impulsar el crecimiento de nuestros clientes entregándoles más que un producto: una solución.",
+      "consultoría",
+    ],
+    [
+      "Conectar a los productores locales con quienes valoran lo hecho cerca.",
+      "alimentos retail",
+    ],
+    [
+      "Entregar tranquilidad resolviendo bien y a la primera.",
+      "servicios técnicos",
+    ],
   ],
   "id.mision": [
-    ["Fabricamos muebles a medida para hogares y oficinas, combinando diseño propio con la entrega más rápida del mercado.", "producción"],
-    ["Brindamos servicios contables y tributarios a pymes, con un trato cercano y respuestas claras en lenguaje simple.", "servicios profesionales"],
-    ["Entregamos soluciones logísticas confiables a empresas de la región, cumpliendo siempre los plazos comprometidos.", "logística"],
-    ["Ofrecemos alimentos frescos y de calidad a las familias de nuestra comuna, con el mejor servicio del barrio.", "retail alimentos"],
-    ["Diseñamos y desarrollamos software a la medida de cada cliente, simplificando su día a día.", "tecnología"],
-    ["Construimos y remodelamos espacios con altos estándares de calidad y cumplimiento de plazos.", "construcción"],
-    ["Brindamos atención de salud cercana y oportuna a las personas de nuestra comunidad.", "salud"],
-    ["Asesoramos a empresas para que crezcan de forma ordenada y rentable.", "consultoría"],
-    ["Ofrecemos experiencias gastronómicas memorables con ingredientes de calidad y servicio cálido.", "gastronomía"],
-    ["Comercializamos productos de ferretería y construcción para maestros y hogares, con stock y asesoría en el mostrador.", "comercio ferretería"],
-    ["Reparamos y mantenemos vehículos con diagnóstico honesto y precios claros.", "automotriz"],
-    ["Ofrecemos servicios de belleza y cuidado personal en un ambiente cálido y cercano.", "belleza"],
-    ["Transportamos la carga de nuestros clientes con seguridad, puntualidad y seguimiento.", "transporte"],
-    ["Producimos y vendemos productos agrícolas frescos, cuidando el origen y la calidad.", "agrícola alimentos"],
-    ["Brindamos servicios de aseo y mantención para empresas y comunidades, con personal confiable.", "servicios aseo"],
-    ["Confeccionamos prendas y uniformes a pedido, con buena terminación y cumplimiento.", "textil"],
-    ["Formamos y capacitamos a personas para mejorar su empleabilidad y desarrollo.", "educación"],
+    [
+      "Fabricamos muebles a medida para hogares y oficinas, combinando diseño propio con la entrega más rápida del mercado.",
+      "producción",
+    ],
+    [
+      "Brindamos servicios contables y tributarios a pymes, con un trato cercano y respuestas claras en lenguaje simple.",
+      "servicios profesionales",
+    ],
+    [
+      "Entregamos soluciones logísticas confiables a empresas de la región, cumpliendo siempre los plazos comprometidos.",
+      "logística",
+    ],
+    [
+      "Ofrecemos alimentos frescos y de calidad a las familias de nuestra comuna, con el mejor servicio del barrio.",
+      "retail alimentos",
+    ],
+    [
+      "Diseñamos y desarrollamos software a la medida de cada cliente, simplificando su día a día.",
+      "tecnología",
+    ],
+    [
+      "Construimos y remodelamos espacios con altos estándares de calidad y cumplimiento de plazos.",
+      "construcción",
+    ],
+    [
+      "Brindamos atención de salud cercana y oportuna a las personas de nuestra comunidad.",
+      "salud",
+    ],
+    [
+      "Asesoramos a empresas para que crezcan de forma ordenada y rentable.",
+      "consultoría",
+    ],
+    [
+      "Ofrecemos experiencias gastronómicas memorables con ingredientes de calidad y servicio cálido.",
+      "gastronomía",
+    ],
+    [
+      "Comercializamos productos de ferretería y construcción para maestros y hogares, con stock y asesoría en el mostrador.",
+      "comercio ferretería",
+    ],
+    [
+      "Reparamos y mantenemos vehículos con diagnóstico honesto y precios claros.",
+      "automotriz",
+    ],
+    [
+      "Ofrecemos servicios de belleza y cuidado personal en un ambiente cálido y cercano.",
+      "belleza",
+    ],
+    [
+      "Transportamos la carga de nuestros clientes con seguridad, puntualidad y seguimiento.",
+      "transporte",
+    ],
+    [
+      "Producimos y vendemos productos agrícolas frescos, cuidando el origen y la calidad.",
+      "agrícola alimentos",
+    ],
+    [
+      "Brindamos servicios de aseo y mantención para empresas y comunidades, con personal confiable.",
+      "servicios aseo",
+    ],
+    [
+      "Confeccionamos prendas y uniformes a pedido, con buena terminación y cumplimiento.",
+      "textil",
+    ],
+    [
+      "Formamos y capacitamos a personas para mejorar su empleabilidad y desarrollo.",
+      "educación",
+    ],
   ],
   "id.vision": [
-    ["Hacia 2030, ser la pyme de muebles a medida preferida de la Región Metropolitana, reconocida por su diseño y cumplimiento.", "producción"],
-    ["Convertirnos en el estudio contable de referencia para pymes de la zona centro hacia 2028.", "servicios"],
-    ["Ser reconocidos como la empresa de logística más confiable de la región en los próximos 5 años.", "logística"],
-    ["Liderar la venta de alimentos saludables en nuestra comuna, con 3 locales operando hacia 2030.", "retail"],
-    ["Convertirnos en el proveedor tecnológico preferido de las pymes del rubro hacia 2028.", "tecnología"],
-    ["Ser el centro de salud de confianza de nuestra comuna, ampliando nuestra cobertura hacia 2030.", "salud"],
-    ["Ser la constructora de mediana escala más confiable de la región hacia 2030.", "construcción"],
-    ["Posicionarnos como el referente gastronómico de nuestra zona en los próximos 5 años.", "gastronomía"],
-    ["Duplicar nuestras ventas y ser el mejor lugar para trabajar del rubro hacia 2030.", "general"],
-    ["Consolidarnos como la distribuidora líder de la zona sur hacia 2028.", "comercio"],
+    [
+      "Hacia 2030, ser la pyme de muebles a medida preferida de la Región Metropolitana, reconocida por su diseño y cumplimiento.",
+      "producción",
+    ],
+    [
+      "Convertirnos en el estudio contable de referencia para pymes de la zona centro hacia 2028.",
+      "servicios",
+    ],
+    [
+      "Ser reconocidos como la empresa de logística más confiable de la región en los próximos 5 años.",
+      "logística",
+    ],
+    [
+      "Liderar la venta de alimentos saludables en nuestra comuna, con 3 locales operando hacia 2030.",
+      "retail",
+    ],
+    [
+      "Convertirnos en el proveedor tecnológico preferido de las pymes del rubro hacia 2028.",
+      "tecnología",
+    ],
+    [
+      "Ser el centro de salud de confianza de nuestra comuna, ampliando nuestra cobertura hacia 2030.",
+      "salud",
+    ],
+    [
+      "Ser la constructora de mediana escala más confiable de la región hacia 2030.",
+      "construcción",
+    ],
+    [
+      "Posicionarnos como el referente gastronómico de nuestra zona en los próximos 5 años.",
+      "gastronomía",
+    ],
+    [
+      "Duplicar nuestras ventas y ser el mejor lugar para trabajar del rubro hacia 2030.",
+      "general",
+    ],
+    [
+      "Consolidarnos como la distribuidora líder de la zona sur hacia 2028.",
+      "comercio",
+    ],
   ],
   pv: [
-    ["Calidad de empresa grande con el trato cercano y la flexibilidad de una pyme.", "general"],
-    ["Entregamos en la mitad del tiempo que la competencia, sin subir el precio.", "producción logística"],
-    ["Atención personal: siempre hablas con la misma persona, que conoce tu caso.", "servicios"],
-    ["Resolvemos a la primera, sin que tengas que volver a llamar.", "servicios técnicos"],
+    [
+      "Calidad de empresa grande con el trato cercano y la flexibilidad de una pyme.",
+      "general",
+    ],
+    [
+      "Entregamos en la mitad del tiempo que la competencia, sin subir el precio.",
+      "producción logística",
+    ],
+    [
+      "Atención personal: siempre hablas con la misma persona, que conoce tu caso.",
+      "servicios",
+    ],
+    [
+      "Resolvemos a la primera, sin que tengas que volver a llamar.",
+      "servicios técnicos",
+    ],
     ["Productos hechos a tu medida, no soluciones estándar.", "producción"],
-    ["Precios justos y transparentes, sin letra chica ni sorpresas.", "general"],
-    ["Te acompañamos como un socio, no como un proveedor más.", "consultoría servicios"],
+    [
+      "Precios justos y transparentes, sin letra chica ni sorpresas.",
+      "general",
+    ],
+    [
+      "Te acompañamos como un socio, no como un proveedor más.",
+      "consultoría servicios",
+    ],
     ["Lo más fresco y local, en tu mesa el mismo día.", "alimentos"],
     ["Tecnología simple que cualquiera usa, sin manuales.", "tecnología"],
     ["Cumplimos los plazos comprometidos, siempre.", "construcción logística"],
-    ["Todo lo que necesitas en un solo lugar, con asesoría incluida.", "comercio ferretería"],
+    [
+      "Todo lo que necesitas en un solo lugar, con asesoría incluida.",
+      "comercio ferretería",
+    ],
     ["Te ahorramos tiempo: nos hacemos cargo de principio a fin.", "servicios"],
     ["Garantía real: si algo falla, lo resolvemos sin costo.", "general"],
   ],
@@ -410,18 +551,33 @@ export const EJEMPLOS: Record<string, [string, string][]> = {
 
 /** Valores sugeridos: [nombre, conducta observable]. */
 export const VALORES_SUGERIDOS: [string, string][] = [
-  ["Cumplimiento", "Cumplimos lo que prometemos al cliente; si algo falla, avisamos a tiempo."],
+  [
+    "Cumplimiento",
+    "Cumplimos lo que prometemos al cliente; si algo falla, avisamos a tiempo.",
+  ],
   ["Cercanía", "Conocemos a nuestros clientes y los escuchamos de verdad."],
   ["Honestidad", "Decimos la verdad aunque incomode, también al cliente."],
   ["Calidad", "No entregamos nada que no compraríamos nosotros mismos."],
   ["Excelencia", "Buscamos hacerlo bien a la primera y mejorar siempre."],
   ["Seguridad", "Ninguna meta justifica poner en riesgo a una persona."],
-  ["Trabajo en equipo", "Pedimos y ofrecemos ayuda; el resultado del equipo está sobre el individual."],
+  [
+    "Trabajo en equipo",
+    "Pedimos y ofrecemos ayuda; el resultado del equipo está sobre el individual.",
+  ],
   ["Innovación", "Probamos cosas nuevas y aprendemos rápido del error."],
   ["Respeto", "Tratamos a todos por igual, sin importar el cargo."],
-  ["Responsabilidad", "Cada uno se hace cargo de sus compromisos y resultados."],
-  ["Orientación al cliente", "Tomamos decisiones pensando primero en el cliente."],
-  ["Transparencia", "Compartimos la información que el equipo necesita para decidir."],
+  [
+    "Responsabilidad",
+    "Cada uno se hace cargo de sus compromisos y resultados.",
+  ],
+  [
+    "Orientación al cliente",
+    "Tomamos decisiones pensando primero en el cliente.",
+  ],
+  [
+    "Transparencia",
+    "Compartimos la información que el equipo necesita para decidir.",
+  ],
   ["Compromiso", "Damos un paso más cuando hace falta."],
   ["Sostenibilidad", "Cuidamos el entorno y a la comunidad en cada decisión."],
   ["Empatía", "Nos ponemos en el lugar del cliente y del compañero."],
