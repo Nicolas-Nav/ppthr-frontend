@@ -8,18 +8,16 @@ ensució los diffs de dos ramas (~28 archivos en frontend, ~85 en backend).
 `printWidth: 80` es el que menos difiere del código actual (42 archivos
 frente a 60 con 100). Se eligió por eso, no por preferencia.
 
-## Pendiente: una pasada de formato
+## Hecho: la pasada de formato
 
-El código **todavía no está formateado** con esta configuración: quedan esos
-42 archivos. Se dejó a propósito para no meter ruido de formato en las ramas
-de seguridad.
+Aplicada el 15-08-2026 en un commit propio y solo, sin ningún cambio de
+comportamiento (`[Formato] - [Frontend] - pasada de prettier`). `tsc`, `eslint`
+y `prettier --check` quedaron limpios.
 
-Cuando haya un momento tranquilo, en un commit **propio y solo, sin ningún
-cambio de comportamiento**:
+A partir de acá el formato es determinista: quien ejecute `npx prettier --write`
+no reescribe nada ajeno. Conviene añadir el check al CI para que no se vuelva a
+ir:
 
-```bash
-npx prettier --write src
+```yaml
+      - run: npx prettier --check src
 ```
-
-A partir de ahí, `--check` se puede añadir al CI y el formato deja de ser un
-tema.
