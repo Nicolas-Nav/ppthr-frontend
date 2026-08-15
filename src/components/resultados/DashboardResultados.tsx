@@ -393,15 +393,23 @@ export function DashboardResultados({
     let vivo = true;
     (async () => {
       try {
+        // Dentro de la Suite el cliente lee sus resultados CON SESIÓN, no con
+        // el token del correo (H-05). Así el enlace público puede revocarse al
+        // convertir en ClienteSuite sin dejarlo sin sus datos — que es
+        // exactamente lo que se rompió en producción el 15-08.
         const [d, prog, utm] = await Promise.all([
-          api.getConToken<DiagnosticoResultadoApi>(
-            "/encuestas/diagnostico",
-            diagnosticoId,
-          ),
-          api.getConToken<Progreso>(
-            "/encuestas/diagnostico/progreso",
-            diagnosticoId,
-          ),
+          embebido
+            ? api.get<DiagnosticoResultadoApi>("/encuestas/mio")
+            : api.getConToken<DiagnosticoResultadoApi>(
+                "/encuestas/diagnostico",
+                diagnosticoId,
+              ),
+          embebido
+            ? api.get<Progreso>("/encuestas/mio/progreso")
+            : api.getConToken<Progreso>(
+                "/encuestas/diagnostico/progreso",
+                diagnosticoId,
+              ),
           api
             .get<{ utmClp: number }>(`/configuracion/utm`)
             .catch(() => ({ utmClp: UTM_CLP_REFERENCIA })),
