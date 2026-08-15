@@ -3,7 +3,10 @@ name: Seguridad
 on:
   pull_request:
   push:
-    branches: [main, desarrollo]
+    # `master`, no `main`: la rama por defecto de este repositorio se llama
+    # master, así que el disparador apuntaba a una rama inexistente y lo que
+    # llegara ahí se publicaba sin pasar por ningún escáner.
+    branches: [master, desarrollo]
   # Lunes 09:00 UTC: detecta CVEs nuevos aunque nadie haya subido código.
   schedule:
     - cron: "0 9 * * 1"
